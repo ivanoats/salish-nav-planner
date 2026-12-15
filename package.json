@@ -63,5 +63,11 @@
     "@ark-ui/anatomy": {
       "@zag-js/core": "^0.82.2"
     }
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.6": true,
+    "@park-ui/panda-preset@0.43.1": true,
+    "fsevents@2.3.3": true,
+    "unrs-resolver@1.12.2": true
   }
 }
