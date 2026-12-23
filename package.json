@@ -38,8 +38,8 @@
   "devDependencies": {
     "@pandacss/dev": "^2.5.0",
     "@pandacss/preset-base": "^2.5.0",
-    "@park-ui/panda-preset": "^0.43.1",
     "@playwright/test": "~1.64.0",
+    "@sustainablewebsites/verdant-design": "^0.2.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.2",
     "@types/jsdom": "^30.0.0",
@@ -58,15 +58,10 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "postcss": "^8.5.26",
-    "effect": "^3.20.0",
-    "@ark-ui/anatomy": {
-      "@zag-js/core": "^0.82.2"
-    }
+    "postcss": "^8.5.26"
   },
   "allowScripts": {
     "@parcel/watcher@2.5.6": true,
-    "@park-ui/panda-preset@0.43.1": true,
     "fsevents@2.3.3": true,
     "unrs-resolver@1.12.2": true,
     "esbuild@0.28.2": true

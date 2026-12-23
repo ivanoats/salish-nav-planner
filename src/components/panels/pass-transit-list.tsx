@@ -11,11 +11,11 @@ interface PassTransitListProps {
 }
 
 const VERDICT_TEXT: Record<TransitVerdict, string> = {
-  slack: css({ color: "colorPalette.11" }),
-  fair: css({ color: "colorPalette.11" }),
-  workable: css({ color: "fg.muted" }),
-  foul: css({ color: "amber.11" }),
-  dangerous: css({ color: "red.11" }),
+  slack: css({ color: "positive" }),
+  fair: css({ color: "positive" }),
+  workable: css({ color: "ink.muted" }),
+  foul: css({ color: "warning" }),
+  dangerous: css({ color: "critical" }),
 };
 
 const VERDICT_LABEL: Record<TransitVerdict, string> = {
@@ -48,7 +48,7 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
   if (passes.length === 0) return null;
 
   return (
-    <ul className={css({ display: "flex", flexDirection: "column", gap: "1.5", marginTop: "1.5" })}>
+    <ul className={css({ display: "flex", flexDirection: "column", gap: "2", marginTop: "2" })}>
       {passes.map(({ transit, advice }) => {
         const { pass } = transit;
         const eta = formatClockWithDay(transit.etaMinutes);
@@ -57,9 +57,9 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
           <li
             key={pass.id}
             className={css({
-              fontSize: "xs",
+              fontSize: "label", lineHeight: "label",
               borderLeftWidth: "2px",
-              borderColor: advice === null ? "border.default" : "colorPalette.6",
+              borderColor: advice === null ? "border" : "accent",
               paddingLeft: "2",
             })}
           >
@@ -71,17 +71,17 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
                 gap: "2",
               })}
             >
-              <span className={css({ fontWeight: "medium" })}>
+              <span className={css({ fontWeight: "500" })}>
                 {pass.name}
                 {transit.detection === "nearby" ? (
-                  <span className={css({ color: "fg.muted", fontWeight: "normal" })}> (nearby)</span>
+                  <span className={css({ color: "ink.muted", fontWeight: "400" })}> (nearby)</span>
                 ) : null}
               </span>
-              <span className={css({ color: "fg.muted", flexShrink: 0 })}>ETA {eta}</span>
+              <span className={css({ color: "ink.muted", flexShrink: 0 })}>ETA {eta}</span>
             </div>
 
             {advice === null ? (
-              <div className={css({ color: "fg.muted" })}>
+              <div className={css({ color: "ink.muted" })}>
                 {loading ? "loading currents…" : "no current prediction for this time"}
               </div>
             ) : (
@@ -96,7 +96,7 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
                     : ""}
                 </span>
                 {advice.nextSlack !== null && advice.minutesToNextSlack !== null ? (
-                  <span className={css({ color: "fg.muted" })}>
+                  <span className={css({ color: "ink.muted" })}>
                     · slack {formatInstant(advice.nextSlack.atMs)}
                     {advice.minutesToNextSlack > NEAR_SLACK_MINUTES &&
                     (advice.verdict === "foul" || advice.verdict === "dangerous")
@@ -108,7 +108,7 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
             )}
 
             {pass.maxKnots !== null ? (
-              <div className={css({ color: "fg.subtle" })}>
+              <div className={css({ color: "ink.muted" })}>
                 {pass.stationName} · runs to {pass.maxKnots} kt
               </div>
             ) : null}

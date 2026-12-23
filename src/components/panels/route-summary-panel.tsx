@@ -40,15 +40,15 @@ function LegObstructions({
   if (obstructions.length === 0) return null;
 
   return (
-    <div className={css({ display: "flex", flexDirection: "column", gap: "0.5" })}>
+    <div className={css({ display: "flex", flexDirection: "column", gap: "1" })}>
       {obstructions.map((obstruction) => {
         const verdict = clearanceVerdict(obstruction, mastHeightFeet);
         return (
           <div
             key={obstruction.id}
             className={css({
-              fontSize: "xs",
-              color: verdict === "clears" ? "fg.subtle" : "amber.11",
+              fontSize: "label", lineHeight: "label",
+              color: verdict === "clears" ? "ink.muted" : "warning",
             })}
           >
             {obstruction.name} · {obstruction.clearanceFeet} ft
@@ -67,8 +67,8 @@ function LegObstructions({
 const nameOf = (locationsBySlug: ReadonlyMap<string, Location>, slug: string) =>
   locationsBySlug.get(slug)?.name ?? slug;
 
-const statLabel = css({ fontSize: "xs", color: "fg.muted" });
-const statValue = css({ fontSize: "xl", fontWeight: "semibold" });
+const statLabel = css({ fontSize: "label", lineHeight: "label", color: "ink.muted" });
+const statValue = css({ fontSize: "displaySm", lineHeight: "displaySm", fontWeight: "600" });
 
 /** Straight-line course for the day, for naming the point of sail. */
 const courseFor = (
@@ -124,16 +124,16 @@ export function RouteSummaryPanel({
               key={day.dayNumber}
               className={css({
                 borderLeftWidth: "2px",
-                borderColor: "colorPalette.7",
+                borderColor: "accent",
                 paddingLeft: "3",
               })}
             >
-              <div className={css({ fontSize: "xs", color: "fg.muted", fontWeight: "semibold" })}>
+              <div className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", fontWeight: "600" })}>
                 Day {day.dayNumber}
                 {conditions === undefined ? "" : ` · ${formatDayLabel(conditions.date)}`} ·{" "}
                 {dayNm.toFixed(1)} nm · {nmToHrMin(dayNm, speedKnots)}
               </div>
-              <div className={css({ fontSize: "xs", color: "fg.subtle" })}>
+              <div className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
                 depart {formatClock(departureMinutes)}
               </div>
 
@@ -148,15 +148,15 @@ export function RouteSummaryPanel({
 
               {(day.route?.legs ?? []).map((leg, i) => (
                 <div key={`${leg.from}-${leg.to}-${i}`} className={css({ marginTop: "1" })}>
-                  <div className={css({ fontSize: "sm", fontWeight: "medium" })}>
+                  <div className={css({ fontSize: "bodySm", lineHeight: "bodySm", fontWeight: "500" })}>
                     {nameOf(locationsBySlug, leg.from)} → {nameOf(locationsBySlug, leg.to)}
                   </div>
-                  <div className={css({ fontSize: "sm", color: "fg.muted" })}>
+                  <div className={css({ fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}>
                     {leg.nm.toFixed(1)} nm · {nmToHrMin(leg.nm, speedKnots)}
                     {leg.via.length > 0 ? ` · via ${leg.via.join(", ")}` : ""}
                   </div>
                   {leg.track?.source === "approximate" ? (
-                    <p className={css({ fontSize: "xs", color: "amber.11" })}>
+                    <p className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>
                       Approximate track. Dashed lines may cross land. Pass timing is approximate.
                     </p>
                   ) : null}
@@ -173,12 +173,12 @@ export function RouteSummaryPanel({
         })}
       </ol>
 
-      <p className={css({ fontSize: "xs", color: "fg.muted" })}>
+      <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
         <a
           href="https://nvs.nanoos.org/Boaters"
           target="_blank"
           rel="noopener noreferrer"
-          className={css({ color: "colorPalette.11", textDecoration: "underline" })}
+          
         >
           Regional surface-current forecast on NANOOS Boaters (opens in a new tab)
         </a>

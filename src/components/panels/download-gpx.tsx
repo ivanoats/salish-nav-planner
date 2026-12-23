@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { css } from "styled-system/css";
+import { button } from "styled-system/recipes";
 import { GPX_DESCRIPTION, type GpxExport } from "@/application/gpx-export";
 import { serializeGpx } from "@/adapters/outbound/gpx-serializer";
 
@@ -33,23 +34,11 @@ export function DownloadGpx({ exportResult }: { readonly exportResult: GpxExport
         disabled={exportResult.status !== "ready"}
         aria-describedby={descriptionId}
         onClick={download}
-        className={css({
-          minHeight: "10",
-          paddingX: "3",
-          borderWidth: "1px",
-          borderColor: "border.default",
-          borderRadius: "md",
-          backgroundColor: "bg.default",
-          fontSize: "sm",
-          fontWeight: "medium",
-          cursor: "pointer",
-          _hover: { backgroundColor: "colorPalette.3" },
-          _disabled: { cursor: "default", color: "fg.muted", backgroundColor: "bg.default" },
-        })}
+        className={button({ variant: "secondary" })}
       >
         Download GPX
       </button>
-      <div id={descriptionId} className={css({ marginTop: "1.5", fontSize: "xs", color: "fg.muted" })}>
+      <div id={descriptionId} className={css({ marginTop: "2", fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
         <p>{GPX_DESCRIPTION}</p>
         <p aria-live="polite">
           {exportResult.status === "unavailable" ? exportResult.reason : null}

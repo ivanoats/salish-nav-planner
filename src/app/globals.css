@@ -8,6 +8,19 @@ body {
 }
 
 @media print {
+  /* Use Verdant's light ink and status colors on paper, even in dark mode. */
+  body {
+    color-scheme: light;
+    --colors-surface-100: white;
+    --colors-surface-200: white;
+    --colors-ink: #1c1a15;
+    --colors-ink-muted: #5b5548;
+    --colors-accent: #2f6b4a;
+    --colors-positive: #1f7a6c;
+    --colors-warning: #8a5a00;
+    --colors-critical: #c1440e;
+  }
+
   /* Show sidebar at full width and suppress the map */
   [data-print-sidebar] {
     width: 100% !important;
