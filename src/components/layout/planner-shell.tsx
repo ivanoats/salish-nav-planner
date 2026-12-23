@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { css } from "styled-system/css";
+import { stack } from "styled-system/patterns";
 import { createComposition } from "@/composition-root";
 import { LocationPicker } from "@/components/panels/location-picker";
 import { RouteSummaryPanel } from "@/components/panels/route-summary-panel";
@@ -128,20 +129,22 @@ export function PlannerShell({
         aria-label="Trip planner controls"
         data-print-sidebar
         className={css({
-          width: { base: "full", md: "96" },
+          width: { base: "100%", md: "384px" },
           flexShrink: 0,
           display: "flex",
           flexDirection: "column",
           gap: "4",
           padding: "4",
           overflowY: "auto",
+          // Raised surface: Verdant verifies its status text colours on this one.
+          backgroundColor: "surface.200",
           borderRightWidth: { md: "1px" },
-          borderColor: "border.default",
+          borderColor: "border",
         })}
       >
         <div>
-          <h1 className={css({ fontSize: "xl", fontWeight: "bold" })}>Salish Sea Nav Planner</h1>
-          <p className={css({ fontSize: "xs", color: "fg.muted" })}>
+          <h1 className={css({ fontSize: "displaySm", lineHeight: "displaySm", fontWeight: "700" })}>Salish Sea Nav Planner</h1>
+          <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
             Trip-planning aid, sourced from nwcruising.net distance tables. Not for navigation.
           </p>
         </div>
@@ -174,7 +177,7 @@ export function PlannerShell({
           onWindAwareChange={trip.setWindAware}
         />
 
-        <div className={css({ display: "flex", flexDirection: "column", gap: "3" })}>
+        <div className={stack({ gap: "3" })}>
           <LocationPicker
             label="Start"
             locations={locations}
@@ -198,7 +201,7 @@ export function PlannerShell({
           ) : null}
 
           {hasStartAndFirstStop && trip.tripDays[0]?.route === null ? (
-            <p className={css({ fontSize: "sm", color: "fg.muted" })}>
+            <p className={css({ fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}>
               No known route between these locations yet.
             </p>
           ) : null}
@@ -238,7 +241,7 @@ export function PlannerShell({
         {hasRoutes ? <PrintButton /> : null}
       </aside>
 
-      <div data-print-map className={css({ flex: "1", minHeight: { base: "80", md: "auto" } })}>
+      <div data-print-map className={css({ flex: "1", minHeight: { base: "320px", md: "auto" } })}>
         <MapApp
           locations={locations}
           stopLocations={stopLocations}

@@ -12,13 +12,13 @@ const MapView = dynamic(() => import("./map").then((m) => m.MapView), {
   loading: () => (
     <div
       className={css({
-        width: "full",
-        height: "full",
+        width: "100%",
+        height: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "fg.muted",
-        fontSize: "sm",
+        color: "ink.muted",
+        fontSize: "bodySm", lineHeight: "bodySm",
       })}
     >
       Loading map…
@@ -39,7 +39,7 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
   const [showAllLocations, setShowAllLocations] = useState(false);
 
   return (
-    <div className={css({ position: "relative", width: "full", height: "full" })}>
+    <div className={css({ position: "relative", width: "100%", height: "100%" })}>
       <MapView locations={locations} showAllLocations={showAllLocations} {...rest} />
 
       {/* Top-left: maplibre's own zoom controls own the top-right corner.
@@ -51,34 +51,27 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
             position: "absolute",
             top: "2",
             left: "2",
-            zIndex: "1",
+            zIndex: 1,
             display: "flex",
             alignItems: "center",
             gap: "2",
-            paddingX: "2.5",
+            paddingX: "3",
             paddingY: "2",
-            fontSize: "sm",
+            fontSize: "bodySm", lineHeight: "bodySm",
             cursor: "pointer",
             borderWidth: "1px",
-            borderColor: "border.default",
+            borderColor: "border.control",
             borderRadius: "md",
-            backgroundColor: "bg.default",
+            backgroundColor: "surface.200",
             boxShadow: "sm",
-            _hover: { backgroundColor: "colorPalette.2" },
+            _hover: { borderColor: "accent" },
           })}
         >
           <input
             type="checkbox"
             checked={showAllLocations}
             onChange={(e) => setShowAllLocations(e.target.checked)}
-            className={css({
-              cursor: "pointer",
-              _focusVisible: {
-                outline: "2px solid",
-                outlineColor: "colorPalette.9",
-                outlineOffset: "2px",
-              },
-            })}
+            className={css({ cursor: "pointer", accentColor: "accent" })}
           />
           Show all {locations.length} locations
         </label>

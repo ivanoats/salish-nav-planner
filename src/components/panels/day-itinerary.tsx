@@ -1,6 +1,7 @@
 "use client";
 
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
+import { button } from "styled-system/recipes";
 import { LocationPicker } from "./location-picker";
 import { WindSummary } from "./wind-badge";
 import { formatDayLabel } from "@/domain/calendar";
@@ -27,17 +28,10 @@ interface DayItineraryProps {
 const nameOf = (locationsBySlug: ReadonlyMap<string, Location>, slug: string) =>
   locationsBySlug.get(slug)?.name ?? slug;
 
-const smallButton = css({
-  fontSize: "xs",
-  paddingX: "2",
-  height: "6",
-  borderRadius: "sm",
-  borderWidth: "1px",
-  borderColor: "border.default",
-  backgroundColor: "bg.default",
-  cursor: "pointer",
-  _hover: { backgroundColor: "colorPalette.3" },
-});
+const smallButton = cx(
+  button({ variant: "secondary" }),
+  css({ fontSize: "label", lineHeight: "label", paddingInline: "3" })
+);
 
 /**
  * The passes on this day that would be met against a foul or dangerous
@@ -83,9 +77,9 @@ export function DayItinerary({
             className={css({
               display: "flex",
               flexDirection: "column",
-              gap: "1.5",
+              gap: "2",
               borderTopWidth: "1px",
-              borderColor: "border.default",
+              borderColor: "border",
               paddingTop: "3",
             })}
           >
@@ -97,18 +91,18 @@ export function DayItinerary({
                 gap: "2",
               })}
             >
-              <span className={css({ fontSize: "sm", fontWeight: "semibold" })}>
+              <span className={css({ fontSize: "bodySm", lineHeight: "bodySm", fontWeight: "600" })}>
                 Day {day.dayNumber}
                 {conditions === undefined ? null : (
                   <span
-                    className={css({ fontWeight: "normal", color: "fg.muted", fontSize: "xs" })}
+                    className={css({ fontWeight: "400", color: "ink.muted", fontSize: "label", lineHeight: "label" })}
                   >
                     {" "}
                     {formatDayLabel(conditions.date)}
                   </span>
                 )}
               </span>
-              <span className={css({ fontSize: "xs", color: "fg.muted" })}>
+              <span className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
                 from {nameOf(locationsBySlug, day.fromSlug)}
               </span>
             </div>
@@ -116,13 +110,13 @@ export function DayItinerary({
             {conditions?.wind != null ? <WindSummary wind={conditions.wind} /> : null}
 
             {concerning.length > 0 ? (
-              <div className={css({ fontSize: "xs", color: "amber.11" })}>
+              <div className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>
                 Foul current at {concerning.join(", ")} — see the timings below.
               </div>
             ) : null}
 
             {day.toSlug === null ? (
-              <p className={css({ fontSize: "sm", color: "fg.muted" })}>
+              <p className={css({ fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}>
                 Nothing within {minNm.toFixed(0)}–{maxNm.toFixed(0)} nm from here. Widen the
                 day length, sail faster, or pin a stop:
               </p>
@@ -136,13 +130,13 @@ export function DayItinerary({
                 })}
               >
                 <div>
-                  <div className={css({ fontSize: "sm", fontWeight: "medium" })}>
+                  <div className={css({ fontSize: "bodySm", lineHeight: "bodySm", fontWeight: "500" })}>
                     {nameOf(locationsBySlug, day.toSlug)}
                   </div>
                   <div
                     className={css({
-                      fontSize: "xs",
-                      color: outOfRange ? "red.11" : "fg.muted",
+                      fontSize: "label", lineHeight: "label",
+                      color: outOfRange ? "critical" : "ink.muted",
                     })}
                   >
                     {nm !== null

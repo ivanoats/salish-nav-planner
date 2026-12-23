@@ -26,11 +26,11 @@ interface WindBadgeProps {
  * against: a small craft advisory at 21 knots, a gale warning at 34.
  */
 const SEVERITY_TEXT: Record<WindSeverity, string> = {
-  light: css({ color: "fg.muted" }),
-  moderate: css({ color: "fg.default" }),
-  fresh: css({ color: "amber.11" }),
-  strong: css({ color: "amber.11" }),
-  gale: css({ color: "red.11" }),
+  light: css({ color: "ink.muted" }),
+  moderate: css({ color: "ink" }),
+  fresh: css({ color: "warning" }),
+  strong: css({ color: "warning" }),
+  gale: css({ color: "critical" }),
 };
 
 const SEVERITY_LABEL: Record<WindSeverity, string> = {
@@ -41,7 +41,7 @@ const SEVERITY_LABEL: Record<WindSeverity, string> = {
   gale: "gale",
 };
 
-const arrowBase = css({ width: "3.5", height: "3.5", flexShrink: 0 });
+const arrowBase = css({ width: "14px", height: "14px", flexShrink: 0 });
 
 /**
  * The arrow points the way the wind is *going*, which is how it reads on
@@ -77,16 +77,16 @@ export function WindBadge({ wind, courseDegrees }: WindBadgeProps) {
       className={css({
         display: "flex",
         alignItems: "center",
-        gap: "1.5",
-        fontSize: "xs",
+        gap: "2",
+        fontSize: "label", lineHeight: "label",
         flexWrap: "wrap",
       })}
     >
       <WindArrow fromDegrees={wind.fromDegrees} className={textClass} />
-      <span className={`${css({ fontWeight: "semibold" })} ${textClass}`}>
+      <span className={`${css({ fontWeight: "600" })} ${textClass}`}>
         {describeWind(wind)}
       </span>
-      <span className={css({ color: "fg.muted" })}>
+      <span className={css({ color: "ink.muted" })}>
         F{displayedBeaufortForce(wind)} · {SEVERITY_LABEL[severity]}
         {courseDegrees === undefined ? "" : ` · ${pointOfSail(courseDegrees, wind)}`}
       </span>
@@ -97,7 +97,7 @@ export function WindBadge({ wind, courseDegrees }: WindBadgeProps) {
 /** Just the direction and speed, for tight rows. */
 export function WindSummary({ wind }: { readonly wind: DailyWind }) {
   return (
-    <span className={`${css({ fontSize: "xs" })} ${SEVERITY_TEXT[windSeverity(wind)]}`}>
+    <span className={`${css({ fontSize: "label", lineHeight: "label" })} ${SEVERITY_TEXT[windSeverity(wind)]}`}>
       {compassPoint(wind.fromDegrees)} {Math.round(wind.speedKnots)}
       {wind.gustKnots > wind.speedKnots ? `–${Math.round(wind.gustKnots)}` : ""} kt
     </span>

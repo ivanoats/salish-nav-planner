@@ -1,6 +1,7 @@
 "use client";
 
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
+import { button, fieldInput } from "styled-system/recipes";
 import { useNumberInput } from "./use-number-input";
 import { formatClock, parseClock } from "@/domain/clock";
 import { isIsoDate, type IsoDate } from "@/domain/calendar";
@@ -47,28 +48,23 @@ interface TripControlsProps {
 }
 
 const fieldLabel = css({
-  fontSize: "sm",
-  fontWeight: "medium",
-  color: "fg.muted",
+  fontSize: "bodySm", lineHeight: "bodySm",
+  fontWeight: "500",
+  color: "ink.muted",
 });
 
-const numberInput = css({
-  width: "full",
-  height: "9",
-  paddingX: "2",
-  fontSize: "sm",
-  borderWidth: "1px",
-  borderColor: "border.default",
-  borderRadius: "md",
-  backgroundColor: "bg.default",
-  _focusVisible: { outline: "2px solid", outlineColor: "colorPalette.9", outlineOffset: "-1px" },
-});
+// Three of these share a 352px row, so the inline padding is tighter than the
+// recipe's to keep a time or date from being cut off.
+const numberInput = cx(
+  fieldInput(),
+  css({ fontSize: "bodySm", lineHeight: "bodySm", paddingInline: "2" })
+);
 
 const checkboxRow = css({
   display: "flex",
   alignItems: "center",
   gap: "2",
-  fontSize: "sm",
+  fontSize: "bodySm", lineHeight: "bodySm",
   cursor: "pointer",
 });
 
@@ -116,7 +112,7 @@ export function TripControls({
 
   return (
     <div className={css({ display: "flex", flexDirection: "column", gap: "3" })}>
-      <div className={css({ display: "flex", flexDirection: "column", gap: "1.5" })}>
+      <div className={css({ display: "flex", flexDirection: "column", gap: "2" })}>
         <label htmlFor="trip-days" className={fieldLabel}>
           Days
         </label>
@@ -128,20 +124,10 @@ export function TripControls({
                 type="button"
                 aria-pressed={value === days}
                 onClick={() => onDaysChange(value)}
-                className={css({
-                  flex: "1",
-                  height: "9",
-                  fontSize: "sm",
-                  fontWeight: "medium",
-                  borderWidth: "1px",
-                  borderRadius: "md",
-                  cursor: "pointer",
-                  transition: "background-color 0.15s, color 0.15s",
-                  borderColor: value === days ? "colorPalette.9" : "border.default",
-                  backgroundColor: value === days ? "colorPalette.9" : "bg.default",
-                  color: value === days ? "colorPalette.contrast" : "fg.default",
-                  _hover: { backgroundColor: value === days ? "colorPalette.10" : "colorPalette.3" },
-                })}
+                className={cx(
+                  value === days ? button({ variant: "primary" }) : button({ variant: "secondary" }),
+                  css({ flex: "1", paddingInline: "0" })
+                )}
               >
                 {value}
               </button>
@@ -150,8 +136,8 @@ export function TripControls({
         </div>
       </div>
 
-      <div className={css({ display: "flex", gap: "3" })}>
-        <div className={css({ flex: "2", display: "flex", flexDirection: "column", gap: "1.5" })}>
+      <div className={css({ display: "flex", flexWrap: "wrap", gap: "3" })}>
+        <div className={css({ flex: "2", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="start-date" className={fieldLabel}>
             Start date
           </label>
@@ -167,7 +153,7 @@ export function TripControls({
             className={numberInput}
           />
         </div>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "1.5" })}>
+        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="departure" className={fieldLabel}>
             Depart
           </label>
@@ -182,7 +168,7 @@ export function TripControls({
             className={numberInput}
           />
         </div>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "1.5" })}>
+        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="mast-height" className={fieldLabel}>
             Mast (ft)
           </label>
@@ -199,14 +185,14 @@ export function TripControls({
         </div>
       </div>
 
-      <p className={css({ fontSize: "xs", color: "fg.muted" })}>
+      <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
         Mast height above the water. With {AIR_DRAFT_MARGIN_FEET} ft added for masthead gear
         that needs {airDraftFor(mastHeightFeet)} ft of clearance, so routes under lower fixed
         spans are dropped. Opening bridges are flagged, not avoided.
       </p>
 
       <div className={css({ display: "flex", gap: "3" })}>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "1.5" })}>
+        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="min-hours" className={fieldLabel}>
             Min / day (hrs)
           </label>
@@ -222,7 +208,7 @@ export function TripControls({
             className={numberInput}
           />
         </div>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "1.5" })}>
+        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="max-hours" className={fieldLabel}>
             Max / day (hrs)
           </label>
@@ -238,7 +224,7 @@ export function TripControls({
             className={numberInput}
           />
         </div>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "1.5" })}>
+        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="speed-kt" className={fieldLabel}>
             Speed (kt)
           </label>
@@ -256,7 +242,7 @@ export function TripControls({
         </div>
       </div>
 
-      <p className={css({ fontSize: "xs", color: "fg.muted" })}>
+      <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
         {minHours}–{maxHours} hrs at {speedKnots} kt reaches {minNm.toFixed(0)}–
         {maxNm.toFixed(0)} nm per day.
       </p>
@@ -266,7 +252,7 @@ export function TripControls({
           type="checkbox"
           checked={roundTrip}
           onChange={(e) => onRoundTripChange(e.target.checked)}
-          className={css({ cursor: "pointer", _focusVisible: { outline: "2px solid", outlineColor: "colorPalette.9", outlineOffset: "2px" } })}
+          className={css({ cursor: "pointer", accentColor: "accent" })}
         />
         Round trip — end back at the start
       </label>
@@ -278,16 +264,16 @@ export function TripControls({
             checked={windAware}
             disabled={!hasWind}
             onChange={(e) => onWindAwareChange(e.target.checked)}
-            className={css({ cursor: "pointer", _focusVisible: { outline: "2px solid", outlineColor: "colorPalette.9", outlineOffset: "2px" } })}
+            className={css({ cursor: "pointer", accentColor: "accent" })}
           />
           Let the forecast shape the plan
         </label>
         {note === null ? (
-          <p className={css({ fontSize: "xs", color: "fg.muted", paddingLeft: "6" })}>
+          <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", paddingLeft: "6" })}>
             Days that mean a long beat into a blow lose out to shorter or more sheltered ones.
           </p>
         ) : (
-          <p className={css({ fontSize: "xs", color: "fg.muted", paddingLeft: "6" })}>{note}</p>
+          <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", paddingLeft: "6" })}>{note}</p>
         )}
       </div>
     </div>

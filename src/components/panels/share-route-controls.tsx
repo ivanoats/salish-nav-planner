@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
+import { button } from "styled-system/recipes";
 import {
   encodeSharedTrip,
   type SharedTripIssue,
@@ -45,11 +46,11 @@ export function SharedTripWarning({
       className={css({
         padding: "3",
         borderWidth: "1px",
-        borderColor: "colorPalette.7",
+        borderColor: "warning",
         borderRadius: "md",
-        backgroundColor: "colorPalette.2",
-        color: "fg.default",
-        fontSize: "sm",
+        backgroundColor: "surface.200",
+        color: "ink",
+        fontSize: "bodySm", lineHeight: "bodySm",
       })}
     >
       <strong>Shared link problem.</strong>{" "}
@@ -58,32 +59,7 @@ export function SharedTripWarning({
   );
 }
 
-const buttonStyle = css({
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "1.5",
-  minHeight: "10",
-  paddingX: "3",
-  borderWidth: "1px",
-  borderColor: "border.default",
-  borderRadius: "md",
-  backgroundColor: "bg.default",
-  color: "fg.default",
-  fontSize: "sm",
-  fontWeight: "medium",
-  cursor: "pointer",
-  transitionProperty: "transform, background-color, border-color",
-  transitionDuration: "200ms",
-  transitionTimingFunction: "ease-out",
-  _hover: { backgroundColor: "colorPalette.3" },
-  _active: { transform: "scale(0.97)" },
-  _focusVisible: {
-    outline: "2px solid",
-    outlineColor: "colorPalette.9",
-    outlineOffset: "2px",
-  },
-});
+const buttonStyle = cx(button({ variant: "secondary" }), css({ gap: "2" }));
 
 export function ShareRouteControls({ state }: ShareRouteControlsProps) {
   const [status, setStatus] = useState<ActionStatus>(null);
@@ -122,7 +98,7 @@ export function ShareRouteControls({ state }: ShareRouteControlsProps) {
   return (
     <div
       data-print-hide
-      className={css({ display: "flex", flexDirection: "column", gap: "1.5" })}
+      className={css({ display: "flex", flexDirection: "column", gap: "2" })}
     >
       <div className={css({ display: "flex", gap: "2" })}>
         {canNativeShare ? (
@@ -135,7 +111,7 @@ export function ShareRouteControls({ state }: ShareRouteControlsProps) {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className={css({ width: "4", height: "4", flexShrink: 0 })}
+              className={css({ width: "16px", height: "16px", flexShrink: 0 })}
             >
               <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
               <polyline points="16 6 12 2 8 6" />
@@ -153,7 +129,7 @@ export function ShareRouteControls({ state }: ShareRouteControlsProps) {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={css({ width: "4", height: "4", flexShrink: 0 })}
+            className={css({ width: "16px", height: "16px", flexShrink: 0 })}
           >
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -165,8 +141,8 @@ export function ShareRouteControls({ state }: ShareRouteControlsProps) {
         role="status"
         aria-live="polite"
         className={css({
-          fontSize: "xs",
-          color: currentResult === "error" ? "fg.error" : "fg.muted",
+          fontSize: "label", lineHeight: "label",
+          color: currentResult === "error" ? "critical" : "ink.muted",
         })}
       >
         {currentResult === null ? null : actionMessages[currentResult]}

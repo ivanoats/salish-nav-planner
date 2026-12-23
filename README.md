@@ -68,7 +68,7 @@ See the [planner roadmap](docs/roadmap.md) for upcoming work and the
 ## Stack
 
 - **Next.js** App Router + React + TypeScript strict
-- **PandaCSS** + **Park UI** preset + **Ark UI** primitives
+- **PandaCSS** + **Verdant** preset + **Ark UI** primitives
 - **MapLibre GL** + **pmtiles** protocol for the map — matches the
   chart-tile pipeline in the sibling
   [`bc-charts-pm`](../bc-charts-pm) repo
@@ -200,7 +200,7 @@ for review mode and release criteria.
 
 When updating Panda CSS, keep `@pandacss/dev` and `@pandacss/preset-base`
 on the same version. Panda CSS 2 does not install the base preset for us,
-but `panda.config.ts` still loads it alongside the Park UI preset.
+but `panda.config.ts` still loads it alongside the Verdant preset.
 
 ### End-to-end tests
 

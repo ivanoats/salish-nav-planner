@@ -49,9 +49,9 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
             : locations.filter((location) => contains(location.name, details.inputValue));
         setVisibleItems(byName(filtered));
       }}
-      className={css({ display: "flex", flexDirection: "column", gap: "1.5", width: "full" })}
+      className={css({ display: "flex", flexDirection: "column", gap: "2", width: "100%" })}
     >
-      <Combobox.Label className={css({ fontSize: "sm", fontWeight: "medium", color: "fg.muted" })}>
+      <Combobox.Label className={css({ fontSize: "bodySm", lineHeight: "bodySm", fontWeight: "500", color: "ink.muted" })}>
         {label}
       </Combobox.Label>
       <Combobox.Control
@@ -59,25 +59,32 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
           display: "flex",
           alignItems: "center",
           borderWidth: "1px",
-          borderColor: "border.default",
-          borderRadius: "md",
-          backgroundColor: "bg.default",
+          borderColor: "border.control",
+          borderRadius: "sm",
+          backgroundColor: "surface.200",
           paddingX: "3",
-          height: "10",
+          minHeight: "44px",
+          // The input inside drops its own outline, so the whole field shows it.
+          _focusWithin: {
+            outline: "2px solid",
+            outlineColor: "focusRing",
+            outlineOffset: "1px",
+          },
         })}
       >
         <Combobox.Input
           placeholder="Search a harbor, marina, or point…"
           className={css({
             flex: "1",
-            fontSize: "sm",
+            fontSize: "bodySm", lineHeight: "bodySm",
             outline: "none",
             backgroundColor: "transparent",
+            _placeholder: { color: "ink.placeholder", opacity: "1" },
           })}
         />
         <Combobox.ClearTrigger
           aria-label={`Clear ${label}`}
-          className={css({ fontSize: "sm", color: "fg.muted", cursor: "pointer" })}
+          className={css({ minWidth: "24px", minHeight: "24px", color: "ink.muted", cursor: "pointer" })}
         >
           ×
         </Combobox.ClearTrigger>
@@ -86,14 +93,14 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
         <Combobox.Positioner>
           <Combobox.Content
             className={css({
-              backgroundColor: "bg.default",
+              backgroundColor: "surface.200",
               borderWidth: "1px",
-              borderColor: "border.default",
+              borderColor: "border",
               borderRadius: "md",
-              boxShadow: "lg",
-              maxHeight: "72",
+              boxShadow: "sm",
+              maxHeight: "288px",
               overflowY: "auto",
-              zIndex: "50",
+              zIndex: 50,
               paddingY: "1",
             })}
           >
@@ -101,9 +108,9 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
               <Combobox.ItemGroup key={region}>
                 <Combobox.ItemGroupLabel
                   className={css({
-                    fontSize: "xs",
-                    fontWeight: "semibold",
-                    color: "fg.muted",
+                    fontSize: "label", lineHeight: "label",
+                    fontWeight: "600",
+                    color: "ink.muted",
                     paddingX: "3",
                     paddingY: "1",
                     textTransform: "uppercase",
@@ -118,9 +125,9 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
                     className={css({
                       paddingX: "3",
                       paddingY: "2",
-                      fontSize: "sm",
+                      fontSize: "bodySm", lineHeight: "bodySm",
                       cursor: "pointer",
-                      _highlighted: { backgroundColor: "colorPalette.3" },
+                      _highlighted: { backgroundColor: "accent", color: "accent.ink" },
                     })}
                   >
                     <Combobox.ItemText>{item.name}</Combobox.ItemText>
@@ -129,7 +136,7 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
               </Combobox.ItemGroup>
             ))}
             <Combobox.Empty
-              className={css({ paddingX: "3", paddingY: "2", fontSize: "sm", color: "fg.muted" })}
+              className={css({ paddingX: "3", paddingY: "2", fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}
             >
               No matches
             </Combobox.Empty>

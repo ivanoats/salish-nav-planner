@@ -1,21 +1,9 @@
 "use client";
 
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
+import { button } from "styled-system/recipes";
 
-const buttonStyle = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "1.5",
-  paddingX: "3",
-  paddingY: "1.5",
-  fontSize: "sm",
-  fontWeight: "medium",
-  borderWidth: "1px",
-  borderColor: "border.default",
-  borderRadius: "md",
-  cursor: "pointer",
-  _hover: { bg: "bg.subtle" },
-});
+const buttonStyle = cx(button({ variant: "secondary" }), css({ gap: "2" }));
 
 export function PrintButton() {
   return (
@@ -34,7 +22,7 @@ export function PrintButton() {
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={css({ width: "5", height: "5", flexShrink: 0 })}
+        className={css({ width: "20px", height: "20px", flexShrink: 0 })}
       >
         <polyline points="6 9 6 2 18 2 18 9" />
         <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />

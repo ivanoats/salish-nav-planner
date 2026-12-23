@@ -10,6 +10,9 @@ export default defineConfig({
       "styled-system/css": fileURLToPath(
         new URL("./vitest.styled-system-css-stub.ts", import.meta.url)
       ),
+      "styled-system/recipes": fileURLToPath(
+        new URL("./vitest.styled-system-recipes-stub.ts", import.meta.url)
+      ),
       "server-only": fileURLToPath(
         new URL("./vitest.server-only-stub.ts", import.meta.url)
       ),

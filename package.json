@@ -38,8 +38,8 @@
   "devDependencies": {
     "@pandacss/dev": "^2.5.0",
     "@pandacss/preset-base": "^2.5.0",
-    "@park-ui/panda-preset": "^0.43.1",
     "@playwright/test": "~1.64.0",
+    "@sustainablewebsites/verdant-design": "^0.2.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.2",
     "@types/jsdom": "^30.0.0",

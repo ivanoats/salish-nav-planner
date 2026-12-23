@@ -1,24 +1,24 @@
 import { defineConfig } from "@pandacss/dev";
-import { createPreset } from "@park-ui/panda-preset";
-import amber from "@park-ui/panda-preset/colors/amber";
-import blue from "@park-ui/panda-preset/colors/blue";
-import slate from "@park-ui/panda-preset/colors/slate";
+import { verdantPreset } from "@sustainablewebsites/verdant-design";
 
 export default defineConfig({
   preflight: true,
-  presets: [
-    "@pandacss/preset-base",
-    createPreset({ accentColor: blue, grayColor: slate, radius: "md" }),
-  ],
+  // Panda 2 adds no presets of its own: preset-base supplies the utilities
+  // and conditions, Verdant the tokens, recipes and layout patterns.
+  presets: ["@pandacss/preset-base", verdantPreset],
   theme: {
     extend: {
-      // Weather and tide readouts need a middle warning step: the preset
-      // ships an accent and a red, which leaves "watch this" and "don't"
-      // sharing one colour. A fresh breeze and a gale shouldn't look alike.
-      tokens: { colors: { amber: amber.tokens } },
-      semanticTokens: { colors: { amber: amber.semanticTokens } },
+      // Verdant's container and grid patterns use `md`, but it publishes no
+      // breakpoints of its own.
+      breakpoints: { sm: "40rem", md: "48rem", lg: "64rem" },
     },
   },
+  globalCss: {
+    // MapLibre popups keep a white background in dark mode, so their text
+    // can't follow the theme.
+    ".maplibregl-popup": { color: "#1c1a15" },
+  },
+  optimize: { removeUnusedTokens: true, removeUnusedKeyframes: true },
   include: ["./src/**/*.{ts,tsx}"],
   exclude: [],
   jsxFramework: "react",
