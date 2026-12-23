@@ -27,12 +27,11 @@ test("loads with the fixture harbours and no errors", async ({ page, pageErrors 
 
   // The picker opens on the arrow key, not on click.
   await page.getByRole("combobox", { name: "Start" }).press("ArrowDown");
-  const options = page.getByRole("option");
   for (const name of FIXTURE_HARBOURS) {
-    await expect(options.filter({ hasText: name })).toHaveCount(1);
+    await expect(page.getByRole("option", { name, exact: true })).toHaveCount(1);
   }
   // In the scrape but not the fixtures: proves the server read the latter.
-  await expect(options.filter({ hasText: "Alderbrook" })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: "Alderbrook", exact: true })).toHaveCount(0);
 
   expect(pageErrors).toEqual([]);
 });
