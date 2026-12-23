@@ -194,9 +194,11 @@ npm run mesh:coastline # cache the OSM shoreline the mesh is traced from
 npm run mesh         # rebuild public/data/salish-mesh.json
 ```
 
-The unit suite uses `xmllint` for offline GPX schema validation. On Ubuntu,
-install the `libxml2-utils` package. See the [GPX verification record](docs/gpx-route-verification.md)
-for review mode and release criteria.
+The unit suite uses `xmllint` for GPX schema validation and GDAL with SQLite
+spatial functions for chart intersection tests. Both checks run offline. On
+Ubuntu, install `libxml2-utils` and `gdal-bin`. See the
+[GPX verification record](docs/gpx-route-verification.md) for review mode and
+release criteria.
 
 When updating Panda CSS, keep `@pandacss/dev` and `@pandacss/preset-base`
 on the same version. Panda CSS 2 does not install the base preset for us,
