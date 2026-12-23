@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, assert, expect, it, vi } from "vitest";
 import { loadDataset } from "@/adapters/inbound/next/load-dataset";
 import { buildMeshGraph } from "@/domain/mesh-route";
 import type { LonLat } from "@/domain/route-line";
@@ -43,7 +43,9 @@ it("exports the Anacortes approach clear of charted land in US5WA1KR", async () 
   const day = { dayNumber: 1, fromSlug: "anacortes", toSlug: "bellingham", source: "manual" as const, route: track };
   const gpx = buildGpxExport([day], places, "ready");
   if (gpx.status !== "ready") throw new Error(gpx.reason);
-  const points = gpx.routes[0]!.points.map((point) => point.coordinates);
+  const [exported] = gpx.routes;
+  assert.isDefined(exported, "Expected an exported route for day one");
+  const points = exported.points.map((point) => point.coordinates);
   expect(intersectedLandIds(points)).toEqual([]);
   const approach: LonLat = [-122.5085, 48.752];
   expect(points.at(-1)).toEqual(approach);
