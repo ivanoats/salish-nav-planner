@@ -1,11 +1,10 @@
 import { angleBetweenDegrees } from "./geo";
 
-export type CurrentEventType = "slack" | "maxFlood" | "maxEbb";
+export type CurrentEventType = "slack" | "maxFlood" | "maxEbb" | "ebbSample" | "floodSample";
 
 /**
- * One turning point in a pass's predicted current: the water stopping,
- * or running as hard as it will this cycle. Both agencies publish this
- * same shape of data, which is why it's the interchange format here.
+ * One sample or turning point in a pass's predicted current.
+ * Only turning points may be used to report a predicted slack.
  */
 export interface CurrentEvent {
   readonly type: CurrentEventType;
@@ -18,7 +17,7 @@ export interface CurrentEvent {
 /** Flood positive, ebb negative, slack zero. */
 export const signedSpeedOf = ({ type, speedKnots }: CurrentEvent): number => {
   if (type === "slack") return 0;
-  return type === "maxFlood" ? Math.abs(speedKnots) : -Math.abs(speedKnots);
+  return type === "maxFlood" || type === "floodSample" ? Math.abs(speedKnots) : -Math.abs(speedKnots);
 };
 
 /** Under this the water is doing nothing worth planning around. */
@@ -38,7 +37,11 @@ export const currentAtMs = (
   events: readonly CurrentEvent[],
   atMs: number
 ): number | null => {
-  const ordered = [...events].sort((a, b) => a.atMs - b.atMs);
+  // Slack times remain available to nextSlackAfter and nearestSlack.
+  // Only velocity samples establish coverage in a sampled series.
+  const samples = events.filter((event) => event.type === "ebbSample" || event.type === "floodSample");
+  const ordered = (samples.length ? samples : [...events]).sort((a, b) => a.atMs - b.atMs);
+  if (samples.length === 1 && samples[0]?.atMs === atMs) return signedSpeedOf(samples[0]);
 
   for (let i = 0; i < ordered.length - 1; i++) {
     const start = ordered[i];
@@ -52,6 +55,13 @@ export const currentAtMs = (
     const from = signedSpeedOf(start);
     const to = signedSpeedOf(end);
     const phase = (atMs - start.atMs) / span;
+    if (start.type === "slack" && end.type === "slack" && atMs > start.atMs && atMs < end.atMs) return null;
+    if (samples.length > 0) {
+      if (atMs === start.atMs) return from;
+      if (atMs === end.atMs) return to;
+      // A gap in the NOAA six-minute series is missing data.
+      return span <= 6 * 60_000 ? from + (to - from) * phase : null;
+    }
     return (from + to) / 2 + ((from - to) / 2) * Math.cos(Math.PI * phase);
   }
 
@@ -109,6 +119,8 @@ export interface TransitQuery {
   readonly courseDegrees: number;
   readonly floodDirectionDegrees: number | null;
   readonly boatSpeedKnots: number;
+  /** A pass-specific warning threshold, independent of which way the water sets. */
+  readonly currentLimitKnots?: number;
 }
 
 /**
@@ -157,7 +169,7 @@ const verdictFor = (
 export const transitAdviceAt = (
   events: readonly CurrentEvent[],
   atMs: number,
-  { courseDegrees, floodDirectionDegrees, boatSpeedKnots }: TransitQuery
+  { courseDegrees, floodDirectionDegrees, boatSpeedKnots, currentLimitKnots }: TransitQuery
 ): TransitAdvice | null => {
   const signedKnots = currentAtMs(events, atMs);
   if (signedKnots === null) return null;
@@ -167,7 +179,9 @@ export const transitAdviceAt = (
 
   return {
     signedKnots,
-    verdict: verdictFor(signedKnots, setsWithYou, boatSpeedKnots),
+    verdict: currentLimitKnots !== undefined && Math.abs(signedKnots) > currentLimitKnots
+      ? "dangerous"
+      : verdictFor(signedKnots, setsWithYou, boatSpeedKnots),
     setsWithYou,
     nearestSlack: nearestSlack(events, atMs),
     nextSlack: upcoming,

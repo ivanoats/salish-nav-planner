@@ -250,12 +250,12 @@ for everyone rather than once per visitor:
   `src/adapters/outbound/regional-current-predictions.ts` routes each
   pass to its agency.
 
-Both agencies publish the same shape of data — slack and maximum
-current — so that's the interchange format. `src/domain/tidal.ts`
-interpolates between those turning points with a half-cosine, the smooth
-form of the "rule of thirds" every cruising guide prints, to get a real
-current at your estimated arrival rather than leaving you to eyeball
-where you fall between two table rows.
+The planner normally estimates current between published slacks and
+maxima with a half-cosine. For [Deception Pass](docs/gpx-route-verification.md#cornet-bay-to-port-townsend-via-deception-pass)
+and Swinomish Channel it uses six-minute NOAA predictions from PUG1701
+bin 33 and PUG1628 bin 13 respectively, retaining published slack times.
+At Deception Pass it warns above 2 kt in either direction, even
+when the current follows the boat. Plan for slack water.
 
 Currents are astronomical and predictable years ahead; wind is not.
 Anything past the forecast horizon gets no wind at all, and both the
@@ -456,7 +456,9 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    remains open. Swinomish Channel itself is too narrow for the raster, so
    its line comes from the charts, and every route through it shares those
    points. See [ADR 0009](docs/adr/0009-swinomish-channel-from-charts.md).
-   Recheck fixed lines if an endpoint moves. Other pairs use the raster.
+   The [La Conner crossings to Port Angeles and Victoria](docs/gpx-route-verification.md#la-conner-to-port-angeles-and-victoria)
+   use fixed edges beyond the 25 NM tracing limit. Canadian chart review
+   remains open. Recheck fixed lines if an endpoint moves.
 5. An A\* search traces between consecutive control points, weighted to
    stay mid-channel where there is room and to relax where there isn't —
    which is how a narrow pass ends up drawn down its middle instead of

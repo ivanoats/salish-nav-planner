@@ -25,7 +25,7 @@ import type {
   SharedTripState,
 } from "@/application/shareable-trip-url";
 import { buildGpxExport } from "@/application/gpx-export";
-import type { Location, Waypoint } from "@/domain/location";
+import { isTripStop, type Location, type Waypoint } from "@/domain/location";
 import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@/domain/mesh-route";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
@@ -95,6 +95,10 @@ export function PlannerShell({
     return cancelLoad;
   }, [hasRoutes, mesh]);
 
+  const selectableStops = useMemo(
+    () => locations.filter((location) => isTripStop(location.slug)),
+    [locations]
+  );
   const locationsBySlug = useMemo(
     () => new Map(locations.map((l) => [l.slug, l] as const)),
     [locations]
@@ -180,13 +184,13 @@ export function PlannerShell({
         <div className={stack({ gap: "3" })}>
           <LocationPicker
             label="Start"
-            locations={locations}
+            locations={selectableStops}
             value={trip.startSlug}
             onChange={trip.setStartSlug}
           />
           <LocationPicker
             label={trip.days > 1 ? "Day 1 destination" : "Destination"}
-            locations={locations}
+            locations={selectableStops}
             value={trip.firstDestinationSlug}
             onChange={trip.setFirstDestinationSlug}
           />
@@ -194,7 +198,7 @@ export function PlannerShell({
           {trip.days > 1 && !trip.roundTrip ? (
             <LocationPicker
               label="End at (optional)"
-              locations={locations}
+              locations={selectableStops}
               value={trip.endSlug}
               onChange={trip.setCustomEndSlug}
             />
@@ -210,7 +214,7 @@ export function PlannerShell({
 
         <DayItinerary
           tripDays={trip.tripDays}
-          locations={locations}
+          locations={selectableStops}
           locationsBySlug={locationsBySlug}
           dayConditions={trip.dayConditions}
           minNm={trip.minNm}
@@ -243,7 +247,7 @@ export function PlannerShell({
 
       <div data-print-map className={css({ flex: "1", minHeight: { base: "320px", md: "auto" } })}>
         <MapApp
-          locations={locations}
+          locations={selectableStops}
           stopLocations={stopLocations}
           tripDays={trip.tripDays}
           chartPmtilesUrl={chartPmtilesUrl}

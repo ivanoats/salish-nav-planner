@@ -3,6 +3,7 @@ import {
   decodeSharedTrip,
   searchParamsFromRecord,
 } from "@/application/shareable-trip-url";
+import { isTripStop } from "@/domain/location";
 import { PlannerShell } from "@/components/layout/planner-shell";
 
 interface HomeProps {
@@ -16,7 +17,7 @@ export default async function Home({ searchParams }: HomeProps) {
     await Promise.all([loadDataset(), searchParams]);
   const sharedTrip = decodeSharedTrip(
     searchParamsFromRecord(query),
-    new Set(locations.map((location) => location.slug))
+    new Set(locations.map((location) => location.slug).filter(isTripStop))
   );
 
   return (

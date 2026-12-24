@@ -69,7 +69,7 @@ and update, datum, and applicable clearance at each vessel constraint.
 | --- | ---: | ---: | --- |
 | Open water | 15.90 | 18.87 | +18.7%. The Bellingham end intersects charted land in NOAA ENC US5WA1KR (edition 1/update 0). |
 | Tight turn | 16.30 | — | The required La Conner → Oak Harbor leg resolved to approximate geometry. Export blocked. |
-| Dated pass | 21.70 | 22.81 | +5.1%. Planner ETA at Deception Pass was 08:09 Pacific. Port Townsend approach intersects charted land in US5SEAMG (edition 1/update 0). The independent ETA and dated current comparison are pending. |
+| Dated pass | 21.70 | 22.81 | +5.1%. Planner ETA at Deception Pass was 08:09 Pacific. Port Townsend approach intersects charted land in US5SEAMG (edition 1/update 0). See the [dated recheck](#cornet-bay-to-port-townsend-via-deception-pass) below. |
 | Bridge detour | 35.10 | 46.63 | +32.8%. The 50 ft case used the canal at 12.90 NM and produced approximate geometry. The 60 ft case avoided the canal but the resulting route via Sandy Hook crosses charted land in US5SEAKL (edition 1/update 1). |
 | Canadian channel | 18.40 | 18.72 | +1.7%. Independent CHS geometry, depth, and timing checks are pending. |
 
@@ -176,8 +176,8 @@ margin. It does not adjust the span for predicted water level.
 
 For this pair the planner projects the Swinomish transit onto the western
 limit of the dredged channel. The general pass marker lies north of La
-Conner. At the benchmark speed and departure time, the planner's scaled
-16.30 NM distance gives 08:38 outbound and 10:05 on return. Both estimates
+Conner. At the benchmark speed and departure time, the displayed
+track gives 08:38 outbound and 10:08 on return. Both estimates
 use NOAA current station PUG1628 in Skagit Bay as a proxy. The itinerary
 labels that timing approximate and displays the depth limitation alongside
 Rainbow Bridge clearance.
@@ -230,9 +230,9 @@ routes through it share those points. [ADR
 
 The screen used 14 NOAA ENC cells, all around Skagit Bay, Saratoga Passage,
 Deception Pass and Guemes Channel: US5SEANH, NI, NJ, OH, OI, OJ, PI, PJ,
-QI, QJ, RH, RI, RJ and SI. Water beyond them was not checked against the
-charts for these legs, nor was any timing. The Port Angeles and Victoria
-legs also run through Deception Pass and depend on its own review.
+QI, QJ, RH, RI, RJ and SI. That screen covered individual legs. The planner can
+choose multiple legs and block approximate connections, including on
+the Bremerton and Tacoma trips. See the extended review below.
 
 A rig too tall for Rainbow Bridge cannot leave by the north end either. An
 earlier version of the planner offered that detour, because the Highway 20
@@ -241,6 +241,172 @@ to 68 ft clear the north end and masts up to 72 ft clear the south end.
 
 Northbound legs such as Anacortes and Bellingham still show Rainbow Bridge
 by mistake, so they stay approximate and cannot be exported.
+
+#### La Conner to Port Angeles and Victoria
+
+Rechecked 2026-12-24 with the benchmark vessel. **Both directions miss
+the 2 kt Deception Pass window.** These single-leg tests retain the whole
+crossing to check the GPX. Port Angeles takes about 8 h 34 min at 6 kt,
+longer than the normal eight-hour planning limit.
+
+The previous two GPX files crossed 198.9 m of a 0–5.4 m depth band west
+of the bridge in US5SEAQH, feature `0226254298D1BCA6`. The new lines reuse
+the Cornet Bay passage south of Strawberry Island and north of Deception
+Island. The outbound and return exports have exactly reversed coordinates
+and pass the GPX 1.1 schema.
+
+| Destination | Table NM | Planner NM | GPX NM in UTM 10N | Points |
+| --- | ---: | ---: | ---: | ---: |
+| Port Angeles | 46.0 | 51.4 | 51.463 | 55 |
+| Victoria harbour approach | 41.1 | 44.2 | 44.250 | 62 |
+
+The Port Angeles GPX exceeds the table by 11.9%. It follows the channel
+bends and rounds Deception Island before crossing the strait. The planner
+uses spherical distances rounded to tenths. Victoria ends at the last
+water cell on the harbour spur, about 650 m short of the source location.
+This changes Victoria as a trip endpoint throughout the planner.
+
+The [NOAA ENC][dp-enc] check used US5SEAPI, US5SEAPJ, US5SEAQH, US5SEAQI,
+US5SEAQJ, US5WA1BE, US5WA1BF, US5WA1FL, US5WA1FN and US5WA1FO with
+US4WA1IG, US4WA1IH, US4WA1JH and US4WA1JI outside that detailed coverage.
+All were edition 1, update 0 except US4WA1IG update 1 and US4WA1JI
+update 4. There were no land, rock, wreck or obstruction intersections
+in coverage. The lower bridge and cable clearances are 22.8 m and
+27.7 m respectively, above 53 ft at chart datum. The routes intersect
+traffic lanes and regulated navigation areas. Check traffic, restrictions,
+tides and actual clearance separately.
+
+Two limits remain open. The known 28.9 m south entrance interval has a
+lower depth bound of 1.8 m at MLLW, below the required 2.1336 m. NOAA
+covers the entire Port Angeles line but ends near 123.185° W on the
+Victoria line. The last 11.1 NM had no intersection with the local OSM
+shoreline. That check supplies no depths or traffic rules. Canadian
+chart review including [CHS 3412](https://charts.gc.ca/charts-cartes/charts-cartes-eng.asp?num=3412)
+is outstanding. Keep production GPX export disabled.
+
+#### November 12 current comparison
+
+Each trip starts at 08:00 PST at 6 kt over ground. Times below are
+planner ETAs rounded to minutes, with the [NOAA Skagit Bay proxy][sw-current]
+(PUG1628 bin 13, 10 ft) and [Deception Pass][dp-series] (PUG1701 bin 33,
+18 ft) one-minute predictions at those minutes. The planner uses
+six-minute samples and published slack times. The interpolated magnitudes
+were within 0.02 kt of these predictions.
+
+| Trip | Swinomish south entrance | Deception Pass |
+| --- | --- | --- |
+| Either outbound | 08:38 flood 1.71 kt | 09:38 ebb 4.92 kt |
+| From Port Angeles | 15:56 ebb 0.83 kt | 14:57 flood 2.97 kt |
+| From Victoria | 14:43 ebb 1.19 kt | 13:44 flood 3.04 kt |
+
+The south entrance lies 3.831 NM along the GPX. Independent projected
+outbound times are 08:38 and 09:38. From Port Angeles the independent
+times are 15:56 and 14:57. From Victoria they are 14:44 and 13:45
+(1.19 kt ebb and 3.05 kt flood). Both return trips miss the 11:23–12:55
+window before the 15:53–17:31 window. The outbound trip misses the
+05:03–06:25 window before the 11:23–12:55 window. A following current
+still triggers the warning. These are predictions at stations, and the
+Skagit Bay station cannot establish the actual current in the cut.
+
+Export both directions as `la_conner-port_angeles.gpx`,
+`port_angeles-la_conner.gpx`, `la_conner-victoria.gpx` and
+`victoria-la_conner.gpx`. With the dependencies above, run the pinned
+chart check before updating the route digests.
+
+```sh
+python3 scripts/mesh/strait-review.py /path/to/ENC_ROOT /path/to/gpx
+```
+
+[sw-current]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1628&bin=13&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=1&units=english&format=json
+
+### Cornet Bay to Port Townsend via Deception Pass
+
+Reviewed 2026-12-24 for #53 with the vessel and departure above.
+**The 08:00 departure misses the current window.** The chart review
+covers the planning line between approach points. It excludes dock
+access, live traffic, weather, set, drift and the room needed to turn.
+
+![The old line cuts shoals at Cornet Bay and Deception Island. The revised line passes north of the island.](images/deception-review.png)
+
+The pre-change export crossed 54 m of the 0–1.8 m depth band at Cornet
+Bay and 199 m west of the bridge. The new line starts offshore, rounds
+the Cornet Bay shoal, crosses the main span and passes north of Deception
+Island. It avoids the charted military practice area and naval areas 1
+and 2 off Whidbey. It crosses both Admiralty traffic lanes on one
+southwest leg and ends seaward of the Point Hudson breakwater. Check
+traffic and applicable orders separately. The line intersects the
+regulated navigation area and the [Admiralty naval area][admiralty].
+The chart flags dangerous currents. [Coast Pilot 10, chapter 7][pass-pilot]
+recommends slack water and describes eddies even then.
+
+#### Depth and clearance
+
+The nine [NOAA ENC][dp-enc] cells are US5SEAMG, US5SEANF, US5SEANG,
+US5SEAOF, US5SEAOG, US5SEAQH, US5SEAQI, US5WA1EO and US5WA1FO,
+edition 1, update 0. Every segment of the 23-point GPX has depth-area
+coverage with a lower bound of at least 2.1336 m at MLLW. No segment
+intersects charted land, shoreline structures, rocks, wrecks, lateral
+marks or underwater obstructions. The nearest sounding below 7 ft lies
+81 m from the line. That distance is to a point sounding, not the edge
+of a shoal. The narrow Cornet Bay approach needs particular care.
+
+US5SEAQH reports 31.6 m (103.7 ft) at MHW and 144 ft at center for
+the main span. The planner uses 103 whole feet and a 3 ft masthead
+margin. The route misses Canoe Pass. Four overhead cable records give
+45.7 m twice and 67 m twice. At the 08:11 crossing, nearby [Bowman
+Bay][dp-height] predicts about 1 ft above MHW, or [8.1 ft above
+MLLW][dp-depth]. That leaves roughly 102.7 ft using the lower span
+value against 53 ft required. This is a nearby tide prediction. Actual
+water level at the bridge remains unknown. No tide credit was used
+for depth.
+
+#### Distance and current
+
+The table gives 21.7 NM. The reviewed approach, island rounding and
+traffic lane crossing bring the planner to 24.5 NM (+12.9%). The GPX
+measures 24.507 NM in UTM zone 10N. A separate chart plot of the same
+corridor measures 24.459 NM. The return file reverses every point.
+Both files passed the GPX 1.1 schema.
+
+At 6 kt over ground on 2026-11-12, the planner reaches [PUG1701][dp-station]
+in 10.09 minutes. Projecting the station onto the separate plot gives
+1.008 NM or 10.08 minutes, under one second difference for this fixed
+speed calculation. Both round to **08:10 PST**. NOAA [one-minute
+predictions][dp-series] give 4.65 kt ebb toward 277° true at both ETAs
+(bin 33, depth 18 ft). The planner interpolates between 4.60 kt at
+08:06 and 4.67 kt at 08:12. The previous 08:09 ETA also missed the
+window at 4.64 kt ebb.
+
+The morning minutes with absolute predicted current at most 2 kt run
+05:03–06:25 and 11:23–12:55 PST. Arrival is 105 minutes after the first
+window and 193 minutes before the next. NOAA [turning points][dp-turns]
+put the ebb maximum at 09:11 (5.02 kt) and next slack at 12:06.
+The return benchmark reaches the station at 11:55, inside the window
+at 0.51 kt ebb. The threshold only tests the warning. It cannot establish
+safe transit.
+
+#### Reproduce the Deception Pass review
+
+Export one day in each direction with the benchmark settings and
+extract the nine ENC archives under a common root. Use the same GDAL,
+Shapely and pyproj setup as the Swinomish review.
+
+```sh
+python3 scripts/mesh/deception-review.py /path/to/ENC_ROOT outbound.gpx return.gpx
+```
+
+The script checks pinned chart hashes and both the GPX and reference
+plot. Repeat the review before changing the offline coordinate digest
+in `deception-pass.test.ts`. See [ADR 0008](adr/0008-deception-pass.md).
+
+[pass-pilot]: https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp10/CPB10_C07_WEB.pdf#page=22
+[admiralty]: https://www.law.cornell.edu/cfr/text/33/334.1210
+[dp-enc]: https://www.charts.noaa.gov/ENCs/ENCs.shtml
+[dp-station]: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/PUG1701.json
+[dp-height]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salish-nav-planner&station=9448614&datum=MHW&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=6&units=english&format=json
+[dp-depth]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salish-nav-planner&station=9448614&datum=MLLW&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=6&units=english&format=json
+[dp-series]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1701&bin=33&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=1&units=english&format=json
+[dp-turns]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1701&bin=33&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=MAX_SLACK&units=english&format=json
 
 ### Bellingham approach recheck
 

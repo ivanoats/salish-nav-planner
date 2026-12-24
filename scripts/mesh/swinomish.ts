@@ -1,4 +1,3 @@
-import { laConnerToOakHarbor } from "./harbour";
 import type { LonLat } from "./types";
 
 /**
@@ -9,6 +8,45 @@ import type { LonLat } from "./types";
  * here: every route through the channel shares these exact points, and the
  * raster keeps the channel closed.
  */
+
+// US5SEAQJ through US5SEAOH. The raster cuts across land near Hole in
+// the Wall. See the depth limitation in docs/gpx-route-verification.md.
+export const laConnerToOakHarbor: readonly LonLat[] = [
+  [-122.4969, 48.40072],
+  [-122.49723, 48.39255],
+  [-122.49755, 48.39146],
+  [-122.49812, 48.39058],
+  [-122.50079, 48.38776],
+  [-122.50227, 48.38691],
+  [-122.50509, 48.38574],
+  [-122.50614, 48.38461],
+  [-122.50641, 48.38403],
+  [-122.50762, 48.37858],
+  [-122.50801, 48.37742],
+  [-122.50989, 48.37532],
+  [-122.51005, 48.37487],
+  [-122.50931, 48.3736],
+  [-122.50893, 48.37266],
+  [-122.50952, 48.37153],
+  [-122.51036, 48.37114],
+  [-122.5129, 48.37068],
+  [-122.55462, 48.36163],
+  [-122.56, 48.3605],
+  [-122.551, 48.35],
+  [-122.522, 48.329],
+  [-122.501, 48.315],
+  [-122.495, 48.302],
+  [-122.499, 48.29],
+  [-122.521, 48.275],
+  [-122.55, 48.264],
+  [-122.6, 48.259],
+  [-122.63, 48.256],
+  [-122.64, 48.262],
+  [-122.6415, 48.2685],
+  [-122.643, 48.2705],
+  [-122.6466, 48.2725],
+  [-122.6495, 48.277],
+];
 
 // US5SEAQJ, US5SEARJ and US5SEARI. Down the middle of the dredged area, then
 // through water charted at 3.6 m or more to the east end of Guemes Channel.

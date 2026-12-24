@@ -1,10 +1,10 @@
 import { minutesToHrMin, hrMinToMinutes } from "@/domain/hr-min";
 import { bearingDegrees, haversineNm, projectOntoPolyline } from "@/domain/geo";
-import { airDraftFor, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
+import { airDraftFor, bypassesAdjacentSpan, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
 import { normalizeName } from "@/domain/slug";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
-import type { Coordinates, Location, Waypoint } from "@/domain/location";
+import { isTripStop, type Coordinates, type Location, type Waypoint } from "@/domain/location";
 import type { PlannedRoute, RouteEdge, RouteLeg } from "@/domain/route";
 import type { DayLengthRange } from "@/domain/trip";
 
@@ -26,6 +26,27 @@ interface AdjacencyEdge {
 export interface RouteGraph {
   readonly adjacency: ReadonlyMap<string, readonly AdjacencyEdge[]>;
   readonly obstructionsById: ReadonlyMap<string, Obstruction>;
+}
+
+// Mixed table mileages make the unreviewed shortcuts via Cornet Bay
+// and the bridge look shorter. Use the fixed crossing for these trips.
+function straitMileage(from: string, to: string): number | undefined {
+  if (from !== "la_conner" && to !== "la_conner") return undefined;
+  const other = from === "la_conner" ? to : from;
+  if (other === "port_angeles") return 51.4;
+  if (other === "victoria") return 44.2;
+  return undefined;
+}
+
+// Table durations assume seven knots.
+function reviewedMileage(from: string, to: string): number | undefined {
+  const strait = straitMileage(from, to);
+  if (strait !== undefined) return strait;
+  if (from !== "port_townsend" && to !== "port_townsend") return undefined;
+  const other = from === "port_townsend" ? to : from;
+  if (other === "cornet_bay") return 24.5;
+  if (other === "deception_pass") return 23.4;
+  return undefined;
 }
 
 /** Everything needed to work out which bridges a hop goes under. */
@@ -112,7 +133,7 @@ const obstructionsOnEdge = (
   const maxLon = Math.max(...polyline.map((p) => p.lon)) + pad * 1.5;
 
   for (const obstruction of geometry.obstructions) {
-    if (found.has(obstruction.id)) continue;
+    if (found.has(obstruction.id) || bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
     if (obstruction.lat < minLat || obstruction.lat > maxLat) continue;
     if (obstruction.lon < minLon || obstruction.lon > maxLon) continue;
 
@@ -179,10 +200,11 @@ export const buildRouteGraph = (
       }
     }
 
+    const reviewed = reviewedMileage(from, to);
     existing.push({
       to,
-      nm: edge.nm,
-      hrMin: edge.hrMin,
+      nm: reviewed ?? edge.nm,
+      hrMin: reviewed === undefined ? edge.hrMin : minutesToHrMin(Math.round(reviewed * 60 / 7)),
       via: edge.via,
       obstructionIds: ids,
       lowestFixedClearanceFeet: lowestFixed,
@@ -205,6 +227,12 @@ export const buildRouteGraph = (
 const edgeIsPassable = (edge: AdjacencyEdge, mastHeightFeet: number | undefined): boolean =>
   mastHeightFeet === undefined ||
   edge.lowestFixedClearanceFeet >= airDraftFor(mastHeightFeet);
+
+function straitCrossings(graph: RouteGraph, from: string, mast?: number) {
+  return (graph.adjacency.get(from) ?? []).filter(
+    (edge) => straitMileage(from, edge.to) !== undefined && edgeIsPassable(edge, mast)
+  );
+}
 
 export interface DestinationCandidate {
   readonly slug: string;
@@ -252,6 +280,10 @@ export const shortestDistancesFrom = (
     }
   }
 
+  // Match the direct passage selected by findRoute when ranking stops.
+  for (const edge of straitCrossings(graph, fromSlug, mastHeightFeet)) {
+    distances.set(edge.to, edge.nm);
+  }
   return distances;
 };
 
@@ -353,7 +385,7 @@ export const rankNextDestinations = (
   const candidates: DestinationCandidate[] = [];
 
   for (const [slug, nm] of distances) {
-    if (slug === fromSlug || exclude.has(slug)) continue;
+    if (!isTripStop(slug) || slug === fromSlug || exclude.has(slug)) continue;
     if (nm < minNm || nm > maxNm) continue;
 
     let distanceToEnd: number | undefined;
@@ -401,6 +433,12 @@ export const findRoute = (
 ): PlannedRoute | null => {
   if (fromSlug === toSlug) {
     return { legs: [], totalNm: 0, totalHrMin: "0:00" };
+  }
+
+  const direct = straitCrossings(graph, fromSlug, mastHeightFeet).find((edge) => edge.to === toSlug);
+  if (direct) {
+    const { to, nm, hrMin, via, obstructionIds } = direct;
+    return { legs: [{ from: fromSlug, to, nm, hrMin, via, obstructionIds }], totalNm: nm, totalHrMin: hrMin };
   }
 
   const distances = new Map<string, number>([[fromSlug, 0]]);

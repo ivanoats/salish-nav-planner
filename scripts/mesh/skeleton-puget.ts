@@ -518,7 +518,7 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     passId: "deception-pass",
     obstructionIds: ["deception-pass-bridge", "canoe-pass-bridge"],
     startsOn: "skagit-bay",
-    note: "7+ kn at springs through a slot under a 180 ft bridge. Slack water only, and never against an ebb with a westerly outside.",
+    note: "Plan for slack water. Check the main span clearance and overhead cables.",
     path: [
       [-122.6, 48.4],
       [-122.6246, 48.4012],

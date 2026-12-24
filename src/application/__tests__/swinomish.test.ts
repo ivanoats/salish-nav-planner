@@ -8,7 +8,7 @@ import { passTransitsForDay } from "@/domain/pass-transit";
 import { buildGpxExport } from "../gpx-export";
 import { laConnerExitFor } from "../../../scripts/mesh/swinomish";
 import { resolveRouteTrack } from "../resolve-route-track";
-import { buildRouteGraph, findRoute } from "../route-graph";
+import { buildRouteGraph, findRoute, shortestDistancesFrom } from "../route-graph";
 
 const meshData: MeshFeatureCollection = JSON.parse(readFileSync("public/data/salish-mesh.json", "utf8"));
 const mesh = buildMeshGraph(meshData);
@@ -52,7 +52,7 @@ it.each([[laConner, oakHarbor], [oakHarbor, laConner]])(
     assert.isDefined(transit);
     expect(transit.timingPoint).toBe("south entrance");
     expect(transit.offRouteNm).toBeCloseTo(0);
-    expect(Math.round(transit.etaMinutes)).toBe(fromSlug === laConner ? 518 : 605);
+    expect(Math.round(transit.etaMinutes)).toBe(fromSlug === laConner ? 518 : 608);
     const day = { dayNumber: 1, fromSlug, toSlug, source: "manual" as const, route: track };
     const gpx = buildGpxExport([day], places, "ready");
     if (gpx.status !== "ready") throw new Error(gpx.reason);
@@ -158,12 +158,66 @@ it.each([
   const graph = buildRouteGraph([{ from: to, to: laConner, nm, hrMin: "3:00", via, routeUrl: "" }], data);
   const route = findRoute(graph, laConner, to, 50);
   assert.isNotNull(route);
-  const track = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh).legs[0]?.track;
+  const resolved = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh);
+  const track = resolved.legs[0]?.track;
   expect(track?.source).toBe("mesh");
   expect(track?.coordinates.map(String)).toContain(exit);
+  const transit = passTransitsForDay({
+    route: resolved, locationsBySlug: places, waypoints: data.waypoints,
+    passes: data.passes, departureMinutes: 480, speedKnots: 6,
+  }).find((item) => item.pass.id === "swinomish-channel");
+  if (_end === "south") {
+    expect(transit?.timingPoint).toBe("south entrance");
+    expect(transit?.etaMinutes).toBeCloseTo(518.23, 1);
+  } else {
+    expect(transit?.timingPoint).toBeUndefined();
+  }
 });
 
 it("asks for a channel end before tracing a new La Conner leg", () => {
   expect(() => laConnerExitFor(laConner, "somewhere_new")).toThrow("Choose the end");
   expect(laConnerExitFor("somewhere_new", laConner)).toBeNull();
+});
+
+it.each([
+  { port: "port_angeles", nm: 51.4, published: 46, back: [956, 897],
+    digest: "0ca1d4d1bf9f35e53b978f9db77d65470c52a5a93127aa2c8998124c891e7c98" },
+  { port: "victoria", nm: 44.2, published: 41.1, back: [883, 824],
+    digest: "102d286fdff59e38cb439130074be4452e5e987e82209fb9ad96b4edba563ed0" },
+])("keeps both directions to $port north of Deception Island", async ({ port, nm, published, back, digest }) => {
+  const { data, places } = await benchmark();
+  const edge = (from: string, to: string, length: number) =>
+    ({ from, to, nm: length, hrMin: "6:00", via: [], routeUrl: "" });
+  const graph = buildRouteGraph([
+    edge(laConner, port, published),
+    edge(laConner, "cornet_bay", 8.6),
+    edge("cornet_bay", port, 33.2),
+  ], data);
+  for (const [fromSlug, toSlug] of [[laConner, port], [port, laConner]] as const) {
+    const route = findRoute(graph, fromSlug, toSlug, 50);
+    assert.isNotNull(route);
+    expect(route.totalNm).toBe(nm);
+    expect(shortestDistancesFrom(graph, fromSlug, 50).get(toSlug)).toBe(nm);
+    expect(route.legs).toHaveLength(1);
+    expect(route.legs[0]?.obstructionIds?.toSorted()).toEqual(["deception-pass-bridge", "rainbow-bridge"]);
+    expect(findRoute(graph, fromSlug, toSlug, 73)).toBeNull();
+    const resolved = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh);
+    const transits = passTransitsForDay({
+      route: resolved, locationsBySlug: places, waypoints: data.waypoints,
+      passes: data.passes, departureMinutes: 480, speedKnots: 6,
+    });
+    const minutes = ["swinomish-channel", "deception-pass"].map((id) =>
+      Math.round(transits.find((t) => t.pass.id === id)?.etaMinutes ?? -1));
+    expect(minutes).toEqual(fromSlug === laConner ? [518, 578] : back);
+    const day = { dayNumber: 1, fromSlug, toSlug, source: "manual" as const, route: resolved };
+    const result = buildGpxExport([day], places, "ready");
+    if (result.status !== "ready") throw new Error(result.reason);
+    const points = result.routes[0]?.points.map((point) => point.coordinates);
+    assert.isDefined(points);
+    const ordered = fromSlug === laConner ? points : points.toReversed();
+    expect(createHash("sha256").update(JSON.stringify(ordered)).digest("hex")).toBe(digest);
+    const stale = buildMeshGraph({ features: meshData.features.filter((f) => !f.properties.reviewed) });
+    const fallback = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, stale);
+    expect(buildGpxExport([{ ...day, route: fallback }], places, "ready").status).toBe("unavailable");
+  }
 });

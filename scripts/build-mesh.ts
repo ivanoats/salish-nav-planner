@@ -30,7 +30,7 @@ import {
   type Cell,
 } from "./mesh/router";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
@@ -560,14 +560,15 @@ const traceHarbourEdges = (
   const pairs = new Map<string, { from: string; to: string; nm: number }>();
   for (const edge of published) {
     if (!usable(edge.from) || !usable(edge.to)) continue;
-    if (!Number.isFinite(edge.nm) || edge.nm <= 0 || edge.nm > EDGE_CAP_NM) continue;
+    if (!Number.isFinite(edge.nm) || edge.nm <= 0) continue;
+    if (edge.nm > EDGE_CAP_NM && !reviewedEdgeFor(edge.from, edge.to)) continue;
     const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
     const seen = pairs.get(key);
     if (seen === undefined || edge.nm < seen.nm) {
       pairs.set(key, { from: edge.from, to: edge.to, nm: edge.nm });
     }
   }
-  log(`\ntracing ${pairs.size} published legs up to ${EDGE_CAP_NM} nm`);
+  log(`\ntracing ${pairs.size} published legs (reviewed or up to ${EDGE_CAP_NM} nm)`);
 
   const edges: BuiltEdge[] = [];
   let failed = 0;

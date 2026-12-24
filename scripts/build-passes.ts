@@ -41,7 +41,7 @@ interface PassSeed {
  */
 const SEEDS: readonly PassSeed[] = [
   // Puget Sound and the approaches
-  { id: "deception-pass", name: "Deception Pass", lat: 48.4064, lon: -122.6428, station: "PUG1701", source: "noaa" },
+  { id: "deception-pass", name: "Deception Pass", lat: 48.406189, lon: -122.64312, station: "PUG1701", source: "noaa" },
   { id: "admiralty-inlet", name: "Admiralty Inlet", lat: 48.15, lon: -122.7167, aliases: ["Point Wilson"], station: "PUG1624", source: "noaa" },
   { id: "tacoma-narrows", name: "Tacoma Narrows", lat: 47.2743, lon: -122.5453, aliases: ["The Narrows"], station: "PUG1527", source: "noaa" },
   { id: "colvos-passage", name: "Colvos Passage", lat: 47.4167, lon: -122.55, station: "PUG1518", source: "noaa" },

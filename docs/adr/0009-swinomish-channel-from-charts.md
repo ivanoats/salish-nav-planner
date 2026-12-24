@@ -26,6 +26,18 @@ Add the Highway 20 crossing at the north end to the bridge list, with the
 overhead cable's 71 ft as its clearance. Store the northbound pairs that the
 mileage heuristic misses, as ADR 0007 does for Rainbow Bridge.
 
+For La Conner to Port Angeles and Victoria, include the fixed passage
+even though the published mileage exceeds the raster tracing limit.
+Prefer these direct legs in route selection and destination ranking
+when the mast clears. Combining shorter table entries via Cornet Bay
+or the bridge bypasses the reviewed bends. A stale mesh must block
+export. The Victoria approach still needs Canadian chart review.
+
+Use the actual distance along the displayed track to the south entrance
+whenever it includes that vertex. The general Swinomish marker projects
+onto La Conner itself for many southbound legs. Keep the northern exit
+separate. Use the six-minute Skagit Bay series as an approximate proxy.
+
 ## Consequences
 
 Every route through the channel shares one line, so one chart check covers

@@ -66,10 +66,10 @@ export const isNamedPass = (pass: TidalPass, via: readonly string[]): boolean =>
 // at the reviewed western limit of the dredged cut (US5SEAPI) instead.
 const timingPointFor = (leg: RouteLeg, pass: TidalPass) => {
   if (pass.id !== "swinomish-channel" || leg.track?.source !== "mesh") return undefined;
-  const outbound = leg.from === "la_conner" && leg.to === "oak_harbor";
-  const returning = leg.from === "oak_harbor" && leg.to === "la_conner";
-  if (!outbound && !returning) return undefined;
-  return { lon: -122.55462, lat: 48.36163, label: "south entrance" };
+  const point = { lon: -122.55462, lat: 48.36163, label: "south entrance" };
+  return leg.track.coordinates.some(([lon, lat]) => lon === point.lon && lat === point.lat)
+    ? point
+    : undefined;
 };
 
 export interface PassTransitsInput {
@@ -98,6 +98,7 @@ export const passTransitsForDay = ({
 
   const transits = new Map<string, PassTransit>();
   let completedNm = 0;
+  let trackedNm = 0;
 
   for (const leg of route.legs) {
     const coordinates: readonly LonLat[] = leg.track?.coordinates ??
@@ -124,7 +125,11 @@ export const passTransitsForDay = ({
       const end = polyline[projection.segmentIndex + 1];
       if (start === undefined || end === undefined) continue;
 
-      const alongRouteNm = completedNm + Math.min(1, projection.alongNm / drawnNm) * leg.nm;
+      // Measure the actual track to the fixed entrance in either direction.
+      // Otherwise unrelated open-water mileage changes the time in the cut.
+      const alongRouteNm = timingPoint
+        ? trackedNm + projection.alongNm
+        : completedNm + Math.min(1, projection.alongNm / drawnNm) * leg.nm;
       transits.set(pass.id, {
         pass,
         detection,
@@ -137,6 +142,7 @@ export const passTransitsForDay = ({
     }
 
     completedNm += leg.nm;
+    trackedNm += leg.track?.source === "mesh" ? drawnNm : leg.nm;
   }
 
   return [...transits.values()].sort((a, b) => a.alongRouteNm - b.alongRouteNm);

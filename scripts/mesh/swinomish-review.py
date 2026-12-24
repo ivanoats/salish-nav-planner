@@ -1,15 +1,12 @@
 """Review one-day Swinomish GPX files against six NOAA cells (GDAL, Shapely 2, pyproj)."""
-import hashlib
-import json
 from math import isfinite
 from pathlib import Path
-import subprocess
 import sys
 from xml.etree import ElementTree
 
-from pyproj import Transformer
-from shapely import LineString, Point, box, make_valid, transform, union_all
-from shapely.geometry import shape
+from shapely import LineString, Point, box, union_all
+
+from enc_review import MIN_DEPTH, MIN_HEIGHT, features, metres
 
 # Edition 1, update 0. Check all numbered files so that an update forces review.
 CELLS = {
@@ -20,38 +17,7 @@ CELLS = {
     "US5SEAPJ": "e39ee97e2d229239e1985fd6e40d7cad89463e6d0052901c9f7c9257644dce1a",
     "US5SEAQJ": "d19b32e19ffae8f333722cf314ffabb1a500881bdfc891af76e9beb005148697",
 }
-MIN_DEPTH = 2.1336
-MIN_HEIGHT = 53 * 0.3048
-UTM = Transformer.from_crs(4326, 32610, always_xy=True)
-HAZARDS = "LNDARE SLCONS UWTROC OBSTRN WRECKS PONTON MORFAC PILPNT PYLONS PIPOHD RESARE".split()
-
-
-def metres(geometry):
-    return transform(geometry, UTM.transform, interleaved=False)
-
-
-def read_cell(root, cell, digest):
-    files = sorted((root / cell).glob(cell + ".[0-9][0-9][0-9]"))
-    if hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest() != digest:
-        raise ValueError(f"Missing or changed {cell}. Review the chart before updating.")
-    raw = subprocess.check_output([
-        "ogrinfo", "-ro", "-json", "-features", "-oo", "UPDATES=APPLY",
-        "-oo", "SPLIT_MULTIPOINT=ON", str(files[0]),
-    ])
-    layers = {layer["name"]: layer["features"] for layer in json.loads(raw)["layers"]}
-    for required in ["M_COVR", "LNDARE", "DEPARE", "SOUNDG", "SLCONS"]:
-        if not layers.get(required):
-            raise ValueError(f"Missing {cell} {required}")
-    return layers
-
-
-def features(root):
-    for cell, digest in CELLS.items():
-        layers = read_cell(root, cell, digest)
-        for layer in [*HAZARDS, "M_COVR", "DEPARE", "DRGARE", "BRIDGE", "CBLOHD", "SOUNDG"]:
-            for item in layers.get(layer, []):
-                geom = shape(item["geometry"])
-                yield cell, layer, item["properties"], geom if geom.is_valid else make_valid(geom)
+REQUIRED = ("M_COVR", "LNDARE", "DEPARE", "SOUNDG", "SLCONS")
 
 
 def read_route(path):
@@ -148,7 +114,7 @@ def check(path, charts):
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         raise SystemExit("Usage: swinomish-review.py ENC_ROOT outbound.gpx return.gpx")
-    charts = list(features(Path(sys.argv[1])))
+    charts = list(features(Path(sys.argv[1]), CELLS, REQUIRED))
     outbound, inbound = [check(path, charts) for path in sys.argv[2:]]
     if outbound[0] or not inbound[0] or outbound[1] != inbound[1]:
         raise ValueError("Expected the same geometry in opposite directions")

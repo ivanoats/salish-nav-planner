@@ -111,7 +111,7 @@ export function DayItinerary({
 
             {concerning.length > 0 ? (
               <div className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>
-                Foul current at {concerning.join(", ")} — see the timings below.
+                Current warning at {concerning.join(", ")} — see the timings below.
               </div>
             ) : null}
 

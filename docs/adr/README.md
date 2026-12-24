@@ -9,4 +9,5 @@
 | [0005. Export the displayed itinerary as GPX 1.1 routes](0005-gpx-route-export.md) | Accepted for development |
 | [0006. Preserve the chart-reviewed route from Anacortes to Bellingham](0006-anacortes-bellingham-edge.md) | Accepted |
 | [0007. Require the reviewed Swinomish crossing for La Conner to Oak Harbor](0007-swinomish-crossing.md) | Accepted for development |
+| [0008. Use the reviewed Deception Pass line and sampled currents](0008-deception-pass.md) | Accepted for development |
 | [0009. Draw Swinomish Channel from the charts](0009-swinomish-channel-from-charts.md) | Accepted for development |

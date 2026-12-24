@@ -89,32 +89,67 @@ export class NoaaCurrentPredictions implements CurrentPredictionsProvider {
       url.searchParams.set("bin", String(station.bin));
     }
 
-    const response = await fetch(url, { next: { revalidate: CACHE_SECONDS } });
-    if (!response.ok) {
-      throw new Error(`NOAA returned ${response.status} for station ${station.id}`);
+    if ((station.id === "PUG1701" && station.bin === 33) ||
+        (station.id === "PUG1628" && station.bin === 13)) {
+      // Turning points alone understate the ebb at the benchmark ETA.
+      const samples = new URL(url);
+      samples.searchParams.set("interval", "6");
+      const [turns, series] = await Promise.all([fetchRows(url), fetchRows(samples)]);
+      return sampledPredictions(turns, series);
     }
-
-    const payload = (await response.json()) as NoaaResponse;
-    if (payload.error?.message !== undefined) {
-      throw new Error(`NOAA: ${payload.error.message}`);
-    }
-
-    const events: CurrentEvent[] = [];
-
-    for (const prediction of payload.current_predictions?.cp ?? []) {
-      const type = EVENT_TYPES[(prediction.Type ?? "").toLowerCase()];
-      if (type === undefined || prediction.Time === undefined) continue;
-
-      const atMs = toEpochMs(prediction.Time);
-      if (atMs === null) continue;
-
-      events.push({
-        type,
-        atMs,
-        speedKnots: Math.abs(Number(prediction.Velocity_Major ?? 0)),
-      });
-    }
-
-    return events.sort((a, b) => a.atMs - b.atMs);
+    return turningPoints(await fetchRows(url));
   }
+}
+
+async function fetchRows(url: URL) {
+  const response = await fetch(url, { next: { revalidate: CACHE_SECONDS } });
+  if (!response.ok) {
+    throw new Error(`NOAA returned ${response.status} for station ${url.searchParams.get("station")}`);
+  }
+
+  const payload = (await response.json()) as NoaaResponse;
+  if (payload.error?.message !== undefined) {
+    throw new Error(`NOAA: ${payload.error.message}`);
+  }
+
+  return payload.current_predictions?.cp ?? [];
+}
+
+function turningPoints(rows: readonly NoaaCurrentPrediction[]): CurrentEvent[] {
+  const events: CurrentEvent[] = [];
+
+  for (const prediction of rows) {
+    const type = EVENT_TYPES[(prediction.Type ?? "").toLowerCase()];
+    if (type === undefined || prediction.Time === undefined) continue;
+
+    const atMs = toEpochMs(prediction.Time);
+    if (atMs === null) continue;
+
+    events.push({
+      type,
+      atMs,
+      speedKnots: Math.abs(Number(prediction.Velocity_Major ?? 0)),
+    });
+  }
+
+  return events.sort((a, b) => a.atMs - b.atMs);
+}
+
+// Keep NOAA's exact slack times for the wait display. A sampled zero
+// alone does not identify a slack, and an absent series gives no advice.
+function sampledPredictions(turns: readonly NoaaCurrentPrediction[], rows: readonly NoaaCurrentPrediction[]) {
+  const events = new Map<number, CurrentEvent>();
+  for (const row of rows) {
+    const atMs = toEpochMs(row.Time ?? "");
+    const velocity = Number(row.Velocity_Major);
+    if (atMs === null || !String(row.Velocity_Major ?? "").trim() || !Number.isFinite(velocity)) continue;
+    events.set(atMs, {
+      type: velocity < 0 ? "ebbSample" : "floodSample",
+      atMs,
+      speedKnots: Math.abs(velocity),
+    });
+  }
+  if (events.size === 0) return [];
+  const slacks = turningPoints(turns).filter((turn) => turn.type === "slack");
+  return [...events.values(), ...slacks].sort((a, b) => a.atMs - b.atMs);
 }
