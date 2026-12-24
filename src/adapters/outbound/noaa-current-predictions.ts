@@ -149,8 +149,6 @@ function sampledPredictions(turns: readonly NoaaCurrentPrediction[], rows: reado
     });
   }
   if (events.size === 0) return [];
-  for (const turn of turningPoints(turns)) {
-    if (turn.type === "slack") events.set(turn.atMs, turn);
-  }
-  return [...events.values()].sort((a, b) => a.atMs - b.atMs);
+  const slacks = turningPoints(turns).filter((turn) => turn.type === "slack");
+  return [...events.values(), ...slacks].sort((a, b) => a.atMs - b.atMs);
 }

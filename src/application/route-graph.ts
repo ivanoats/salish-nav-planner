@@ -4,7 +4,7 @@ import { airDraftFor, bypassesAdjacentSpan, hasReviewedCrossing, type Obstructio
 import { normalizeName } from "@/domain/slug";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
-import type { Coordinates, Location, Waypoint } from "@/domain/location";
+import { isTripStop, type Coordinates, type Location, type Waypoint } from "@/domain/location";
 import type { PlannedRoute, RouteEdge, RouteLeg } from "@/domain/route";
 import type { DayLengthRange } from "@/domain/trip";
 
@@ -365,7 +365,7 @@ export const rankNextDestinations = (
   const candidates: DestinationCandidate[] = [];
 
   for (const [slug, nm] of distances) {
-    if (slug === fromSlug || exclude.has(slug)) continue;
+    if (!isTripStop(slug) || slug === fromSlug || exclude.has(slug)) continue;
     if (nm < minNm || nm > maxNm) continue;
 
     let distanceToEnd: number | undefined;

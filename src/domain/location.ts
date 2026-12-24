@@ -13,6 +13,9 @@ export interface Location extends Coordinates {
   readonly region: Region;
 }
 
+/** The bridge joins two reviewed legs but cannot serve as a trip stop. */
+export const isTripStop = (slug: string): boolean => slug !== "deception_pass";
+
 export function endpointName(place: Pick<Location, "name" | "itineraryName">): string {
   return place.itineraryName ?? place.name;
 }

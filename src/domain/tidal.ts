@@ -37,7 +37,11 @@ export const currentAtMs = (
   events: readonly CurrentEvent[],
   atMs: number
 ): number | null => {
-  const ordered = [...events].sort((a, b) => a.atMs - b.atMs);
+  // Slack times remain available to nextSlackAfter and nearestSlack.
+  // Only velocity samples establish coverage in a sampled series.
+  const samples = events.filter((event) => event.type === "ebbSample" || event.type === "floodSample");
+  const ordered = (samples.length ? samples : [...events]).sort((a, b) => a.atMs - b.atMs);
+  if (samples.length === 1 && samples[0]?.atMs === atMs) return signedSpeedOf(samples[0]);
 
   for (let i = 0; i < ordered.length - 1; i++) {
     const start = ordered[i];
@@ -52,7 +56,7 @@ export const currentAtMs = (
     const to = signedSpeedOf(end);
     const phase = (atMs - start.atMs) / span;
     if (start.type === "slack" && end.type === "slack" && atMs > start.atMs && atMs < end.atMs) return null;
-    if (start.type.endsWith("Sample") || end.type.endsWith("Sample")) {
+    if (samples.length > 0) {
       if (atMs === start.atMs) return from;
       if (atMs === end.atMs) return to;
       // A gap in the NOAA six-minute series is missing data.

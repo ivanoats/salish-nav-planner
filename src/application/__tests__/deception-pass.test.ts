@@ -6,9 +6,9 @@ import { loadDataset } from "@/adapters/inbound/next/load-dataset";
 import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
 import { buildGpxExport } from "../gpx-export";
 import { resolveRouteTrack } from "../resolve-route-track";
-import { buildRouteGraph, findRoute } from "../route-graph";
+import { buildRouteGraph, findRoute, rankNextDestinations } from "../route-graph";
 import { NoaaCurrentPredictions } from "@/adapters/outbound/noaa-current-predictions";
-import { currentAtMs, transitAdviceAt } from "@/domain/tidal";
+import { currentAtMs, nextSlackAfter, transitAdviceAt } from "@/domain/tidal";
 import { createWindField } from "@/domain/wind-field";
 import { buildDayConditions } from "../day-conditions";
 
@@ -133,4 +133,34 @@ it("joins the two reviewed legs exactly at the bridge waypoint", async () => {
   const west = coordinates("deception_pass", destination);
   expect(east.at(-1)).toEqual(west[0]);
   expect([...east, ...west.slice(1)]).toEqual(coordinates(origin, destination));
+});
+
+it("keeps the bridge in the graph but out of overnight suggestions", async () => {
+  const { graph } = await benchmark();
+  expect(findRoute(graph, origin, "deception_pass", 50)).not.toBeNull();
+  const stops = rankNextDestinations(graph, origin, { range: { minNm: 0, maxNm: 30 } });
+  expect(stops.map((stop) => stop.slug)).toContain(destination);
+  expect(stops.map((stop) => stop.slug)).not.toContain("deception_pass");
+});
+
+it("does not let a slack fill a missing sample or replace a simultaneous velocity", async () => {
+  vi.stubGlobal("fetch", async (url: URL) => {
+    const cp = url.searchParams.get("interval") === "6" ? [
+      { Time: "2026-11-12 16:00", Velocity_Major: -1 },
+      { Time: "2026-11-12 16:12", Velocity_Major: 0.02 },
+    ] : [
+      { Type: "slack", Time: "2026-11-12 16:06" },
+      { Type: "slack", Time: "2026-11-12 16:12" },
+    ];
+    return Response.json({ current_predictions: { cp } });
+  });
+  const fromMs = Date.UTC(2026, 10, 12, 16);
+  const events = await new NoaaCurrentPredictions().predictions({
+    station: { source: "noaa", id: "PUG1701", bin: 33 }, fromMs, toMs: fromMs + 3600000,
+  });
+  expect(nextSlackAfter(events, fromMs)?.atMs).toBe(fromMs + 360000);
+  for (const minute of [3, 6, 9]) {
+    expect(currentAtMs(events, fromMs + minute * 60000)).toBeNull();
+  }
+  expect(currentAtMs(events, fromMs + 720000)).toBe(0.02);
 });
