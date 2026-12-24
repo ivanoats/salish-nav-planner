@@ -13,12 +13,16 @@ export interface Location extends Coordinates {
   readonly region: Region;
 }
 
+export function endpointName(place: Pick<Location, "name" | "itineraryName">): string {
+  return place.itineraryName ?? place.name;
+}
+
 export function itineraryNameOf(
   places: ReadonlyMap<string, Pick<Location, "name" | "itineraryName">>,
   slug: string
 ): string | undefined {
   const place = places.get(slug);
-  return place?.itineraryName ?? place?.name;
+  return place === undefined ? undefined : endpointName(place);
 }
 
 /** A named passage/strait with no own nwcruising.net page, curated by hand. */
