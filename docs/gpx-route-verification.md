@@ -176,8 +176,8 @@ margin. It does not adjust the span for predicted water level.
 
 For this pair the planner projects the Swinomish transit onto the western
 limit of the dredged channel. The general pass marker lies north of La
-Conner. At the benchmark speed and departure time, the planner's scaled
-16.30 NM distance gives 08:38 outbound and 10:05 on return. Both estimates
+Conner. At the benchmark speed and departure time, the displayed
+track gives 08:38 outbound and 10:08 on return. Both estimates
 use NOAA current station PUG1628 in Skagit Bay as a proxy. The itinerary
 labels that timing approximate and displays the depth limitation alongside
 Rainbow Bridge clearance.
@@ -185,12 +185,6 @@ Rainbow Bridge clearance.
 The La Conner tide station supplies high and low predictions. Do not apply its high
 as a measured tide at the south entrance. A local depth or water-level
 check at transit is still needed. Keep production export disabled.
-Other La Conner legs remain release blockers. The [PR review][swin-review]
-found charted land crossings on legs to Coupeville, Everett, Langley,
-Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma, Sandy Hook,
-Point Defiance, Port Angeles and Victoria. The mesh classification alone
-does not establish that those legs stay in water. Check these routes
-before enabling GPX. Review northbound bridge false positives separately.
 
 [swin-review]: https://github.com/ivanoats/salish-nav-planner/pull/69#pullrequestreview-6501196679
 
@@ -213,6 +207,124 @@ in both directions. Run the chart check before changing its digest.
 [cp10]: https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp10/CPB10_C07_WEB.pdf#page=24
 [datum]: https://tidesandcurrents.noaa.gov/datums.html?id=9448558
 [tide]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salishnavplanner&begin_date=20261112&end_date=20261112&datum=MLLW&station=9448558&time_zone=lst_ldt&units=english&interval=hilo&format=json
+
+### Other La Conner legs
+
+**Land crossings corrected on 2026-12-24. Depth review remains open.** The
+[PR review][swin-review] found exportable lines that crossed 1.9 to 2.8 km
+of charted land on legs from La Conner to these 14 harbours: Coupeville,
+Everett, Langley, Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma,
+Sandy Hook, Point Defiance, Lopez Island, Port Angeles and Victoria.
+
+The dredged cut is about 30 m wide and the raster cells are 80 m, so every
+traced line cut the bends. The channel now comes from the charts, and all
+routes through it share those points. [ADR
+0009](adr/0009-swinomish-channel-from-charts.md) records the choice.
+
+| Measure | Result |
+| --- | --- |
+| Charted land and drying area on the 14 lines | 0 m within the cells screened. |
+| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [known gap](#la-conner-to-oak-harbor). Coupeville has another 158 m at its own harbour. Lopez Island has none inside those 14 cells. |
+| Length against the published figure | Coupeville 18.3 NM (17.4 published), Everett 37.7 (34.4), Lopez Island 27.3 (26.6). |
+| Overhead at the north end | Two fixed Highway 20 spans at 22.8 m and a cable just north of them at 21.9 m (71 ft). A railway swing bridge follows, 2.4 m when closed. |
+
+The screen used 14 NOAA ENC cells, all around Skagit Bay, Saratoga Passage,
+Deception Pass and Guemes Channel: US5SEANH, NI, NJ, OH, OI, OJ, PI, PJ,
+QI, QJ, RH, RI, RJ and SI. That screen covered individual legs. The planner can
+choose multiple legs and block approximate connections, including on
+the Bremerton and Tacoma trips. See the extended review below.
+
+An extended screen outside the initial cells found additional shallow
+bands near Langley in US5SEALK. About 168 m on the direct Langley leg
+and 121 m each on the direct Everett, Edmonds, Bremerton and Point
+Defiance legs have depth-area lower bounds below 7 ft. The Lopez Island
+approach also crosses about 429 m of such bands in US4WA1JI. These are
+open depth checks for #53, separate from the two strait crossings below.
+
+A rig too tall for Rainbow Bridge cannot leave by the north end either. An
+earlier version of the planner offered that detour, because the Highway 20
+crossings were missing from the bridge list. With the 3 ft margin, masts up
+to 68 ft clear the north end and masts up to 72 ft clear the south end.
+
+Northbound legs such as Anacortes and Bellingham still show Rainbow Bridge
+by mistake, so they stay approximate and cannot be exported.
+
+#### La Conner to Port Angeles and Victoria
+
+Rechecked 2026-12-24 with the benchmark vessel. **Both directions miss
+the 2 kt Deception Pass window.** These single-leg tests retain the whole
+crossing to check the GPX. Port Angeles takes about 8 h 34 min at 6 kt,
+longer than the normal eight-hour planning limit.
+
+The previous two GPX files crossed 198.9 m of a 0–5.4 m depth band west
+of the bridge in US5SEAQH, feature `0226254298D1BCA6`. The new lines reuse
+the Cornet Bay passage south of Strawberry Island and north of Deception
+Island. The outbound and return exports have exactly reversed coordinates
+and pass the GPX 1.1 schema.
+
+| Destination | Table NM | Planner NM | GPX NM in UTM 10N | Points |
+| --- | ---: | ---: | ---: | ---: |
+| Port Angeles | 46.0 | 51.4 | 51.463 | 55 |
+| Victoria harbour approach | 41.1 | 44.2 | 44.250 | 62 |
+
+The Port Angeles GPX exceeds the table by 11.9%. It follows the channel
+bends and rounds Deception Island before crossing the strait. The planner
+uses spherical distances rounded to tenths. Victoria ends at the last
+water cell on the harbour spur, about 650 m short of the source location.
+This changes Victoria as a trip endpoint throughout the planner.
+
+The [NOAA ENC][dp-enc] check used US5SEAPI, US5SEAPJ, US5SEAQH, US5SEAQI,
+US5SEAQJ, US5WA1BE, US5WA1BF, US5WA1FL, US5WA1FN and US5WA1FO with
+US4WA1IG, US4WA1IH, US4WA1JH and US4WA1JI outside that detailed coverage.
+All were edition 1, update 0 except US4WA1IG update 1 and US4WA1JI
+update 4. There were no land, rock, wreck or obstruction intersections
+in coverage. The lower bridge and cable clearances are 22.8 m and
+27.7 m respectively, above 53 ft at chart datum. The routes intersect
+traffic lanes and regulated navigation areas. Check traffic, restrictions,
+tides and actual clearance separately.
+
+Two limits remain open. The known 28.9 m south entrance interval has a
+lower depth bound of 1.8 m at MLLW, below the required 2.1336 m. NOAA
+covers the entire Port Angeles line but ends near 123.185° W on the
+Victoria line. The last 11.1 NM had no intersection with the local OSM
+shoreline. That check supplies no depths or traffic rules. Canadian
+chart review including [CHS 3412](https://charts.gc.ca/charts-cartes/charts-cartes-eng.asp?num=3412)
+is outstanding. Keep production GPX export disabled.
+
+#### November 12 current comparison
+
+Each trip starts at 08:00 PST at 6 kt over ground. Times below are
+planner ETAs rounded to minutes, with the [NOAA Skagit Bay proxy][sw-current]
+(PUG1628 bin 13, 10 ft) and [Deception Pass][dp-series] (PUG1701 bin 33,
+18 ft) one-minute predictions at those minutes. The planner uses
+six-minute samples and published slack times. The interpolated magnitudes
+were within 0.02 kt of these predictions.
+
+| Trip | Swinomish south entrance | Deception Pass |
+| --- | --- | --- |
+| Either outbound | 08:38 flood 1.71 kt | 09:38 ebb 4.92 kt |
+| From Port Angeles | 15:56 ebb 0.83 kt | 14:57 flood 2.97 kt |
+| From Victoria | 14:43 ebb 1.19 kt | 13:44 flood 3.04 kt |
+
+The south entrance lies 3.831 NM along the GPX. Independent projected
+outbound times are 08:38 and 09:38. From Port Angeles the independent
+times are 15:56 and 14:57. From Victoria they are 14:44 and 13:45
+(1.19 kt ebb and 3.05 kt flood). Both return trips miss the 11:23–12:55
+window before the 15:53–17:31 window. The outbound trip misses the
+05:03–06:25 window before the 11:23–12:55 window. A following current
+still triggers the warning. These are predictions at stations, and the
+Skagit Bay station cannot establish the actual current in the cut.
+
+Export both directions as `la_conner-port_angeles.gpx`,
+`port_angeles-la_conner.gpx`, `la_conner-victoria.gpx` and
+`victoria-la_conner.gpx`. With the dependencies above, run the pinned
+chart check before updating the route digests.
+
+```sh
+python3 scripts/mesh/strait-review.py /path/to/ENC_ROOT /path/to/gpx
+```
+
+[sw-current]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1628&bin=13&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=1&units=english&format=json
 
 ### Cornet Bay to Port Townsend via Deception Pass
 

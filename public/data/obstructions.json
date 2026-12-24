@@ -24,6 +24,8 @@
     "name": "Deception Pass Bridge",
     "aliases": ["Deception Pass"],
     "reviewedPairs": [
+      ["la_conner", "port_angeles"],
+      ["la_conner", "victoria"],
       ["cornet_bay", "port_townsend"],
       ["cornet_bay", "deception_pass"],
       ["deception_pass", "port_townsend"]
@@ -79,7 +81,38 @@
     "lon": -122.50231,
     "clearanceFeet": 75,
     "opens": false,
-    "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit."
+    "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit.",
+    "noteOnTrack": true
+  },
+  {
+    "id": "swinomish-highway-20",
+    "name": "Highway 20 bridges, Swinomish Channel",
+    "reviewedPairs": [
+      ["la_conner", "bedwell_hbr"],
+      ["la_conner", "blakely_island_marina"],
+      ["la_conner", "deer_harbor"],
+      ["la_conner", "desolation_sound"],
+      ["la_conner", "nanaimo"],
+      ["la_conner", "rosario", "Obstruction Pass"],
+      ["la_conner", "sidney", "Thatcher Pass"]
+    ],
+    "lat": 48.45485,
+    "lon": -122.5146,
+    "clearanceFeet": 71,
+    "opens": false,
+    "note": "Two fixed spans charted at 22.8 m, with an overhead cable just north of them at 21.9 m. The cable sets the clearance.",
+    "noteOnTrack": true
+  },
+  {
+    "id": "swinomish-rr-bridge",
+    "name": "Swinomish Channel Railroad Bridge",
+    "alongside": "swinomish-highway-20",
+    "lat": 48.4584,
+    "lon": -122.5154,
+    "clearanceFeet": 7,
+    "opens": true,
+    "note": "Swing bridge just north of Highway 20, charted at 2.4 m when closed.",
+    "noteOnTrack": true
   },
   {
     "id": "salmon-bay-rr-bridge",

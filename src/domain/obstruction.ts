@@ -16,6 +16,8 @@ export interface Obstruction extends Coordinates {
   readonly name: string;
   /** Nearby alternative span, bypassed only on a reviewed crossing of the named span. */
   readonly adjacentTo?: string;
+  /** Id of a span on the same stretch of water, so that a leg passes both or neither. */
+  readonly alongside?: string;
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
   /** The optional via name distinguishes alternate passages between the same harbours. */
@@ -33,6 +35,8 @@ export interface Obstruction extends Coordinates {
    */
   readonly opens: boolean;
   readonly note?: string;
+  /** Show the note on any leg whose mesh track passes the span, not only on reviewed pairs. */
+  readonly noteOnTrack?: boolean;
 }
 
 export const hasReviewedCrossing = (
@@ -50,6 +54,15 @@ export const bypassesAdjacentSpan = (
 ): boolean => span.adjacentTo !== undefined && spans.some(
   (other) => other.id === span.adjacentTo && hasReviewedCrossing(other, leg)
 );
+
+/** The note to warn with, if this leg is known to go under the span. */
+export const crossingNote = (
+  span: Obstruction,
+  leg: Pick<RouteLeg, "from" | "to" | "via" | "track">
+): string | undefined =>
+  hasReviewedCrossing(span, leg) || (span.noteOnTrack === true && leg.track?.source === "mesh")
+    ? span.note
+    : undefined;
 
 /** A common sloop; deliberately low enough that the control gets noticed. */
 export const DEFAULT_MAST_HEIGHT_FEET = 50;

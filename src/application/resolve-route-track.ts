@@ -7,6 +7,7 @@ import { isNamedPass, NAMED_PASS_MAX_OFFSET_NM } from "@/domain/pass-transit";
 import type { PlannedRoute } from "@/domain/route";
 import { buildDisplayedRouteLineCoordinates, type LonLat } from "@/domain/route-line";
 import { normalizeName } from "@/domain/slug";
+import { strayFromSwinomishChannel } from "@/domain/swinomish-channel";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 
 const NAMED_TRACK_OFFSET_NM = 1;
@@ -57,7 +58,7 @@ export const resolveRouteTrack = (
       const coordinates = requiresReview
         ? reviewedPathCoordinates(mesh, from, to)
         : meshPathCoordinates(mesh, from, to);
-      if (!coordinates) return approximate;
+      if (!coordinates || strayFromSwinomishChannel(leg, coordinates)) return approximate;
 
       const line = asPoints(coordinates);
       const fallbackLine = asPoints(fallback);

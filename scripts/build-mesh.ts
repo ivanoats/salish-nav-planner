@@ -30,7 +30,8 @@ import {
   type Cell,
 } from "./mesh/router";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
 import { GEORGIA_CORRIDORS } from "./mesh/skeleton-georgia";
@@ -116,26 +117,6 @@ const PATCHES: readonly WaterPatch[] = [
       [-122.3145, 47.6469],
       [-122.3047, 47.6469],
       [-122.2955, 47.6465],
-    ],
-  },
-  {
-    name: "Swinomish Channel",
-    widthCells: 1,
-    // Traced off the shoreline with scripts/mesh/probe.mjs rather than
-    // guessed: the cut is about 120 m wide, so a patch 300 m out of
-    // place misses it entirely and the channel silently stays closed.
-    path: [
-      [-122.4995, 48.372],
-      [-122.4975, 48.388],
-      [-122.4963, 48.395],
-      [-122.4968, 48.405],
-      [-122.4986, 48.415],
-      [-122.5015, 48.425],
-      [-122.5003, 48.435],
-      [-122.5085, 48.445],
-      [-122.5146, 48.455],
-      [-122.515, 48.465],
-      [-122.5155, 48.472],
     ],
   },
   {
@@ -228,6 +209,25 @@ const lengthNm = (line: readonly LonLat[]): number => {
 };
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
+
+/**
+ * Swinomish Channel is charted, not traced, so it is emitted as it stands
+ * and its two ends are joined to the network like harbours. La Conner is a
+ * vertex on it, so La Conner needs no spur of its own.
+ */
+const SWINOMISH = {
+  id: "swinomish-channel",
+  obstructionIds: ["rainbow-bridge", "swinomish-highway-20", "swinomish-rr-bridge"],
+  line: [...[...laConnerExits.north].reverse(), ...laConnerExits.south.slice(1)] as readonly LonLat[],
+};
+
+const SWINOMISH_ENDS: readonly LocationRecord[] = [
+  { slug: "swinomish-north", name: "Swinomish Channel north", end: laConnerExits.north },
+  { slug: "swinomish-south", name: "Swinomish Channel south", end: laConnerExits.south },
+].map(({ slug, name, end }) => {
+  const [lon, lat] = end.at(-1) as LonLat;
+  return { slug, name, region: "US", lon, lat, requireWaterCell: true };
+});
 
 interface BuiltCorridor {
   readonly spec: CorridorSpec;
@@ -529,6 +529,30 @@ interface BuiltEdge {
   readonly line: LonLat[];
 }
 
+function harbourPairs(
+  harbourCells: ReadonlyMap<string, Cell>,
+  locations: ReadonlyMap<string, LocationRecord>
+) {
+  const published = readJson<{ from: string; to: string; nm: number }[]>("edges.json");
+
+  const usable = (slug: string) => locations.has(slug) && (slug === "la_conner" || harbourCells.has(slug));
+
+  // One entry per unordered pair, keeping the shorter published figure
+  // where the two directions disagree.
+  const pairs = new Map<string, { from: string; to: string; nm: number }>();
+  for (const edge of published) {
+    if (!usable(edge.from) || !usable(edge.to)) continue;
+    if (!Number.isFinite(edge.nm) || edge.nm <= 0) continue;
+    if (edge.nm > EDGE_CAP_NM && !reviewedEdgeFor(edge.from, edge.to)) continue;
+    const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
+    const seen = pairs.get(key);
+    if (seen === undefined || edge.nm < seen.nm) {
+      pairs.set(key, { from: edge.from, to: edge.to, nm: edge.nm });
+    }
+  }
+  return pairs;
+}
+
 /**
  * Traces the short legs nwcruising.net publishes a distance for.
  *
@@ -550,22 +574,9 @@ const traceHarbourEdges = (
   warnings: string[],
   log: (message: string) => void
 ): BuiltEdge[] => {
-  const published = readJson<{ from: string; to: string; nm: number }[]>("edges.json");
   const bySlug = new Map(locations.map((location) => [location.slug, location] as const));
-
-  // One entry per unordered pair, keeping the shorter published figure
-  // where the two directions disagree.
-  const pairs = new Map<string, { from: string; to: string; nm: number }>();
-  for (const edge of published) {
-    if (!harbourCells.has(edge.from) || !harbourCells.has(edge.to)) continue;
-    if (!Number.isFinite(edge.nm) || edge.nm <= 0 || edge.nm > EDGE_CAP_NM) continue;
-    const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
-    const seen = pairs.get(key);
-    if (seen === undefined || edge.nm < seen.nm) {
-      pairs.set(key, { from: edge.from, to: edge.to, nm: edge.nm });
-    }
-  }
-  log(`\ntracing ${pairs.size} published legs up to ${EDGE_CAP_NM} nm`);
+  const pairs = harbourPairs(harbourCells, bySlug);
+  log(`\ntracing ${pairs.size} published legs (reviewed or up to ${EDGE_CAP_NM} nm)`);
 
   const edges: BuiltEdge[] = [];
   let failed = 0;
@@ -577,9 +588,17 @@ const traceHarbourEdges = (
       edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed, reviewed: true });
       continue;
     }
-    const start = harbourCells.get(pair.from) as Cell;
-    const finish = harbourCells.get(pair.to) as Cell;
-    const path = routeThroughWater(grid, start, finish);
+    // La Conner legs follow the charted channel to its end, and only the
+    // water beyond that is traced.
+    const leaving = laConnerExitFor(pair.from, pair.to) ?? [[from.lon, from.lat] as const];
+    const arriving = laConnerExitFor(pair.to, pair.from) ?? [[to.lon, to.lat] as const];
+    const cellFor = (slug: string, end: LonLat): Cell | null =>
+      slug === "la_conner"
+        ? snapToWater(grid, end[0], end[1], { maxCells: 0 })
+        : (harbourCells.get(slug) as Cell);
+    const start = cellFor(pair.from, leaving.at(-1) as LonLat);
+    const finish = cellFor(pair.to, arriving.at(-1) as LonLat);
+    const path = start === null || finish === null ? null : routeThroughWater(grid, start, finish);
     if (path === null) {
       failed++;
       warnings.push(`edge ${pair.from} -> ${pair.to}: no water route`);
@@ -594,7 +613,7 @@ const traceHarbourEdges = (
       from: pair.from,
       to: pair.to,
       publishedNm: pair.nm,
-      line: [[from.lon, from.lat], ...line, [to.lon, to.lat]],
+      line: [...leaving, ...line, ...[...arriving].reverse()],
     });
   }
   log(`  ${edges.length} traced, ${failed} with no water route`);
@@ -775,7 +794,8 @@ const main = () => {
   log(`\ntracing ${locations.length} harbour spurs`);
   /** Traces one entrance spur per harbour, out to the nearest corridor. */
   const traceSpurs = () => {
-    for (const location of locations) {
+    for (const location of [...locations, ...SWINOMISH_ENDS]) {
+      if (location.slug === "la_conner") continue;
       const harbour = snapHarbourToWater(grid, location, regional);
       if (harbour === null) {
         warnings.push(`${location.slug}: no navigable water within 7 km of its published position`);
@@ -825,7 +845,7 @@ const main = () => {
   traceSpurs();
   const harbourEdges = traceHarbourEdges(grid, locations, harbourCells, warnings, log);
 
-  log(`  ${spurs.length}/${locations.length} spurs traced`);
+  log(`  ${spurs.length} spurs traced for ${locations.length} locations`);
 
   // Passes and bridges belong to whichever corridor runs past them.
   const corridorList = [...built.values()];
@@ -836,9 +856,12 @@ const main = () => {
     { id: string; name: string; lat: number; lon: number; clearanceFeet: number; opens: boolean }[]
   >("obstructions.json");
 
-  const passOwner = attachMarkers(grid, corridorList, passes, 2, (corridor, id) =>
+  const elsewhere = <T extends { id: string }>(markers: readonly T[]) =>
+    markers.filter(({ id }) => id !== SWINOMISH.id && !SWINOMISH.obstructionIds.includes(id));
+  const passOwner = attachMarkers(grid, corridorList, elsewhere(passes), 2, (corridor, id) =>
     corridor.passIds.add(id)
   );
+  passOwner.set(SWINOMISH.id, SWINOMISH.id);
   // A pass whose published position is a rounded-off degree can sit
   // further from the traced channel than the search allows — Swinomish
   // is named at 122°32'W and dredged at 122°30'W. Where a corridor has
@@ -848,9 +871,10 @@ const main = () => {
       if (!passOwner.has(passId)) passOwner.set(passId, corridor.spec.id);
     }
   }
-  const obstructionOwner = attachMarkers(grid, corridorList, obstructions, 0.6, (corridor, id) =>
+  const obstructionOwner = attachMarkers(grid, corridorList, elsewhere(obstructions), 0.6, (corridor, id) =>
     corridor.obstructionIds.add(id)
   );
+  for (const id of SWINOMISH.obstructionIds) obstructionOwner.set(id, SWINOMISH.id);
   log(
     `\n${passOwner.size}/${passes.length} passes and ${obstructionOwner.size}/${obstructions.length} bridges attached`
   );
@@ -883,6 +907,21 @@ const main = () => {
       },
     });
   }
+  features.push({
+    type: "Feature",
+    properties: {
+      kind: "corridor",
+      id: SWINOMISH.id,
+      name: "Swinomish Channel",
+      corridorClass: "secondary",
+      zone: "north-sound",
+      passIds: [SWINOMISH.id],
+      obstructionIds: SWINOMISH.obstructionIds,
+      lengthNm: Math.round(lengthNm(SWINOMISH.line) * 10) / 10,
+      note: "Dredged cut past La Conner joining Skagit Bay to Padilla Bay. 75 ft at the Rainbow Bridge, 71 ft at Highway 20, and it shoals at the south entrance.",
+    },
+    geometry: { type: "LineString", coordinates: SWINOMISH.line },
+  });
   for (const spur of spurs) {
     features.push({
       type: "Feature",
@@ -991,6 +1030,7 @@ const main = () => {
 
   const components = countComponents([
     ...corridorLines.values(),
+    SWINOMISH.line,
     ...spurs.map((spur) => spur.line),
     ...harbourEdges.map((edge) => edge.line),
   ]);
@@ -1014,7 +1054,7 @@ const main = () => {
         "A planning aid, not a chart. Corridors follow the middle of navigable water as OSM " +
         "describes the shoreline; they carry no soundings and clear no rocks. Navigate from " +
         "current charts.",
-      corridorCount: corridorList.length,
+      corridorCount: corridorList.length + 1,
       spurCount: spurs.length,
       edgeCount: harbourEdges.length,
       harbourCount: locations.length,

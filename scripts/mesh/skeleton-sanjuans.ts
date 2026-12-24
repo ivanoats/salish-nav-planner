@@ -342,13 +342,10 @@ export const SAN_JUAN_CORRIDORS: readonly CorridorSpec[] = [
     corridorClass: "secondary",
     zone: "san-juans",
     startsOn: "guemes-channel",
-    endsOn: "swinomish-channel",
     note: "Wide and shallow with a dredged refinery channel through it; the useful water is narrower than the bay looks.",
     path: [
       [-122.565, 48.532],
-      [-122.545, 48.51],
-      [-122.535, 48.485],
-      [-122.525, 48.468],
+      [-122.55652, 48.51244],
     ],
   },
   {

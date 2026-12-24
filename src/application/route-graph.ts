@@ -28,10 +28,20 @@ export interface RouteGraph {
   readonly obstructionsById: ReadonlyMap<string, Obstruction>;
 }
 
-// Distances on the chart-reviewed corridor, rounded to the table's
-// precision. Include the two halves so a stop at the bridge cannot
-// shortcut the lane crossing. Table durations assume seven knots.
+// Mixed table mileages make the unreviewed shortcuts via Cornet Bay
+// and the bridge look shorter. Use the fixed crossing for these trips.
+function straitMileage(from: string, to: string): number | undefined {
+  if (from !== "la_conner" && to !== "la_conner") return undefined;
+  const other = from === "la_conner" ? to : from;
+  if (other === "port_angeles") return 51.4;
+  if (other === "victoria") return 44.2;
+  return undefined;
+}
+
+// Table durations assume seven knots.
 function reviewedMileage(from: string, to: string): number | undefined {
+  const strait = straitMileage(from, to);
+  if (strait !== undefined) return strait;
   if (from !== "port_townsend" && to !== "port_townsend") return undefined;
   const other = from === "port_townsend" ? to : from;
   if (other === "cornet_bay") return 24.5;
@@ -106,7 +116,12 @@ const obstructionsOnEdge = (
     }
   }
 
-  if (from === undefined || to === undefined) return [...found];
+  const withCompanions = () => [
+    ...found,
+    ...geometry.obstructions.flatMap(({ id, alongside }) =>
+      alongside !== undefined && found.has(alongside) ? [id] : []),
+  ];
+  if (from === undefined || to === undefined) return withCompanions();
 
   const polyline: Coordinates[] = [
     from,
@@ -123,7 +138,8 @@ const obstructionsOnEdge = (
   const maxLon = Math.max(...polyline.map((p) => p.lon)) + pad * 1.5;
 
   for (const obstruction of geometry.obstructions) {
-    if (found.has(obstruction.id) || bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
+    if (obstruction.alongside !== undefined || found.has(obstruction.id)) continue;
+    if (bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
     if (obstruction.lat < minLat || obstruction.lat > maxLat) continue;
     if (obstruction.lon < minLon || obstruction.lon > maxLon) continue;
 
@@ -133,7 +149,7 @@ const obstructionsOnEdge = (
     found.add(obstruction.id);
   }
 
-  return [...found];
+  return withCompanions();
 };
 
 /**
@@ -218,6 +234,12 @@ const edgeIsPassable = (edge: AdjacencyEdge, mastHeightFeet: number | undefined)
   mastHeightFeet === undefined ||
   edge.lowestFixedClearanceFeet >= airDraftFor(mastHeightFeet);
 
+function straitCrossings(graph: RouteGraph, from: string, mast?: number) {
+  return (graph.adjacency.get(from) ?? []).filter(
+    (edge) => straitMileage(from, edge.to) !== undefined && edgeIsPassable(edge, mast)
+  );
+}
+
 export interface DestinationCandidate {
   readonly slug: string;
   readonly nm: number;
@@ -264,6 +286,10 @@ export const shortestDistancesFrom = (
     }
   }
 
+  // Match the direct passage selected by findRoute when ranking stops.
+  for (const edge of straitCrossings(graph, fromSlug, mastHeightFeet)) {
+    distances.set(edge.to, edge.nm);
+  }
   return distances;
 };
 
@@ -413,6 +439,12 @@ export const findRoute = (
 ): PlannedRoute | null => {
   if (fromSlug === toSlug) {
     return { legs: [], totalNm: 0, totalHrMin: "0:00" };
+  }
+
+  const direct = straitCrossings(graph, fromSlug, mastHeightFeet).find((edge) => edge.to === toSlug);
+  if (direct) {
+    const { to, nm, hrMin, via, obstructionIds } = direct;
+    return { legs: [{ from: fromSlug, to, nm, hrMin, via, obstructionIds }], totalNm: nm, totalHrMin: hrMin };
   }
 
   const distances = new Map<string, number>([[fromSlug, 0]]);

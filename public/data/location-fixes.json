@@ -1,5 +1,24 @@
 [
   {
+    "slug": "port_angeles",
+    "name": "Port Angeles",
+    "region": "US",
+    "lat": 48.12696,
+    "lon": -123.45261,
+    "requireWaterCell": true,
+    "reason": "Match the reviewed La Conner leg at the mesh's five-decimal precision."
+  },
+  {
+    "slug": "victoria",
+    "name": "Victoria",
+    "itineraryName": "Victoria (harbour approach)",
+    "region": "CA",
+    "lat": 48.42533,
+    "lon": -123.3768,
+    "requireWaterCell": true,
+    "reason": "Stop at the last water cell on the harbour spur before the unchecked inner harbour connector. Canadian depth review remains open."
+  },
+  {
     "slug": "deception_pass",
     "name": "Deception Pass",
     "region": "US",

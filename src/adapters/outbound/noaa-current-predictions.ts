@@ -89,7 +89,8 @@ export class NoaaCurrentPredictions implements CurrentPredictionsProvider {
       url.searchParams.set("bin", String(station.bin));
     }
 
-    if (station.id === "PUG1701" && station.bin === 33) {
+    if ((station.id === "PUG1701" && station.bin === 33) ||
+        (station.id === "PUG1628" && station.bin === 13)) {
       // Turning points alone understate the ebb at the benchmark ETA.
       const samples = new URL(url);
       samples.searchParams.set("interval", "6");

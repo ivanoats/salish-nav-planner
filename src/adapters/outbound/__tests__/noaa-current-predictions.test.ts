@@ -1,3 +1,4 @@
+import { currentAtMs } from "@/domain/tidal";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NoaaCurrentPredictions } from "../noaa-current-predictions";
 
@@ -154,4 +155,22 @@ describe("NoaaCurrentPredictions", () => {
       new NoaaCurrentPredictions().predictions({ station, fromMs: AUG_15, toMs: AUG_16 })
     ).resolves.toEqual([]);
   });
+});
+
+it("samples the Skagit Bay proxy at the south entrance ETA on November 12", async () => {
+  const fromMs = Date.UTC(2026, 10, 12, 16);
+  vi.stubGlobal("fetch", async (url: URL) => {
+    expect(url.searchParams.get("station")).toBe("PUG1628");
+    expect(url.searchParams.get("bin")).toBe("13");
+    const rows = url.searchParams.get("interval") === "6" ? [
+      { Time: "2026-11-12 16:36", Velocity_Major: 1.70 },
+      { Time: "2026-11-12 16:42", Velocity_Major: 1.73 },
+    ] : [{ Type: "slack", Time: "2026-11-12 20:04" }];
+    return Response.json(cp(rows));
+  });
+  const events = await new NoaaCurrentPredictions().predictions({
+    station: { source: "noaa", id: "PUG1628", bin: 13 }, fromMs, toMs: fromMs + 86400000,
+  });
+  expect(currentAtMs(events, fromMs + 38 * 60000)).toBeCloseTo(1.71, 2);
+  expect(events.at(-1)?.type).toBe("slack");
 });

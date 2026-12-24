@@ -88,18 +88,18 @@ describe("route geometry and planning agree", () => {
     });
   });
 
-  it("accepts a Swinomish Channel corridor mesh track instead of checking its distant anchor", () => {
+  it("accepts a mesh track along a waypoint's corridor instead of checking its distant anchor", () => {
     const corridor: LonLat[] = [
-      [-122.4955, 48.3925],
-      [-122.5015, 48.4056],
-      [-122.506, 48.4198],
-      [-122.5088, 48.4338],
+      [-122.4955, 49.3925],
+      [-122.5015, 49.4056],
+      [-122.506, 49.4198],
+      [-122.5088, 49.4338],
     ];
-    const start: LonLat = [-122.49, 48.39];
-    const end: LonLat = [-122.51, 48.44];
+    const start: LonLat = [-122.49, 49.39];
+    const end: LonLat = [-122.51, 49.44];
     const channel = {
-      name: "Swinomish Channel",
-      lat: 48.42,
+      name: "Example Channel",
+      lat: 49.42,
       lon: -122.5378,
       corridor: corridor.map(([lon, lat]) => ({ lon, lat })),
     };
