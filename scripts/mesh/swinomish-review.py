@@ -1,6 +1,7 @@
 """Review one-day Swinomish GPX files against six NOAA cells (GDAL, Shapely 2, pyproj)."""
 import hashlib
 import json
+from math import isfinite
 from pathlib import Path
 import subprocess
 import sys
@@ -29,26 +30,31 @@ def metres(geometry):
     return transform(geometry, UTM.transform, interleaved=False)
 
 
+def read_cell(root, cell, digest):
+    files = sorted((root / cell).glob(cell + ".[0-9][0-9][0-9]"))
+    if hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest() != digest:
+        raise ValueError(f"Missing or changed {cell}. Review the chart before updating.")
+    raw = subprocess.check_output([
+        "ogrinfo", "-ro", "-json", "-features", "-oo", "UPDATES=APPLY",
+        "-oo", "SPLIT_MULTIPOINT=ON", str(files[0]),
+    ])
+    layers = {layer["name"]: layer["features"] for layer in json.loads(raw)["layers"]}
+    for required in ["M_COVR", "LNDARE", "DEPARE", "SOUNDG", "SLCONS"]:
+        if not layers.get(required):
+            raise ValueError(f"Missing {cell} {required}")
+    return layers
+
+
 def features(root):
     for cell, digest in CELLS.items():
-        files = sorted((root / cell).glob(cell + ".[0-9][0-9][0-9]"))
-        if hashlib.sha256(b"".join(f.read_bytes() for f in files)).hexdigest() != digest:
-            raise ValueError(f"Missing or changed {cell}. Review the chart before updating.")
-        raw = subprocess.check_output([
-            "ogrinfo", "-ro", "-json", "-features", "-oo", "UPDATES=APPLY",
-            "-oo", "SPLIT_MULTIPOINT=ON", str(files[0]),
-        ])
-        layers = {layer["name"]: layer["features"] for layer in json.loads(raw)["layers"]}
-        for required in ["M_COVR", "LNDARE", "DEPARE", "SOUNDG", "SLCONS"]:
-            if not layers.get(required):
-                raise ValueError(f"Missing {cell} {required}")
+        layers = read_cell(root, cell, digest)
         for layer in [*HAZARDS, "M_COVR", "DEPARE", "DRGARE", "BRIDGE", "CBLOHD", "SOUNDG"]:
             for item in layers.get(layer, []):
                 geom = shape(item["geometry"])
                 yield cell, layer, item["properties"], geom if geom.is_valid else make_valid(geom)
 
 
-def check(path, charts):
+def read_route(path):
     routes = ElementTree.parse(path).findall("{*}rte")
     if len(routes) != 1:
         raise ValueError("Expected one route")
@@ -60,52 +66,82 @@ def check(path, charts):
         points.reverse()
     if points[0] != (-122.4969, 48.40072) or points[-1] != (-122.6495, 48.277):
         raise ValueError("Review the endpoints")
-    line = LineString(points)
-    track = metres(line)
-    print(path, len(points), "points,", round(track.length / 1852, 3), "NM")
-    covered, deep, dredged, uncertain, spans, shoals = [], [], [], [], [], []
-    for cell, layer, props, geom in charts:
+    return returning, points
+
+
+class ChartReview:
+    def __init__(self, line):
+        self.line = line
+        self.covered = []
+        self.deep = []
+        self.dredged = []
+        self.uncertain = []
+        self.spans = []
+        self.shoals = []
+
+    def add_depth(self, cell, layer, props, geom):
+        if props.get("DRVAL1", -1) >= MIN_DEPTH:
+            self.deep.append(geom)
+            if layer == "DRGARE":
+                self.dredged.append(geom)
+            return
+
+        # Only the documented south entrance interval may remain open.
+        if (cell == "US5SEAPI" and props["LNAM"] == "022620963017BCA6"
+                and box(-122.5551, 48.3614, -122.5545, 48.3618).covers(self.line.intersection(geom))):
+            self.uncertain.append(geom)
+            return
+        raise ValueError(f"Unreviewed depth in {cell} {props['LNAM']}")
+
+    def add_sounding(self, geom):
+        if not isinstance(geom, Point) or not geom.has_z or not isfinite(geom.z):
+            raise ValueError("Missing sounding depth")
+        if geom.z < MIN_DEPTH:
+            self.shoals.append(geom)
+
+    def inspect(self, cell, layer, props, geom):
         if layer == "SOUNDG":
-            if not isinstance(geom, Point) or not geom.has_z:
-                raise ValueError("Missing sounding depth")
-            if geom.z < MIN_DEPTH:
-                shoals.append(geom)
-            continue
-        if not line.intersects(geom):
-            continue
-        hit = line.intersection(geom)
-        if layer == "M_COVR" and props["CATCOV"] == 1:
-            covered.append(geom)
+            self.add_sounding(geom)
+        elif not self.line.intersects(geom):
+            return
+        elif layer == "M_COVR" and props["CATCOV"] == 1:
+            self.covered.append(geom)
         elif layer in ("BRIDGE", "CBLOHD"):
             if props.get("VERCLR", 0) < MIN_HEIGHT:
                 raise ValueError(f"Check {layer} clearance in {cell}")
-            spans.append((layer, props["VERCLR"]))
+            self.spans.append((layer, props["VERCLR"]))
         elif layer in ("DEPARE", "DRGARE") and geom.area:
-            if props.get("DRVAL1", -1) >= MIN_DEPTH:
-                deep.append(geom)
-                if layer == "DRGARE":
-                    dredged.append(geom)
-            elif (cell == "US5SEAPI" and props["LNAM"] == "022620963017BCA6"
-                  and box(-122.5551, 48.3614, -122.5545, 48.3618).covers(hit)):
-                uncertain.append(geom)
-            else:
-                raise ValueError(f"Unreviewed depth in {cell} {props['LNAM']}")
+            self.add_depth(cell, layer, props, geom)
         else:
             raise ValueError(f"Check {cell} {layer} {props['LNAM']}")
-    if sorted(spans) != [("BRIDGE", 22.8), ("CBLOHD", 27.7), ("CBLOHD", 27.7)]:
-        raise ValueError(f"Unexpected crossings: {spans}")
-    if not union_all(covered).covers(line):
-        raise ValueError("Chart coverage gap")
-    if not LineString(points[:19]).within(union_all(dredged)) or points[18] != (-122.55462, 48.36163):
-        raise ValueError("Outside the dredged channel before its western limit")
-    distance = track.distance(metres(union_all(shoals)))
-    if not distance > 0:
-        raise ValueError("Shallow sounding on line or no sounding data")
-    gap = line.difference(union_all(deep))
-    if not union_all(uncertain).covers(gap) or not 0 < metres(gap).length < 30:
-        raise ValueError(f"Depth coverage changed: {gap}")
-    print("Crossings", spans, "nearest shallow sounding (m)", round(distance, 1))
-    print("OPEN: 1.8–3.6 m depth band for", round(metres(gap).length, 1), "m", gap)
+
+    def check_coverage(self, points):
+        if sorted(self.spans) != [("BRIDGE", 22.8), ("CBLOHD", 27.7), ("CBLOHD", 27.7)]:
+            raise ValueError(f"Unexpected crossings: {self.spans}")
+        if not union_all(self.covered).covers(self.line):
+            raise ValueError("Chart coverage gap")
+        if points[18] != (-122.55462, 48.36163) or not LineString(points[:19]).within(union_all(self.dredged)):
+            raise ValueError("Outside the dredged channel before its western limit")
+
+        distance = metres(self.line).distance(metres(union_all(self.shoals)))
+        if not isfinite(distance) or distance <= 0:
+            raise ValueError("Shallow sounding on line or no sounding data")
+        gap = self.line.difference(union_all(self.deep))
+        length = metres(gap).length
+        if not union_all(self.uncertain).covers(gap) or not 0 < length < 30:
+            raise ValueError(f"Depth coverage changed: {gap}")
+        print("Crossings", self.spans, "nearest shallow sounding (m)", round(distance, 1))
+        print("OPEN: 1.8–3.6 m depth band for", round(length, 1), "m", gap)
+
+
+def check(path, charts):
+    returning, points = read_route(path)
+    line = LineString(points)
+    print(path, len(points), "points,", round(metres(line).length / 1852, 3), "NM")
+    review = ChartReview(line)
+    for feature in charts:
+        review.inspect(*feature)
+    review.check_coverage(points)
     return returning, points
 
 
