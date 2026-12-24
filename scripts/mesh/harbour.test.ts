@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { snapHarbourToWater } from "./harbour";
+import { reviewedHarbourEdge, snapHarbourToWater } from "./harbour";
 import type { WaterGrid } from "./water-grid";
 
 const grid: WaterGrid = {
@@ -36,5 +36,23 @@ describe("snapHarbourToWater", () => {
 
   it("preserves nearby water snapping for ordinary harbour positions", () => {
     expect(snapHarbourToWater(grid, { ...reviewed, requireWaterCell: false }, false)).not.toBeNull();
+  });
+});
+
+describe("reviewedHarbourEdge", () => {
+  const origin = { slug: "anacortes", lon: -122.593, lat: 48.512 };
+  const destination = { slug: "bellingham", lon: -122.5085, lat: 48.752 };
+
+  it("keeps the same bends for either orientation and harbour name", () => {
+    const line = reviewedHarbourEdge(origin, destination);
+    expect(line?.length).toBeGreaterThan(2);
+    expect(reviewedHarbourEdge({ ...destination, slug: "squalicum" }, origin))
+      .toEqual(line?.toReversed());
+  });
+
+  it("requires review when either end moves and leaves other pairs to the raster", () => {
+    expect(() => reviewedHarbourEdge({ ...origin, lat: 48.513 }, destination)).toThrow("endpoint moved");
+    expect(() => reviewedHarbourEdge({ ...destination, lon: -122.51 }, origin)).toThrow("endpoint moved");
+    expect(reviewedHarbourEdge(origin, { ...destination, slug: "elsewhere" })).toBeNull();
   });
 });

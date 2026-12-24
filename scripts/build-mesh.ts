@@ -30,7 +30,7 @@ import {
   type Cell,
 } from "./mesh/router";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { snapHarbourToWater } from "./mesh/harbour";
+import { reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
 import { GEORGIA_CORRIDORS } from "./mesh/skeleton-georgia";
@@ -569,6 +569,13 @@ const traceHarbourEdges = (
   const edges: BuiltEdge[] = [];
   let failed = 0;
   for (const pair of pairs.values()) {
+    const from = bySlug.get(pair.from) as LocationRecord;
+    const to = bySlug.get(pair.to) as LocationRecord;
+    const reviewed = reviewedHarbourEdge(from, to);
+    if (reviewed !== null) {
+      edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed });
+      continue;
+    }
     const start = harbourCells.get(pair.from) as Cell;
     const finish = harbourCells.get(pair.to) as Cell;
     const path = routeThroughWater(grid, start, finish);
@@ -582,8 +589,6 @@ const traceHarbourEdges = (
     );
     // Terminate on the published positions, which are the harbour nodes
     // the spurs also end on, so the graph joins up without any snapping.
-    const from = bySlug.get(pair.from) as LocationRecord;
-    const to = bySlug.get(pair.to) as LocationRecord;
     edges.push({
       from: pair.from,
       to: pair.to,
