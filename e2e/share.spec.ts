@@ -71,8 +71,8 @@ test("a legacy multi-day link hydrates and shares the same compact URL as Copy l
   );
   await expect(page.getByRole("checkbox", { name: /Round trip/ })).toBeChecked();
   await expect(dayItems(page)).toHaveCount(2);
-  await expect(dayItems(page).nth(0)).toContainText("Anacortes → Bellingham");
-  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes");
+  await expect(dayItems(page).nth(0)).toContainText("Anacortes (offshore approach) → Bellingham");
+  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes (offshore approach)");
 
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Share sheet opened.");
@@ -94,8 +94,8 @@ test("a legacy multi-day link hydrates and shares the same compact URL as Copy l
     await reopened.goto(sharedUrl);
     await expect(reopened.getByRole("checkbox", { name: /Round trip/ })).toBeChecked();
     await expect(dayItems(reopened)).toHaveCount(2);
-    await expect(dayItems(reopened).nth(0)).toContainText("Anacortes → Bellingham");
-    await expect(dayItems(reopened).nth(1)).toContainText("Bellingham → Anacortes");
+    await expect(dayItems(reopened).nth(0)).toContainText("Anacortes (offshore approach) → Bellingham");
+    await expect(dayItems(reopened).nth(1)).toContainText("Bellingham → Anacortes (offshore approach)");
     await expect(reopened.getByText("Shared link problem")).toHaveCount(0);
   } finally {
     await recipient.close();

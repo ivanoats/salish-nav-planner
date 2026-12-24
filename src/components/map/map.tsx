@@ -15,7 +15,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
-import type { Location } from "@/domain/location";
+import { endpointName, type Location } from "@/domain/location";
 import type { TripDay } from "@/domain/trip";
 
 import {
@@ -246,7 +246,7 @@ export function MapView({
       type: "FeatureCollection",
       features: locations.map((location) => ({
         type: "Feature",
-        properties: { slug: location.slug, name: location.name, region: location.region },
+        properties: { slug: location.slug, name: endpointName(location), region: location.region },
         geometry: { type: "Point", coordinates: [location.lon, location.lat] },
       })),
     });
@@ -294,7 +294,7 @@ export function MapView({
       markersRef.current.push(
         new Marker({ color })
           .setLngLat([stop.lon, stop.lat])
-          .setPopup(new Popup().setText(`${label} — ${stop.name}`))
+          .setPopup(new Popup().setText(`${label} — ${endpointName(stop)}`))
           .addTo(map)
       );
     });

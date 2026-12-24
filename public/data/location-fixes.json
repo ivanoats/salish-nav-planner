@@ -50,5 +50,15 @@
     "lon": -122.5085,
     "requireWaterCell": true,
     "reason": "Bellingham and Squalicum Harbor share a source position behind the breakwater. Use the same offshore planning point southwest of the marked entrance for both (NOAA ENC US5WA1KR)."
+  },
+  {
+    "slug": "anacortes",
+    "name": "Anacortes",
+    "itineraryName": "Anacortes (offshore approach)",
+    "region": "US",
+    "lat": 48.512,
+    "lon": -122.593,
+    "requireWaterCell": true,
+    "reason": "The inner Cap Sante position routes across a breakwater and two submerged ruined piers in NOAA ENC US5SEARI. Use a planning point east of the marked waterway entrance."
   }
 ]

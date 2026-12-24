@@ -18,7 +18,7 @@ test("a failed forecast still plans, on distance alone", async ({ page }) => {
     page.getByText("Forecast unavailable — planning on distance alone.")
   ).toBeVisible();
   const day = dayItems(page).first();
-  await expect(day).toContainText("Anacortes → Deer Harbor");
+  await expect(day).toContainText("Anacortes (offshore approach) → Deer Harbor");
   await expect(day).toContainText("22.2 nm");
   await expect(day).not.toContainText("SW 12–18 kt");
 });
