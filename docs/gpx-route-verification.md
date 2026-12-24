@@ -190,8 +190,8 @@ breakwater or either ruined pier. The endpoint must occupy a water cell.
 The rebuilt mesh SHA-256 is
 `fe94b52f7b1934ed17c6ac0e3e2bc3e687df254f80904ca9363ab397714a0666`.
 
-**Benchmark result: the harbour correction passes. The full route still
-fails the vessel-depth screen at chart datum.** With the real route tables
+**Baseline on `a70411e`**. The harbour correction passed. The full route
+failed the vessel-depth screen at chart datum. With the real route tables
 and the benchmark vessel above, both GPX exports validate against the 1.1
 schema. Each has the same 14 vertices in reverse order. The GPX measures
 17.61 NM (UTM 10N), down from 18.60 NM. This is 10.7% above the planner's
@@ -229,9 +229,52 @@ These are chart-area bounds. Tide height at transit was not applied.
 | US4WA1JJ | `0226E5EC9D01A2D0` | 0 to 1.8 | 2,965 |
 | US4WA1JJ | `0226B95E1B62A2D0` | -3.2 to 0 | 618 |
 
-Keep production GPX disabled. The next route-quality check is to trace a
-chart-reviewed corridor around the shoals and drying areas and repeat the
-full-line test, including the 7 ft depth criterion, in both directions.
+### Anacortes to Bellingham depth recheck
+
+On 2026-12-24 we replaced the two raster paths across the Padilla Bay flats
+with one fixed line in `scripts/mesh/harbour.ts`. Bellingham and Squalicum
+share a mesh node. Both edges need the same bends because the shortest-path
+search can use either edge. The builder checks the exact endpoints before
+using the line. It preserves the turns between Huckleberry Island Light 6
+and Saddlebag Island Light 7, west of the flats, and east of the Bellingham
+Bay anchorage. The other 1,664 mesh features stayed unchanged.
+
+With the real route tables and the benchmark vessel, the serialized GPX
+files validated against the 1.1 schema and had the same 15 points in reverse
+order. Both measured **16.02 NM** in UTM zone 10N, down from 17.61 NM.
+That is 0.8% above the published 15.90 NM. The planner still uses the
+published figure for mileage and timing.
+
+We checked every segment in both directions against the December 24
+[NOAA ENC][noaa-enc] data with updates applied (GDAL 3.13.4). Six 1:12,000
+cells cover the full line. Each row shows the lowest `DRVAL1` of the
+intersected depth and dredged areas within the cell's chart coverage.
+
+| Cell | Edition/update | Track (m) | Lowest lower bound (m) |
+| --- | --- | ---: | ---: |
+| US5SEARI | 1/1 | 1,612 | 5.4 |
+| US5SEASI | 1/0 | 10,024 | 18.2 |
+| US5WA1IQ | 1/1 | 8,435 | 18.2 |
+| US5WA1JQ | 1/0 | 2,343 | 18.2 |
+| US5WA1JR | 1/0 | 7,033 | 5.4 |
+| US5WA1KR | 1/0 | 222 | 3.6 |
+
+**Both directions passed the 7 ft (2.1336 m) chart-datum depth screen.**
+The lowest area bound was 3.6 m at the Bellingham approach. There were
+no gaps, drying areas or intersected depth areas below the threshold.
+The original track also crossed two 1.8 to 3.6 m areas where the required
+depth was uncertain. Those crossings are gone too.
+
+The full lines avoided the seven hazard classes listed above, shallow
+soundings, bridges, overhead cables and pipes, restricted areas and
+anchorage polygons. The nearest charted lower bound below the threshold
+was about 63 m away near Bellingham. This is a centerline check only.
+It does not establish a safe lateral margin, account for tide, traffic,
+currents or survey uncertainty, or cover either marina transit. Keep
+production GPX disabled pending the other benchmarks and importer checks.
+
+The rebuilt mesh SHA-256 is
+`c9492cd2b0bcb79fd6b8a787858dfe004948059e07f0fd4776560ac6ef0907e9`.
 
 #### Offline regression fixture
 
@@ -239,6 +282,28 @@ Run `npx vitest run src/application/__tests__/harbour-approaches.test.ts`.
 It resolves both directions using the committed mesh and checks the exported
 endpoints and continuous segments. It also checks every Anacortes-connected
 line and verifies the original two crossing segments hit all three features.
+
+The depth fixture requires continuous coverage along the exported
+segments and both mesh edges. It also preserves the four original
+violations as controls. The direct endpoint chord fails the coverage
+test even though it avoids those four polygons.
+
+To regenerate the fixture, extract the eight NOAA cells in the two tables
+above into one `ENC_ROOT` directory. Use the [NOAA cell archive][anacortes-enc]
+URL with each cell ID in place of US5SEARI. Keep the numbered updates
+beside the base file. The generator checks SHA-256 digests before reading
+the chart geometry. A new edition or update requires another review.
+Run from the repository root with GDAL and Shapely 2 (tested with 2.2.0).
+
+```sh
+python3 scripts/mesh/anacortes-depths.py /path/to/ENC_ROOT
+```
+
+The generator clips charts to `M_COVR` coverage, removes exclusions and
+uses the 1:45,000 cell only for the original gap controls. It unions
+`DEPARE` and `DRGARE` polygons with lower bounds at least 2.1336 m,
+subtracts unknown or shallower areas, and clips to fixed review windows.
+The test runs offline with GDAL. Regeneration is independent of the mesh.
 
 The shoreline-construction fixture is extracted from [US5SEARI][anacortes-enc]
 with edition 1 and update 1 together. The SHA-256 digests of the base cell

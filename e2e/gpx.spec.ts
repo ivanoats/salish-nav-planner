@@ -54,6 +54,7 @@ test("downloads the current multi-day itinerary and every displayed mesh vertex"
     { name: "Day 2: Bellingham → Anacortes (offshore approach)", start: "Bellingham", end: "Anacortes (offshore approach)" },
   ]);
   expect(exported.every(({ coordinates }) => coordinates.length > 2)).toBe(true);
+  expect(exported[1]?.coordinates).toEqual(exported[0]?.coordinates.toReversed());
   await expect.poll(() => page.evaluate(async () => {
     const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
     const data = await map?.getSource<GeoJSONSource>("planned-route")?.getData();

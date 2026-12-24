@@ -426,7 +426,7 @@ to walk the whole network.
 
 ### How it is built
 
-The geometry is generated, not typed. `scripts/mesh/skeleton-*.ts`
+Most geometry comes from the shoreline raster. `scripts/mesh/skeleton-*.ts`
 declares the skeleton — which waterways exist, what class each one is,
 what it branches from, and a handful of control points that put it in
 the right body of water. `scripts/build-mesh.ts` does the rest:
@@ -448,10 +448,10 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    entrance was lost in. A final pass discards any water that is still
    unreachable, because water a boat cannot get to is worse than none:
    a control point snaps into it and the search then has nowhere to go.
-4. Each published leg up to 25 nm is traced the same way, harbour to
-   harbour. Only the short ones: local connectivity is what the network
-   lacks, and once it is there a long passage composes from short legs
-   without needing a line of its own.
+4. Published legs up to 25 nm connect nearby harbours. The Anacortes
+   leg to Bellingham or Squalicum uses the same fixed, chart-reviewed
+   bends in either direction. See the [depth checks](docs/gpx-route-verification.md#anacortes-to-bellingham-depth-recheck).
+   Recheck the corridor if an endpoint moves. Other pairs use the raster.
 5. An A\* search traces between consecutive control points, weighted to
    stay mid-channel where there is room and to relax where there isn't —
    which is how a narrow pass ends up drawn down its middle instead of

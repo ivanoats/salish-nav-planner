@@ -10,35 +10,46 @@ import { buildGpxExport } from "../gpx-export";
 import { resolveRouteTrack } from "../resolve-route-track";
 import { buildRouteGraph, findRoute } from "../route-graph";
 
-const charts = { land: "US5WA1KR-land", structures: "US5SEARI-structures" };
+const charts = {
+  land: "US5WA1KR-land",
+  structures: "US5SEARI-structures",
+  depths: "anacortes-bellingham-depths",
+};
 const meshData: MeshFeatureCollection = JSON.parse(readFileSync("public/data/salish-mesh.json", "utf8"));
 const offshore: LonLat = [-122.593, 48.512];
 const bellinghamApproach: LonLat = [-122.5085, 48.752];
 const offshoreName = "Anacortes (offshore approach)";
 
 // Check continuous segments, including those whose endpoints are both in water.
-function intersectedIds(layer: keyof typeof charts, ...lines: (readonly LonLat[])[]): string[] {
+function chartMatches(layer: keyof typeof charts, ...lines: (readonly LonLat[])[]): string[] {
   const file = join(import.meta.dirname, "fixtures", charts[layer] + ".geojson");
   const parts = lines.map((line) => "(" + line.map(([lon, lat]) => `${lon} ${lat}`).join(", ") + ")");
-  const sql = `SELECT LNAM FROM ${layer} WHERE ST_Intersects(geometry,
-    GeomFromText('MULTILINESTRING(${parts.join(", ")})', 4326)) ORDER BY LNAM`;
+  const track = `GeomFromText('MULTILINESTRING(${parts.join(", ")})', 4326)`;
+  // Require positive coverage by the reviewed depth mask. Missing chart data
+  // would otherwise pass a test that only excludes the four known shoals.
+  const predicate = layer === "depths"
+    ? `(minMetres = 2.1336 AND ST_Covers(geometry, ${track}))
+       OR (DRVAL2 < 2.1336 AND ST_Intersects(geometry, ${track}))`
+    : `ST_Intersects(geometry, ${track})`;
+  const field = layer === "depths" ? "COALESCE(LNAM, 'coverage')" : "LNAM";
+  const sql = `SELECT ${field} AS match_id FROM ${layer} WHERE ${predicate} ORDER BY match_id`;
   const result = execFileSync("ogr2ogr", [
     "-f", "GeoJSON", "/vsistdout/", file, "-dialect", "SQLite", "-sql", sql,
   ], { encoding: "utf8" });
-  const features: { properties: { LNAM: string } }[] = JSON.parse(result).features;
-  return features.map((feature) => feature.properties.LNAM);
+  const features: { properties: { match_id: string } }[] = JSON.parse(result).features;
+  return features.map((feature) => feature.properties.match_id);
 }
 
 it("detects the shortcut from open water to the old inner-harbour position", () => {
-  expect(intersectedIds("land", [[-122.50107, 48.75088], [-122.49827, 48.75386]]))
+  expect(chartMatches("land", [[-122.50107, 48.75088], [-122.49827, 48.75386]]))
     .toEqual(["022649F22C0EA1ED"]);
 });
 
 it("detects the breakwater and both submerged piers on the original Cap Sante segments", () => {
   const oldTurn: LonLat = [-122.60329, 48.51085];
-  expect(intersectedIds("structures", [[-122.60556, 48.51229], oldTurn]))
+  expect(chartMatches("structures", [[-122.60556, 48.51229], oldTurn]))
     .toEqual(["02260969EBC5BCA6"]);
-  expect(intersectedIds("structures", [oldTurn, [-122.59534, 48.50654]]))
+  expect(chartMatches("structures", [oldTurn, [-122.59534, 48.50654]]))
     .toEqual(["02261883B686BCA6", "022679801260BCA6"]);
 });
 
@@ -48,7 +59,32 @@ it("keeps every Anacortes spur and connecting edge clear of the three structures
     return connects && geometry.type === "LineString" ? [geometry.coordinates] : [];
   });
   expect(lines.length).toBeGreaterThan(1);
-  expect(intersectedIds("structures", ...lines)).toEqual([]);
+  expect(chartMatches("structures", ...lines)).toEqual([]);
+});
+
+it("detects the original Padilla Bay shoals and drying area between the two approaches", () => {
+  const original: LonLat[] = [
+    offshore, [-122.59307, 48.51229], [-122.53514, 48.51444], [-122.53514, 48.53888],
+    [-122.54309, 48.54822], [-122.56922, 48.57122], [-122.56808, 48.59421],
+  ];
+  expect(chartMatches("depths", original)).toEqual([
+    "02260384B17ABCA6", "0226371E44D8BCA6", "0226B95E1B62A2D0", "0226E5EC9D01A2D0",
+  ]);
+});
+
+it("rejects a straight shortcut even when both endpoints have depth coverage", () => {
+  expect(chartMatches("depths", [offshore, bellinghamApproach])).toEqual([]);
+});
+
+it("requires charted depth along both edges sharing the Bellingham approach", () => {
+  const edges = meshData.features.flatMap(({ properties, geometry }) => {
+    const pair = [properties.from, properties.to];
+    return geometry.type === "LineString" && properties.kind === "edge" &&
+      pair.includes("anacortes") && (pair.includes("bellingham") || pair.includes("squalicum"))
+      ? [geometry.coordinates] : [];
+  });
+  expect(edges).toHaveLength(2);
+  expect(chartMatches("depths", ...edges)).toEqual(["coverage"]);
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -70,8 +106,9 @@ it.each([
   const [exported] = gpx.routes;
   assert.isDefined(exported);
   const points = exported.points.map((point) => point.coordinates);
-  expect(intersectedIds("land", points)).toEqual([]);
-  expect(intersectedIds("structures", points)).toEqual([]);
+  expect(chartMatches("land", points)).toEqual([]);
+  expect(chartMatches("structures", points)).toEqual([]);
+  expect(chartMatches("depths", points)).toEqual(["coverage"]);
   const ends = [exported.points[0], exported.points.at(-1)];
   if (fromSlug === "bellingham") ends.reverse();
   expect(ends).toEqual([
