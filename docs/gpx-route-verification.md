@@ -185,12 +185,6 @@ Rainbow Bridge clearance.
 The La Conner tide station supplies high and low predictions. Do not apply its high
 as a measured tide at the south entrance. A local depth or water-level
 check at transit is still needed. Keep production export disabled.
-Other La Conner legs remain release blockers. The [PR review][swin-review]
-found charted land crossings on legs to Coupeville, Everett, Langley,
-Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma, Sandy Hook,
-Point Defiance, Port Angeles and Victoria. The mesh classification alone
-does not establish that those legs stay in water. Check these routes
-before enabling GPX. Review northbound bridge false positives separately.
 
 [swin-review]: https://github.com/ivanoats/salish-nav-planner/pull/69#pullrequestreview-6501196679
 
@@ -213,6 +207,40 @@ in both directions. Run the chart check before changing its digest.
 [cp10]: https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp10/CPB10_C07_WEB.pdf#page=24
 [datum]: https://tidesandcurrents.noaa.gov/datums.html?id=9448558
 [tide]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salishnavplanner&begin_date=20261112&end_date=20261112&datum=MLLW&station=9448558&time_zone=lst_ldt&units=english&interval=hilo&format=json
+
+### Other La Conner legs
+
+**Land crossings corrected on 2026-12-24. Depth review remains open.** The
+[PR review][swin-review] found exportable lines that crossed 1.9 to 2.8 km
+of charted land on legs from La Conner to these 14 harbours: Coupeville,
+Everett, Langley, Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma,
+Sandy Hook, Point Defiance, Lopez Island, Port Angeles and Victoria.
+
+The dredged cut is about 30 m wide and the raster cells are 80 m, so every
+traced line cut the bends. The channel now comes from the charts, and all
+routes through it share those points. [ADR
+0008](adr/0008-swinomish-channel-from-charts.md) records the choice.
+
+| Measure | Result |
+| --- | --- |
+| Charted land and drying area on the 14 lines | 0 m within the cells screened. |
+| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [known gap](#la-conner-to-oak-harbor). Coupeville has another 158 m at its own harbour. Lopez Island has none. |
+| Length against the published figure | Coupeville 18.3 NM (17.4 published), Everett 37.7 (34.4), Lopez Island 27.3 (26.6). |
+| Overhead at the north end | Two fixed Highway 20 spans at 22.8 m and a cable just north of them at 21.9 m (71 ft). A railway swing bridge follows, 2.4 m when closed. |
+
+The screen used 14 NOAA ENC cells, all around Skagit Bay, Saratoga Passage,
+Deception Pass and Guemes Channel: US5SEANH, NI, NJ, OH, OI, OJ, PI, PJ,
+QI, QJ, RH, RI, RJ and SI. Water beyond them was not checked against the
+charts for these legs, nor was any timing. The Port Angeles and Victoria
+legs also run through Deception Pass and depend on its own review.
+
+A rig too tall for Rainbow Bridge cannot leave by the north end either. An
+earlier version of the planner offered that detour, because the Highway 20
+crossings were missing from the bridge list. With the 3 ft margin, masts up
+to 68 ft clear the north end and masts up to 72 ft clear the south end.
+
+Northbound legs such as Anacortes and Bellingham still show Rainbow Bridge
+by mistake, so they stay approximate and cannot be exported.
 
 ### Bellingham approach recheck
 

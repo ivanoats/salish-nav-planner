@@ -74,6 +74,24 @@
     "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit."
   },
   {
+    "id": "swinomish-highway-20",
+    "name": "Highway 20 bridges, Swinomish Channel",
+    "reviewedPairs": [
+      ["la_conner", "bedwell_hbr"],
+      ["la_conner", "blakely_island_marina"],
+      ["la_conner", "deer_harbor"],
+      ["la_conner", "desolation_sound"],
+      ["la_conner", "nanaimo"],
+      ["la_conner", "rosario", "Obstruction Pass"],
+      ["la_conner", "sidney", "Thatcher Pass"]
+    ],
+    "lat": 48.45485,
+    "lon": -122.5146,
+    "clearanceFeet": 71,
+    "opens": false,
+    "note": "Two fixed spans charted at 22.8 m, with an overhead cable just north of them at 21.9 m. The cable sets the clearance. A railway swing bridge 0.2 NM north has 2.4 m when closed."
+  },
+  {
     "id": "salmon-bay-rr-bridge",
     "name": "Salmon Bay Railroad Bridge",
     "aliases": ["Ballard Locks", "Ballard Railroad Bridge"],

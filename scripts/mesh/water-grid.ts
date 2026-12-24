@@ -49,7 +49,7 @@ const readRegionOverride = (): Region | null => {
 /** The bounds this build actually rasterises — the whole region, or the MESH_REGION override. */
 export const REGION: Region = readRegionOverride() ?? FULL_REGION;
 
-/** Target cell size. Small enough to keep Swinomish Channel open. */
+/** Target cell size. Too coarse for Swinomish Channel, which is drawn from the charts. */
 export const CELL_METRES = 80;
 
 const METRES_PER_DEGREE_LAT = 111_320;
@@ -143,8 +143,8 @@ const drawLine = (
 
 /**
  * A ribbon of water painted over the raster after the flood, for the
- * handful of channels narrower than a cell: the lock chambers, the
- * Fremont and Montlake cuts, the dredged Swinomish cut.
+ * handful of channels narrower than a cell: the lock chambers and the
+ * Fremont and Montlake cuts.
  *
  * Applied afterwards rather than as a hole in the shoreline barrier,
  * because a hole would let the flood through into the land behind it and

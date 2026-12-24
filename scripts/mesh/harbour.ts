@@ -56,7 +56,7 @@ const anacortesToBellingham: readonly LonLat[] = [
 
 // US5SEAQJ through US5SEAOH. The raster cuts across land near Hole in
 // the Wall. See the depth limitation in docs/gpx-route-verification.md.
-const laConnerToOakHarbor: readonly LonLat[] = [
+export const laConnerToOakHarbor: readonly LonLat[] = [
   [-122.4969, 48.40072],
   [-122.49723, 48.39255],
   [-122.49755, 48.39146],

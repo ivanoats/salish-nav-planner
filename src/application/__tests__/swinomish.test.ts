@@ -6,6 +6,7 @@ import { loadDataset } from "@/adapters/inbound/next/load-dataset";
 import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
 import { passTransitsForDay } from "@/domain/pass-transit";
 import { buildGpxExport } from "../gpx-export";
+import { laConnerExitFor } from "../../../scripts/mesh/swinomish";
 import { resolveRouteTrack } from "../resolve-route-track";
 import { buildRouteGraph, findRoute } from "../route-graph";
 
@@ -18,7 +19,14 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function benchmark() {
   vi.stubEnv("SCRAPED_DATA_DIR", "e2e/fixtures/dataset");
-  const data = await loadDataset();
+  const loaded = await loadDataset();
+  // The fixture lacks these two. Without positions the graph cannot place
+  // Highway 20 on a leg, and the mesh cannot resolve a track.
+  const extra = [
+    { slug: "lopez_island", name: "Lopez Island", region: "US" as const, lat: 48.52223055555555, lon: -122.91690555555556 },
+    { slug: "coupeville", name: "Coupeville", region: "US" as const, lat: 48.222975000000005, lon: -122.688125 },
+  ];
+  const data = { ...loaded, locations: [...loaded.locations, ...extra] };
   // Use the published mileage. The synthetic fixture's shorter distance
   // can mask a missed bridge in the proximity/through-distance heuristic.
   const edges = [{ from: laConner, to: oakHarbor, nm: 16.3, hrMin: "2:20", via: [], routeUrl: "" }];
@@ -85,13 +93,13 @@ it.each(["cornet_bay", "deception_pass", "port_ludlow", "port_townsend", "poulsb
       edge(laConner, oakHarbor, 16.3),
       edge(laConner, stop, 8.6),
       edge(stop, oakHarbor, 18.1),
-      // Leaves by the north end of the channel, so the bridge never applies.
-      edge(laConner, "lopez_island", 26.6),
+      // The north end is no way round: the cable at Highway 20 is lower still.
+      { ...edge("lopez_island", laConner, 26.6), via: ["Thatcher Pass", "Guemes Channel"] },
       edge("lopez_island", oakHarbor, 37.3),
     ], data);
     const stops = (mast: number) => findRoute(graph, laConner, oakHarbor, mast)?.legs.map((leg) => leg.to);
     expect(stops(72)).toEqual([oakHarbor]);
-    expect(stops(73)).toEqual(["lopez_island", oakHarbor]);
+    expect(stops(73)).toBeUndefined();
   }
 );
 
@@ -99,12 +107,63 @@ it.each([[laConner, "lopez_island"], ["lopez_island", laConner]])(
   "distinguishes the southern and northern passages from %s to %s",
   async (from, to) => {
     const { data } = await benchmark();
-    const south = { from, to, via: ["Middle Channel", "Deception Pass"], nm: 28.3, hrMin: "4:03", routeUrl: "" };
+    // Listed as published, from Lopez, so the via points stay in order.
+    const south = { from: "lopez_island", to: laConner, via: ["Middle Channel", "Deception Pass"], nm: 28.3, hrMin: "4:03", routeUrl: "" };
     const north = { ...south, via: ["Thatcher Pass", "Guemes Channel"], nm: 26.6 };
     const southOnly = buildRouteGraph([south], data);
     expect(findRoute(southOnly, from, to, 72)?.legs[0]?.obstructionIds).toContain("rainbow-bridge");
     expect(findRoute(southOnly, from, to, 73)).toBeNull();
     const both = buildRouteGraph([south, north], data);
-    expect(findRoute(both, from, to, 73)?.legs[0]?.via).toEqual(north.via);
+    const chosen = (mast: number) => findRoute(both, from, to, mast)?.legs[0];
+    expect(chosen(68)?.via).toEqual(north.via); // 71 ft with masthead margin
+    expect(chosen(68)?.obstructionIds).toEqual(["swinomish-highway-20"]);
+    expect(chosen(69)?.via).toEqual(south.via);
+    expect(chosen(72)?.via).toEqual(south.via);
+    expect(chosen(73)).toBeUndefined();
   }
 );
+
+it.each([
+  ["blakely_island_marina", 21.7, "Sinclair Is."],
+  ["deer_harbor", 28.2, "Thatcher Pass"],
+  ["rosario", 25, "Obstruction Pass"],
+  ["sidney", 43.6, "Thatcher Pass"],
+])("checks Highway 20 on the northern passage to %s", async (to, nm, via) => {
+  const { data } = await benchmark();
+  const graph = buildRouteGraph([{ from: laConner, to, nm, hrMin: "4:00", via: [via], routeUrl: "" }], data);
+  expect(findRoute(graph, laConner, to, 68)?.legs[0]?.obstructionIds).toContain("swinomish-highway-20");
+  expect(findRoute(graph, laConner, to, 69)).toBeNull();
+});
+
+it("keeps every line through Swinomish Channel on the charted points", () => {
+  const lines = meshData.features.flatMap(({ geometry, properties }) =>
+    geometry.type === "LineString" ? [{ id: properties.id, points: geometry.coordinates }] : []);
+  const channel = lines.find(({ id }) => id === "swinomish-channel")?.points;
+  assert.isDefined(channel);
+  // Pin the geometry screened in docs/gpx-route-verification.md.
+  expect(createHash("sha256").update(JSON.stringify(channel)).digest("hex"))
+    .toBe("bf51cf633c5d20b9e4424ee555e8bb439af3ec06976c9de64d1409151b907e7f");
+  const charted = new Set(channel.map(String));
+  const strays = lines.flatMap(({ points }) => points)
+    .filter(([lon, lat]) => lon > -122.53 && lon < -122.49 && lat > 48.376 && lat < 48.476)
+    .filter((point) => !charted.has(String(point)));
+  expect(strays).toEqual([]);
+});
+
+it.each([
+  ["lopez_island", "north", 26.6, ["Thatcher Pass", "Guemes Channel"], "-122.55652,48.51244"],
+  ["coupeville", "south", 17.4, [], "-122.55,48.264"],
+])("resolves the leg to %s through the %s end of the charted channel", async (to, _end, nm, via, exit) => {
+  const { data, places } = await benchmark();
+  const graph = buildRouteGraph([{ from: to, to: laConner, nm, hrMin: "3:00", via, routeUrl: "" }], data);
+  const route = findRoute(graph, laConner, to, 50);
+  assert.isNotNull(route);
+  const track = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh).legs[0]?.track;
+  expect(track?.source).toBe("mesh");
+  expect(track?.coordinates.map(String)).toContain(exit);
+});
+
+it("asks for a channel end before tracing a new La Conner leg", () => {
+  expect(() => laConnerExitFor(laConner, "somewhere_new")).toThrow("Choose the end");
+  expect(laConnerExitFor("somewhere_new", laConner)).toBeNull();
+});

@@ -437,9 +437,9 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
 2. The shoreline is rasterised as a barrier at 80 m and flood-filled
    from the open Pacific. Whatever the flood reaches is water connected
    to the sea. A few named patches reopen channels narrower than a cell
-   (the lock chambers, the Fremont and Montlake cuts, the Swinomish cut,
-   Malibu Rapids), and Lake Washington is filled separately from its own
-   polygon since it carries no coastline at all.
+   (the lock chambers, the Fremont and Montlake cuts, Malibu Rapids),
+   and Lake Washington is filled separately from its own polygon since
+   it carries no coastline at all.
 3. Bays whose entrance is narrower than a cell — Gorge Harbour, Von
    Donop, Princess Louisa behind Malibu Rapids — are never reached by
    that flood, so each is filled separately, seeded from the coastline's
@@ -453,8 +453,10 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    bends in either direction. See the [depth checks](docs/gpx-route-verification.md#anacortes-to-bellingham-depth-recheck).
    La Conner to Oak Harbor also uses fixed bends and an explicit Rainbow
    Bridge crossing. The [south entrance depth check](docs/gpx-route-verification.md#la-conner-to-oak-harbor)
-   remains open. Recheck fixed lines if an endpoint moves. Other pairs
-   use the raster.
+   remains open. Swinomish Channel itself is too narrow for the raster, so
+   its line comes from the charts, and every route through it shares those
+   points. See [ADR 0008](docs/adr/0008-swinomish-channel-from-charts.md).
+   Recheck fixed lines if an endpoint moves. Other pairs use the raster.
 5. An A\* search traces between consecutive control points, weighted to
    stay mid-channel where there is room and to relax where there isn't —
    which is how a narrow pass ends up drawn down its middle instead of
