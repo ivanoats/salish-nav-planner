@@ -4,6 +4,7 @@ import { normalizeName } from "./slug";
 import type { Coordinates, Location, Waypoint } from "./location";
 import type { TidalPass } from "./pass";
 import type { PlannedRoute, RouteLeg } from "./route";
+import { passesPoint, SOUTH_ENTRANCE } from "./swinomish-channel";
 
 /**
  * How a pass came to be on a day's list.
@@ -66,9 +67,8 @@ export const isNamedPass = (pass: TidalPass, via: readonly string[]): boolean =>
 // at the reviewed western limit of the dredged cut (US5SEAPI) instead.
 const timingPointFor = (leg: RouteLeg, pass: TidalPass) => {
   if (pass.id !== "swinomish-channel" || leg.track?.source !== "mesh") return undefined;
-  const point = { lon: -122.55462, lat: 48.36163, label: "south entrance" };
-  return leg.track.coordinates.some(([lon, lat]) => lon === point.lon && lat === point.lat)
-    ? point
+  return passesPoint(leg.track.coordinates, SOUTH_ENTRANCE)
+    ? { ...SOUTH_ENTRANCE, label: "south entrance" }
     : undefined;
 };
 

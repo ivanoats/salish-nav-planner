@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, assert, expect, it, vi } from "vitest";
 import { loadDataset } from "@/adapters/inbound/next/load-dataset";
 import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { crossingNote } from "@/domain/obstruction";
 import { passTransitsForDay } from "@/domain/pass-transit";
 import { buildGpxExport } from "../gpx-export";
 import { laConnerExitFor } from "../../../scripts/mesh/swinomish";
@@ -116,7 +117,7 @@ it.each([[laConner, "lopez_island"], ["lopez_island", laConner]])(
     const both = buildRouteGraph([south, north], data);
     const chosen = (mast: number) => findRoute(both, from, to, mast)?.legs[0];
     expect(chosen(68)?.via).toEqual(north.via); // 71 ft with masthead margin
-    expect(chosen(68)?.obstructionIds).toEqual(["swinomish-highway-20"]);
+    expect(chosen(68)?.obstructionIds).toEqual(["swinomish-highway-20", "swinomish-rr-bridge"]);
     expect(chosen(69)?.via).toEqual(south.via);
     expect(chosen(72)?.via).toEqual(south.via);
     expect(chosen(73)).toBeUndefined();
@@ -162,6 +163,12 @@ it.each([
   const track = resolved.legs[0]?.track;
   expect(track?.source).toBe("mesh");
   expect(track?.coordinates.map(String)).toContain(exit);
+  const leg = resolved.legs[0];
+  assert.isDefined(leg);
+  const notes = data.obstructions
+    .filter(({ id }) => leg.obstructionIds?.includes(id))
+    .flatMap((span) => crossingNote(span, leg) ?? []);
+  expect(notes.join(" ")).toContain(_end === "south" ? "Depth unresolved" : "Swing bridge");
   const transit = passTransitsForDay({
     route: resolved, locationsBySlug: places, waypoints: data.waypoints,
     passes: data.passes, departureMinutes: 480, speedKnots: 6,
@@ -172,6 +179,25 @@ it.each([
   } else {
     expect(transit?.timingPoint).toBeUndefined();
   }
+});
+
+it("rejects lines through the cut from a mesh that predates the charted channel", async () => {
+  const { data, places } = await benchmark();
+  const route = { totalNm: 17.4, totalHrMin: "3:00", legs: [
+    { from: laConner, to: "coupeville", nm: 17.4, hrMin: "3:00", via: [], obstructionIds: ["rainbow-bridge"] },
+  ] };
+  // The old raster line: same ends and bridge, but cutting the bends.
+  const old = buildMeshGraph({ features: [{
+    properties: {},
+    geometry: { type: "LineString", coordinates: [
+      [-122.4969, 48.40072], [-122.4975, 48.388], [-122.4995, 48.372],
+      [-122.55, 48.264], [-122.688125, 48.222975],
+    ] },
+  }] });
+  const resolve = (graph: typeof mesh) =>
+    resolveRouteTrack(route, places, data.waypoints, [], data.obstructions, graph).legs[0]?.track?.source;
+  expect(resolve(mesh)).toBe("mesh");
+  expect(resolve(old)).toBe("approximate");
 });
 
 it("asks for a channel end before tracing a new La Conner leg", () => {

@@ -81,7 +81,8 @@
     "lon": -122.50231,
     "clearanceFeet": 75,
     "opens": false,
-    "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit."
+    "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit.",
+    "noteOnTrack": true
   },
   {
     "id": "swinomish-highway-20",
@@ -99,7 +100,19 @@
     "lon": -122.5146,
     "clearanceFeet": 71,
     "opens": false,
-    "note": "Two fixed spans charted at 22.8 m, with an overhead cable just north of them at 21.9 m. The cable sets the clearance. A railway swing bridge 0.2 NM north has 2.4 m when closed."
+    "note": "Two fixed spans charted at 22.8 m, with an overhead cable just north of them at 21.9 m. The cable sets the clearance.",
+    "noteOnTrack": true
+  },
+  {
+    "id": "swinomish-rr-bridge",
+    "name": "Swinomish Channel Railroad Bridge",
+    "alongside": "swinomish-highway-20",
+    "lat": 48.4584,
+    "lon": -122.5154,
+    "clearanceFeet": 7,
+    "opens": true,
+    "note": "Swing bridge just north of Highway 20, charted at 2.4 m when closed.",
+    "noteOnTrack": true
   },
   {
     "id": "salmon-bay-rr-bridge",

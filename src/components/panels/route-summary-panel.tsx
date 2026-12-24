@@ -7,7 +7,7 @@ import { formatDayLabel } from "@/domain/calendar";
 import { formatClock } from "@/domain/clock";
 import { bearingDegrees } from "@/domain/geo";
 import { nmToHrMin } from "@/domain/hr-min";
-import { clearanceVerdict, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
+import { clearanceVerdict, crossingNote, type Obstruction } from "@/domain/obstruction";
 import type { DayConditions } from "@/application/day-conditions";
 import { itineraryNameOf, type Location } from "@/domain/location";
 import type { RouteLeg } from "@/domain/route";
@@ -46,6 +46,7 @@ function LegObstructions({
     <div className={css({ display: "flex", flexDirection: "column", gap: "1" })}>
       {obstructions.map((obstruction) => {
         const verdict = clearanceVerdict(obstruction, mastHeightFeet);
+        const note = crossingNote(obstruction, leg);
         return (
           <div
             key={obstruction.id}
@@ -60,8 +61,8 @@ function LegObstructions({
               : verdict === "opens"
                 ? " · opens on request — you do not fit under it closed"
                 : " · fixed span, you do not fit"}
-            {obstruction.note && hasReviewedCrossing(obstruction, leg) ? (
-              <p className={css({ color: "warning", marginTop: "1" })}>{obstruction.note}</p>
+            {note ? (
+              <p className={css({ color: "warning", marginTop: "1" })}>{note}</p>
             ) : null}
           </div>
         );

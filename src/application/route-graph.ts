@@ -116,7 +116,12 @@ const obstructionsOnEdge = (
     }
   }
 
-  if (from === undefined || to === undefined) return [...found];
+  const withCompanions = () => [
+    ...found,
+    ...geometry.obstructions.flatMap(({ id, alongside }) =>
+      alongside !== undefined && found.has(alongside) ? [id] : []),
+  ];
+  if (from === undefined || to === undefined) return withCompanions();
 
   const polyline: Coordinates[] = [
     from,
@@ -133,7 +138,8 @@ const obstructionsOnEdge = (
   const maxLon = Math.max(...polyline.map((p) => p.lon)) + pad * 1.5;
 
   for (const obstruction of geometry.obstructions) {
-    if (found.has(obstruction.id) || bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
+    if (obstruction.alongside !== undefined || found.has(obstruction.id)) continue;
+    if (bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
     if (obstruction.lat < minLat || obstruction.lat > maxLat) continue;
     if (obstruction.lon < minLon || obstruction.lon > maxLon) continue;
 
@@ -143,7 +149,7 @@ const obstructionsOnEdge = (
     found.add(obstruction.id);
   }
 
-  return [...found];
+  return withCompanions();
 };
 
 /**

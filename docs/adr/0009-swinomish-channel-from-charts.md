@@ -38,6 +38,11 @@ whenever it includes that vertex. The general Swinomish marker projects
 onto La Conner itself for many southbound legs. Keep the northern exit
 separate. Use the six-minute Skagit Bay series as an approximate proxy.
 
+Reject any mesh line past La Conner that misses the charted ends of the
+channel. A mesh cached before this change has lines there that cross land.
+List the railway swing bridge with Highway 20, since a leg passes both or
+neither, and show the depth note on every exact line under Rainbow Bridge.
+
 ## Consequences
 
 Every route through the channel shares one line, so one chart check covers

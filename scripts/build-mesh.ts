@@ -217,7 +217,7 @@ const round = (value: number) => Math.round(value * 1e5) / 1e5;
  */
 const SWINOMISH = {
   id: "swinomish-channel",
-  obstructionIds: ["rainbow-bridge", "swinomish-highway-20"],
+  obstructionIds: ["rainbow-bridge", "swinomish-highway-20", "swinomish-rr-bridge"],
   line: [...[...laConnerExits.north].reverse(), ...laConnerExits.south.slice(1)] as readonly LonLat[],
 };
 
