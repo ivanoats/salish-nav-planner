@@ -56,3 +56,13 @@ describe("reviewedHarbourEdge", () => {
     expect(reviewedHarbourEdge(origin, { ...destination, slug: "elsewhere" })).toBeNull();
   });
 });
+
+it("requires a new Swinomish review when either planning endpoint moves", () => {
+  const start = { slug: "la_conner", lon: -122.4969, lat: 48.40072 };
+  const end = { slug: "oak_harbor", lon: -122.6495, lat: 48.277 };
+  const line = reviewedHarbourEdge(start, end);
+  expect(line).toHaveLength(34);
+  expect(reviewedHarbourEdge(end, start)).toEqual(line?.toReversed());
+  expect(() => reviewedHarbourEdge({ ...start, lon: -122.49646 }, end)).toThrow("endpoint moved");
+  expect(() => reviewedHarbourEdge({ ...end, lat: 48.2849 }, start)).toThrow("endpoint moved");
+});

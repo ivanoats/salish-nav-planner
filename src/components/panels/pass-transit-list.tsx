@@ -73,12 +73,19 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
             >
               <span className={css({ fontWeight: "500" })}>
                 {pass.name}
-                {transit.detection === "nearby" ? (
+                {transit.timingPoint ? ` · ${transit.timingPoint}` : null}
+                {!transit.timingPoint && transit.detection === "nearby" ? (
                   <span className={css({ color: "ink.muted", fontWeight: "400" })}> (nearby)</span>
                 ) : null}
               </span>
               <span className={css({ color: "ink.muted", flexShrink: 0 })}>ETA {eta}</span>
             </div>
+
+            {transit.timingPoint ? (
+              <div className={css({ color: "warning" })}>
+                Current timing is approximate. The prediction uses a nearby station.
+              </div>
+            ) : null}
 
             {advice === null ? (
               <div className={css({ color: "ink.muted" })}>

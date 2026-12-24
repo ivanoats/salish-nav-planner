@@ -34,11 +34,17 @@ interface Node {
 
 export interface MeshGraph {
   readonly nodes: readonly Node[];
+  /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
+  readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
   /** Node index by rounded "lon,lat", the form the mesh file stores. */
   readonly byKey: ReadonlyMap<string, number>;
 }
 
 const key = (point: LonLat) => `${point[0]},${point[1]}`;
+const pairKey = (from: LonLat, to: LonLat) => `${key(from)}|${key(to)}`;
+
+export const reviewedPathCoordinates = (graph: MeshGraph, from: Coordinates, to: Coordinates) =>
+  graph.reviewed.get(pairKey([from.lon, from.lat], [to.lon, to.lat]));
 
 /**
  * Indexes the mesh once, so a trip's legs can be walked without rebuilding
@@ -48,6 +54,7 @@ const key = (point: LonLat) => `${point[0]},${point[1]}`;
  */
 export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
   const nodes: Node[] = [];
+  const reviewed = new Map<string, readonly LonLat[]>();
   const byKey = new Map<string, number>();
 
   const nodeAt = (point: LonLat): number => {
@@ -62,6 +69,12 @@ export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
   for (const feature of mesh.features) {
     if (feature.geometry.type !== "LineString") continue;
     const line = feature.geometry.coordinates;
+    const first = line[0];
+    const last = line.at(-1);
+    if (feature.properties.reviewed === true && first && last && line.length > 1) {
+      reviewed.set(pairKey(first, last), line);
+      reviewed.set(pairKey(last, first), [...line].reverse());
+    }
     for (let at = 0; at + 1 < line.length; at++) {
       const from = nodeAt(line[at] as LonLat);
       const to = nodeAt(line[at + 1] as LonLat);
@@ -75,7 +88,7 @@ export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
     }
   }
 
-  return { nodes, byKey };
+  return { nodes, byKey, reviewed };
 };
 
 /**

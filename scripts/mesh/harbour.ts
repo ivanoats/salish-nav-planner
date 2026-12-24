@@ -54,18 +54,64 @@ const anacortesToBellingham: readonly LonLat[] = [
   [-122.5085, 48.752],
 ];
 
+// US5SEAQJ through US5SEAOH. The raster cuts across land near Hole in
+// the Wall. See the depth limitation in docs/gpx-route-verification.md.
+const laConnerToOakHarbor: readonly LonLat[] = [
+  [-122.4969, 48.40072],
+  [-122.49723, 48.39255],
+  [-122.49755, 48.39146],
+  [-122.49812, 48.39058],
+  [-122.50079, 48.38776],
+  [-122.50227, 48.38691],
+  [-122.50509, 48.38574],
+  [-122.50614, 48.38461],
+  [-122.50641, 48.38403],
+  [-122.50762, 48.37858],
+  [-122.50801, 48.37742],
+  [-122.50989, 48.37532],
+  [-122.51005, 48.37487],
+  [-122.50931, 48.3736],
+  [-122.50893, 48.37266],
+  [-122.50952, 48.37153],
+  [-122.51036, 48.37114],
+  [-122.5129, 48.37068],
+  [-122.55462, 48.36163],
+  [-122.56, 48.3605],
+  [-122.551, 48.35],
+  [-122.522, 48.329],
+  [-122.501, 48.315],
+  [-122.495, 48.302],
+  [-122.499, 48.29],
+  [-122.521, 48.275],
+  [-122.55, 48.264],
+  [-122.6, 48.259],
+  [-122.63, 48.256],
+  [-122.64, 48.262],
+  [-122.6415, 48.2685],
+  [-122.643, 48.2705],
+  [-122.6466, 48.2725],
+  [-122.6495, 48.277],
+];
+
+const reviewedEdges = [
+  { from: "anacortes", to: ["bellingham", "squalicum"], line: anacortesToBellingham },
+  { from: "la_conner", to: ["oak_harbor"], line: laConnerToOakHarbor },
+];
+
 export function reviewedHarbourEdge(from: HarbourPosition, to: HarbourPosition): LonLat[] | null {
-  const reverse = to.slug === "anacortes";
-  const start = reverse ? to : from;
-  const end = reverse ? from : to;
-  if (start.slug !== "anacortes" || !["bellingham", "squalicum"].includes(end.slug)) return null;
+  const edge = reviewedEdges.find((item) =>
+    (item.from === from.slug && item.to.includes(to.slug)) ||
+    (item.from === to.slug && item.to.includes(from.slug))
+  );
+  if (!edge) return null;
+  const line = edge.from === from.slug ? [...edge.line] : [...edge.line].reverse();
 
   // Never add an unchecked connector if either planning position moves.
-  const first = anacortesToBellingham[0];
-  const last = anacortesToBellingham.at(-1);
-  if (first?.[0] !== start.lon || first[1] !== start.lat ||
-      last?.[0] !== end.lon || last[1] !== end.lat) {
-    throw new Error(`Recheck the charted corridor for ${start.slug} to ${end.slug}: endpoint moved`);
+  const first = line[0];
+  const last = line.at(-1);
+  if (first?.[0] !== from.lon || first[1] !== from.lat ||
+      last?.[0] !== to.lon || last[1] !== to.lat) {
+    throw new Error(`Recheck the charted corridor for ${from.slug} to ${to.slug}: endpoint moved`);
   }
-  return reverse ? [...anacortesToBellingham].reverse() : [...anacortesToBellingham];
+  return line;
 }

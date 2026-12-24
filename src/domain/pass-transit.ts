@@ -3,7 +3,7 @@ import { buildDisplayedRouteLineCoordinates, type LonLat } from "./route-line";
 import { normalizeName } from "./slug";
 import type { Coordinates, Location, Waypoint } from "./location";
 import type { TidalPass } from "./pass";
-import type { PlannedRoute } from "./route";
+import type { PlannedRoute, RouteLeg } from "./route";
 
 /**
  * How a pass came to be on a day's list.
@@ -20,6 +20,8 @@ export type PassDetection = "named" | "nearby";
 export interface PassTransit {
   readonly pass: TidalPass;
   readonly detection: PassDetection;
+  /** A leg-specific timing point distinct from the regional current station. */
+  readonly timingPoint?: string;
   /** Distance from the day's departure to the pass, in nautical miles. */
   readonly alongRouteNm: number;
   /** How far the pass sits off the drawn track. */
@@ -60,6 +62,16 @@ export const isNamedPass = (pass: TidalPass, via: readonly string[]): boolean =>
   return via.some((name) => names.includes(normalizeName(name)));
 };
 
+// The general Swinomish marker is north of La Conner. Time this crossing
+// at the reviewed western limit of the dredged cut (US5SEAPI) instead.
+const timingPointFor = (leg: RouteLeg, pass: TidalPass) => {
+  if (pass.id !== "swinomish-channel" || leg.track?.source !== "mesh") return undefined;
+  const outbound = leg.from === "la_conner" && leg.to === "oak_harbor";
+  const returning = leg.from === "oak_harbor" && leg.to === "la_conner";
+  if (!outbound && !returning) return undefined;
+  return { lon: -122.55462, lat: 48.36163, label: "south entrance" };
+};
+
 export interface PassTransitsInput {
   readonly route: PlannedRoute;
   readonly locationsBySlug: ReadonlyMap<string, Location>;
@@ -96,7 +108,8 @@ export const passTransitsForDay = ({
     const drawnNm = polylineLengthNm(polyline);
 
     for (const pass of passes) {
-      const projection = projectOntoPolyline(pass, polyline);
+      const timingPoint = timingPointFor(leg, pass);
+      const projection = projectOntoPolyline(timingPoint ?? pass, polyline);
       if (projection === null || drawnNm === 0) continue;
 
       const named = isNamedPass(pass, leg.via) && projection.offsetNm <= NAMED_PASS_MAX_OFFSET_NM;
@@ -115,6 +128,7 @@ export const passTransitsForDay = ({
       transits.set(pass.id, {
         pass,
         detection,
+        timingPoint: timingPoint?.label,
         alongRouteNm,
         offRouteNm: projection.offsetNm,
         courseDegrees: bearingDegrees(start, end),

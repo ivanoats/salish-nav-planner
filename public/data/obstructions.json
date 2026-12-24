@@ -57,11 +57,21 @@
     "id": "rainbow-bridge",
     "name": "Rainbow Bridge, La Conner",
     "aliases": ["Swinomish Channel", "La Conner"],
-    "lat": 48.3919,
-    "lon": -122.4972,
+    "reviewedPairs": [
+      ["la_conner", "oak_harbor"],
+      ["la_conner", "cornet_bay"],
+      ["la_conner", "deception_pass"],
+      ["la_conner", "port_ludlow"],
+      ["la_conner", "port_townsend"],
+      ["la_conner", "poulsbo"],
+      ["la_conner", "skyline"],
+      ["la_conner", "lopez_island", "Deception Pass"]
+    ],
+    "lat": 48.38689,
+    "lon": -122.50231,
     "clearanceFeet": 75,
     "opens": false,
-    "note": "Swinomish Channel at La Conner. The channel's railroad swing bridge just north of it normally sits open."
+    "note": "Depth unresolved at the south entrance. The chart shows 1.8–3.6 m over 29 m beyond the dredged channel. Verify depth at transit."
   },
   {
     "id": "salmon-bay-rr-bridge",

@@ -84,3 +84,28 @@ test("blocks approximate and unreachable itineraries", async ({ page }) => {
   await expect(downloadButton).toBeDisabled();
   expect(downloads).toEqual([]);
 });
+
+test("downloads the Swinomish bends between the two planning positions", async ({ page }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "La Conner");
+  await pickLocation(page, "Destination", "Oak Harbor");
+  const day = dayItems(page).first();
+  await expect(day).toContainText("Rainbow Bridge, La Conner · 75 ft · clears");
+  await expect(day).toContainText("Depth unresolved at the south entrance");
+  await expect(day).toContainText("1.8–3.6 m over 29 m");
+  await expect(day).toContainText("Swinomish Channel · south entrance");
+  await expect(day).toContainText("Current timing is approximate");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download GPX" }).click();
+  const xml = await readFile(await (await pending).path(), "utf8");
+  const points = await page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, "application/xml");
+    return Array.from(doc.getElementsByTagName("rtept"), (point) => [
+      Number(point.getAttribute("lon")), Number(point.getAttribute("lat")),
+    ]);
+  }, xml);
+  expect(points).toHaveLength(34);
+  expect(points[0]).toEqual([-122.4969, 48.40072]);
+  expect(points[18]).toEqual([-122.55462, 48.36163]);
+  expect(points.at(-1)).toEqual([-122.6495, 48.277]);
+});

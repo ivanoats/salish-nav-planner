@@ -1,4 +1,6 @@
 import type { Coordinates } from "./location";
+import type { RouteLeg } from "./route";
+import { normalizeName } from "./slug";
 
 /**
  * Something you have to fit *under*. Bridges mostly, plus the occasional
@@ -14,6 +16,8 @@ export interface Obstruction extends Coordinates {
   readonly name: string;
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
+  /** The optional via name distinguishes alternate passages between the same harbours. */
+  readonly reviewedPairs?: readonly (readonly [from: string, to: string, via?: string])[];
   /**
    * Vertical clearance in feet at mean high water, with the span closed.
    * Real clearance is usually a little more, since the tide is rarely at
@@ -28,6 +32,14 @@ export interface Obstruction extends Coordinates {
   readonly opens: boolean;
   readonly note?: string;
 }
+
+export const hasReviewedCrossing = (
+  span: Obstruction,
+  leg: Pick<RouteLeg, "from" | "to" | "via">
+): boolean => span.reviewedPairs?.some(([a, b, via]) => {
+  const matches = (leg.from === a && leg.to === b) || (leg.from === b && leg.to === a);
+  return matches && (via === undefined || leg.via.some((name) => normalizeName(name) === normalizeName(via)));
+}) ?? false;
 
 /** A common sloop; deliberately low enough that the control gets noticed. */
 export const DEFAULT_MAST_HEIGHT_FEET = 50;

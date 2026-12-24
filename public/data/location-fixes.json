@@ -60,5 +60,25 @@
     "lon": -122.593,
     "requireWaterCell": true,
     "reason": "The inner Cap Sante position routes across a breakwater and two submerged ruined piers in NOAA ENC US5SEARI. Use a planning point east of the marked waterway entrance."
+  },
+  {
+    "slug": "la_conner",
+    "name": "La Conner",
+    "itineraryName": "La Conner (channel)",
+    "region": "US",
+    "lat": 48.40072,
+    "lon": -122.4969,
+    "requireWaterCell": true,
+    "reason": "Use the dredged channel off La Conner. The source position falls east of it in a 0–1.8 m area in NOAA ENC US5SEAQJ."
+  },
+  {
+    "slug": "oak_harbor",
+    "name": "Oak Harbor",
+    "itineraryName": "Oak Harbor (offshore approach)",
+    "region": "US",
+    "lat": 48.277,
+    "lon": -122.6495,
+    "requireWaterCell": true,
+    "reason": "Stop between Oak Harbor aids 10 and 11. The inner approach falls in a 1.8–3.6 m area in NOAA ENC US5SEAOH and does not establish the benchmark depth."
   }
 ]

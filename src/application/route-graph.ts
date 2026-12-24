@@ -1,6 +1,6 @@
 import { minutesToHrMin, hrMinToMinutes } from "@/domain/hr-min";
 import { bearingDegrees, haversineNm, projectOntoPolyline } from "@/domain/geo";
-import { airDraftFor, type Obstruction } from "@/domain/obstruction";
+import { airDraftFor, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
 import { normalizeName } from "@/domain/slug";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
@@ -89,7 +89,8 @@ const obstructionsOnEdge = (
   const found = new Set<string>();
 
   for (const obstruction of geometry.obstructions) {
-    if ((namesById.get(obstruction.id) ?? []).some((name) => viaNames.has(name))) {
+    if (hasReviewedCrossing(obstruction, edge) ||
+        (namesById.get(obstruction.id) ?? []).some((name) => viaNames.has(name))) {
       found.add(obstruction.id);
     }
   }

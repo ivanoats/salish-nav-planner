@@ -451,7 +451,10 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
 4. Published legs up to 25 nm connect nearby harbours. The Anacortes
    leg to Bellingham or Squalicum uses the same fixed, chart-reviewed
    bends in either direction. See the [depth checks](docs/gpx-route-verification.md#anacortes-to-bellingham-depth-recheck).
-   Recheck the corridor if an endpoint moves. Other pairs use the raster.
+   La Conner to Oak Harbor also uses fixed bends and an explicit Rainbow
+   Bridge crossing. The [south entrance depth check](docs/gpx-route-verification.md#la-conner-to-oak-harbor)
+   remains open. Recheck fixed lines if an endpoint moves. Other pairs
+   use the raster.
 5. An A\* search traces between consecutive control points, weighted to
    stay mid-channel where there is room and to relax where there isn't —
    which is how a narrow pass ends up drawn down its middle instead of

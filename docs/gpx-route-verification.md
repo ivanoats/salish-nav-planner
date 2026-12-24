@@ -120,6 +120,100 @@ is `a4f417df22a355062883f4853e857b615d16fe80e9667d2cb24a5ed85ef8338b`.
 Production export stays disabled while the other route and importer checks
 are pending.
 
+### La Conner to Oak Harbor
+
+**Geometry corrected on 2026-12-24. Depth review remains open.** The
+direct trip now follows Swinomish Channel under Rainbow Bridge, turns
+through Hole in the Wall and leaves the dredged channel for Skagit Bay.
+It ends between Oak Harbor aids 10 and 11. Neither endpoint includes a
+marina transit. [ADR 0007](adr/0007-swinomish-crossing.md) explains why
+the graph needs the fixed span and the mesh needs the reviewed bends.
+
+![Old mesh crossing land and revised route through the cut, with the
+uncertain depth interval enlarged at right](images/swinomish-review.png)
+
+| Measure | Result |
+| --- | --- |
+| Previous mesh edge | 1,864 m on charted land. The planner showed approximate geometry and blocked export. |
+| New GPX, both directions | 34 points, in reverse order on return. Both files passed the GPX 1.1 schema. |
+| Distance | 16.626 NM along the GPX in UTM 10N, 2.0% above the published 16.30 NM. Independent charted reference distance pending. |
+| Charted land, shoreline construction, rocks, obstructions, wrecks, pontoons, piles, mooring facilities, pylons, overhead pipes and restricted areas | Zero centreline intersections. Nearest sounding below 7 ft was 34 m away. |
+| Dredged cut | 2.6 m charted for a 30.4 m width. The first 19 outbound points and all intervening segments lie within the dredged area. |
+| Overhead | One fixed span at 22.8 m and two cable crossings at 27.7 m. The benchmark requires 53 ft (16.15 m). |
+
+The six [NOAA ENC][noaa-enc] cells below cover the complete line at
+1:12,000. All were edition 1, update 0. The screen uses the lowest
+intersected depth or dredged area bound at chart datum.
+
+| Cell | Lowest bound (m) |
+| --- | ---: |
+| US5SEAQJ | 2.6 |
+| US5SEAPJ | 2.6 |
+| US5SEAPI | **1.8** |
+| US5SEAOJ | 5.4 |
+| US5SEAOI | 9.1 |
+| US5SEAOH | 3.6 |
+
+Just west of the dredged limit, **28.9 m** of the track intersect
+US5SEAPI feature `022620963017BCA6` (1.8–3.6 m). The lower bound falls
+0.3336 m short of the 2.1336 m requirement. The upper bound cannot settle
+the question. A nearby sounding cannot establish continuous coverage.
+NOAA also flags shifting channels across the Skagit flats. The closest
+charted pile along the cut was about 8 m from the line. This screen
+establishes no safe lateral margin.
+
+#### Dated clearance screen
+
+At 6 kt from 08:00 PST on 2026-11-12, without current corrections, the
+GPX reaches Rainbow Bridge after 0.90 NM (08:09) and the uncertain band
+after 3.84 NM (08:38). [Coast Pilot 10, chapter 7, paragraphs 388–389][cp10]
+describes the cut and gives 75 ft over the central 275 ft of the bridge.
+[La Conner station 9448558][datum] places MHW 9.43 ft above MLLW.
+Its [predicted high][tide] was 10.598 ft at 07:59. Using that high as
+a screening case reduces nominal clearance to about 73.8 ft, above the
+53 ft requirement. The planner uses nominal clearance and the masthead
+margin. It does not adjust the span for predicted water level.
+
+For this pair the planner projects the Swinomish transit onto the western
+limit of the dredged channel. The general pass marker lies north of La
+Conner. At the benchmark speed and departure time, the planner's scaled
+16.30 NM distance gives 08:38 outbound and 10:05 on return. Both estimates
+use NOAA current station PUG1628 in Skagit Bay as a proxy. The itinerary
+labels that timing approximate and displays the depth limitation alongside
+Rainbow Bridge clearance.
+
+The La Conner tide station supplies high and low predictions. Do not apply its high
+as a measured tide at the south entrance. A local depth or water-level
+check at transit is still needed. Keep production export disabled.
+Other La Conner legs remain release blockers. The [PR review][swin-review]
+found charted land crossings on legs to Coupeville, Everett, Langley,
+Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma, Sandy Hook,
+Point Defiance, Port Angeles and Victoria. The mesh classification alone
+does not establish that those legs stay in water. Check these routes
+before enabling GPX. Review northbound bridge false positives separately.
+
+[swin-review]: https://github.com/ivanoats/salish-nav-planner/pull/69#pullrequestreview-6501196679
+
+#### Reproduce the Swinomish review
+
+Export one day in each direction using the benchmark settings. Extract
+the six NOAA archives to one `ENC_ROOT`, preserving the cell directories.
+Use GDAL 3.7+ with S-57 support, Shapely 2.1 or later and pyproj.
+
+```sh
+python3 scripts/mesh/swinomish-review.py /path/to/ENC_ROOT outbound.gpx return.gpx
+```
+
+The script checks the chart hashes, complete segments, crossing heights
+and soundings. It reports the known depth interval as OPEN. A changed
+chart, missing coverage, new hazard intersection or changed depth gap
+requires review. The offline test pins the reviewed coordinate sequence
+in both directions. Run the chart check before changing its digest.
+
+[cp10]: https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp10/CPB10_C07_WEB.pdf#page=24
+[datum]: https://tidesandcurrents.noaa.gov/datums.html?id=9448558
+[tide]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salishnavplanner&begin_date=20261112&end_date=20261112&datum=MLLW&station=9448558&time_zone=lst_ldt&units=english&interval=hilo&format=json
+
 ### Bellingham approach recheck
 
 On 2026-12-23, the exported Anacortes to Bellingham GPX on `2740281`
