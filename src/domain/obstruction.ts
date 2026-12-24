@@ -14,6 +14,8 @@ export interface Obstruction extends Coordinates {
   readonly name: string;
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
+  /** Chart-confirmed crossings, in either direction, even when the mileage test misses a bend. */
+  readonly reviewedPairs?: readonly (readonly [string, string])[];
   /**
    * Vertical clearance in feet at mean high water, with the span closed.
    * Real clearance is usually a little more, since the tide is rarely at
@@ -28,6 +30,9 @@ export interface Obstruction extends Coordinates {
   readonly opens: boolean;
   readonly note?: string;
 }
+
+export const hasReviewedCrossing = (span: Obstruction, from: string, to: string): boolean =>
+  span.reviewedPairs?.some(([a, b]) => (from === a && to === b) || (from === b && to === a)) ?? false;
 
 /** A common sloop; deliberately low enough that the control gets noticed. */
 export const DEFAULT_MAST_HEIGHT_FEET = 50;

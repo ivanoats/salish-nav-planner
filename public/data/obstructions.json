@@ -57,11 +57,12 @@
     "id": "rainbow-bridge",
     "name": "Rainbow Bridge, La Conner",
     "aliases": ["Swinomish Channel", "La Conner"],
-    "lat": 48.3919,
-    "lon": -122.4972,
+    "reviewedPairs": [["la_conner", "oak_harbor"]],
+    "lat": 48.38689,
+    "lon": -122.50231,
     "clearanceFeet": 75,
     "opens": false,
-    "note": "Swinomish Channel at La Conner. The channel's railroad swing bridge just north of it normally sits open."
+    "note": "Fixed span south of La Conner. Check depth at the south entrance of Swinomish Channel before transit."
   },
   {
     "id": "salmon-bay-rr-bridge",

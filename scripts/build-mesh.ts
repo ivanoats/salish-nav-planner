@@ -522,6 +522,7 @@ const linkNearbyCorridors = (
 
 /** One published harbour-to-harbour leg, traced through water. */
 interface BuiltEdge {
+  readonly reviewed?: true;
   readonly from: string;
   readonly to: string;
   readonly publishedNm: number;
@@ -573,7 +574,7 @@ const traceHarbourEdges = (
     const to = bySlug.get(pair.to) as LocationRecord;
     const reviewed = reviewedHarbourEdge(from, to);
     if (reviewed !== null) {
-      edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed });
+      edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed, reviewed: true });
       continue;
     }
     const start = harbourCells.get(pair.from) as Cell;
@@ -905,6 +906,7 @@ const main = () => {
       type: "Feature",
       properties: {
         kind: "edge",
+        reviewed: edge.reviewed,
         id: `edge-${edge.from}-${edge.to}`,
         from: edge.from,
         to: edge.to,

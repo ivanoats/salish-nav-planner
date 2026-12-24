@@ -8,3 +8,4 @@
 | [0004. Resolve a shared track for each planned leg](0004-consistent-route-tracks.md) | Accepted |
 | [0005. Export the displayed itinerary as GPX 1.1 routes](0005-gpx-route-export.md) | Accepted for development |
 | [0006. Preserve the chart-reviewed route from Anacortes to Bellingham](0006-anacortes-bellingham-edge.md) | Accepted |
+| [0007. Require the reviewed Swinomish crossing for La Conner to Oak Harbor](0007-swinomish-crossing.md) | Accepted for development |

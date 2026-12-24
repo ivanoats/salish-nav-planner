@@ -1,0 +1,68 @@
+// @vitest-environment node
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { afterEach, assert, expect, it, vi } from "vitest";
+import { loadDataset } from "@/adapters/inbound/next/load-dataset";
+import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { buildGpxExport } from "../gpx-export";
+import { resolveRouteTrack } from "../resolve-route-track";
+import { buildRouteGraph, findRoute } from "../route-graph";
+
+const meshData: MeshFeatureCollection = JSON.parse(readFileSync("public/data/salish-mesh.json", "utf8"));
+const mesh = buildMeshGraph(meshData);
+const laConner = "la_conner";
+const oakHarbor = "oak_harbor";
+
+afterEach(() => vi.unstubAllEnvs());
+
+async function benchmark() {
+  vi.stubEnv("SCRAPED_DATA_DIR", "e2e/fixtures/dataset");
+  const data = await loadDataset();
+  // Use the published mileage. The synthetic fixture's shorter distance
+  // can mask a missed bridge in the proximity/through-distance heuristic.
+  const edges = [{ from: laConner, to: oakHarbor, nm: 16.3, hrMin: "2:20", via: [], routeUrl: "" }];
+  const graph = buildRouteGraph(edges, data);
+  const places = new Map(data.locations.map((place) => [place.slug, place]));
+  return { data, graph, places };
+}
+
+it.each([[laConner, oakHarbor], [oakHarbor, laConner]])(
+  "preserves the reviewed bends and checks Rainbow Bridge from %s to %s",
+  async (fromSlug, toSlug) => {
+    const { graph, data, places } = await benchmark();
+    const route = findRoute(graph, fromSlug, toSlug, 50);
+    assert.isNotNull(route);
+    expect(route.legs[0]?.obstructionIds).toEqual(["rainbow-bridge"]);
+    expect(findRoute(graph, fromSlug, toSlug, 73)).toBeNull(); // 76 ft with masthead margin
+
+    const track = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh);
+    const day = { dayNumber: 1, fromSlug, toSlug, source: "manual" as const, route: track };
+    const gpx = buildGpxExport([day], places, "ready");
+    if (gpx.status !== "ready") throw new Error(gpx.reason);
+    const points = gpx.routes[0]?.points;
+    assert.isDefined(points);
+    const ordered = fromSlug === laConner ? points : points.toReversed();
+    expect(ordered[0]?.name).toBe("La Conner (channel)");
+    expect(ordered.at(-1)?.name).toBe("Oak Harbor (offshore approach)");
+    // Pin the exact geometry checked by scripts/mesh/swinomish-review.py.
+    // Recheck the serialized files against the ENC cells before updating.
+    const coordinates = ordered.map((p) => p.coordinates);
+    expect(coordinates).toHaveLength(34);
+    expect(createHash("sha256").update(JSON.stringify(coordinates)).digest("hex"))
+      .toBe("e5c68e5a4bc96e9164d3b296cd907dc9d5856e07a779b2728d8a06eafd980c45");
+  }
+);
+
+it("blocks export when only unreviewed tracks pass near the bridge", async () => {
+  const { graph, data, places } = await benchmark();
+  const route = findRoute(graph, laConner, oakHarbor, 50);
+  assert.isNotNull(route);
+  const stale = buildMeshGraph({
+    features: meshData.features.map((feature) => ({ ...feature, properties: {} })),
+  });
+  const resolved = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, stale);
+  const day = { dayNumber: 1, fromSlug: laConner, toSlug: oakHarbor, source: "manual" as const, route: resolved };
+  expect(buildGpxExport([day], places, "ready")).toEqual({
+    status: "unavailable", reason: "Day 1: Route geometry is approximate.",
+  });
+});

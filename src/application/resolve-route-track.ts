@@ -1,7 +1,7 @@
 import { projectOntoPolyline } from "@/domain/geo";
-import { meshPathCoordinates, type MeshGraph } from "@/domain/mesh-route";
+import { meshPathCoordinates, reviewedPathCoordinates, type MeshGraph } from "@/domain/mesh-route";
 import type { Coordinates, Location, Waypoint } from "@/domain/location";
-import type { Obstruction } from "@/domain/obstruction";
+import { hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import { isNamedPass, NAMED_PASS_MAX_OFFSET_NM } from "@/domain/pass-transit";
 import type { PlannedRoute } from "@/domain/route";
@@ -51,8 +51,13 @@ export const resolveRouteTrack = (
       const approximate = { ...leg, track: { source: "approximate" as const, coordinates: fallback } };
       if (mesh === null || from === undefined || to === undefined) return approximate;
 
-      const coordinates = meshPathCoordinates(mesh, from, to);
-      if (coordinates === null) return approximate;
+      // A stale raster edge can pass near the bridge while crossing land.
+      // Only the reviewed line may satisfy a chart-confirmed crossing.
+      const requiresReview = obstructions.some((span) => hasReviewedCrossing(span, leg.from, leg.to));
+      const coordinates = requiresReview
+        ? reviewedPathCoordinates(mesh, from, to)
+        : meshPathCoordinates(mesh, from, to);
+      if (!coordinates) return approximate;
 
       const line = asPoints(coordinates);
       const fallbackLine = asPoints(fallback);
