@@ -250,12 +250,11 @@ for everyone rather than once per visitor:
   `src/adapters/outbound/regional-current-predictions.ts` routes each
   pass to its agency.
 
-Both agencies publish the same shape of data — slack and maximum
-current — so that's the interchange format. `src/domain/tidal.ts`
-interpolates between those turning points with a half-cosine, the smooth
-form of the "rule of thirds" every cruising guide prints, to get a real
-current at your estimated arrival rather than leaving you to eyeball
-where you fall between two table rows.
+The planner normally estimates current between published slacks and
+maxima with a half-cosine. For [Deception Pass](docs/gpx-route-verification.md#cornet-bay-to-port-townsend-via-deception-pass)
+it uses NOAA six-minute predictions from PUG1701 bin 33 and keeps the
+published slack times. It warns above 2 kt in either direction, even
+when the current follows the boat. Plan for slack water.
 
 Currents are astronomical and predictable years ahead; wind is not.
 Anything past the forecast horizon gets no wind at all, and both the

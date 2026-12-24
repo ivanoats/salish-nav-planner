@@ -1,7 +1,7 @@
 import { projectOntoPolyline } from "@/domain/geo";
 import { meshPathCoordinates, reviewedPathCoordinates, type MeshGraph } from "@/domain/mesh-route";
 import type { Coordinates, Location, Waypoint } from "@/domain/location";
-import { hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
+import { bypassesAdjacentSpan, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import { isNamedPass, NAMED_PASS_MAX_OFFSET_NM } from "@/domain/pass-transit";
 import type { PlannedRoute } from "@/domain/route";
@@ -72,7 +72,8 @@ export const resolveRouteTrack = (
         (projectOntoPolyline(point, line)?.offsetNm ?? Infinity) > NAMED_TRACK_OFFSET_NM
       );
       const changesSpans = obstructions.some((span) => {
-        const onTrack = (projectOntoPolyline(span, line)?.offsetNm ?? Infinity) <= BRIDGE_TRACK_OFFSET_NM;
+        const onTrack = !bypassesAdjacentSpan(span, leg, obstructions) &&
+          (projectOntoPolyline(span, line)?.offsetNm ?? Infinity) <= BRIDGE_TRACK_OFFSET_NM;
         return onTrack !== (leg.obstructionIds?.includes(span.id) ?? false);
       });
 

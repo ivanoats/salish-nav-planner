@@ -2,8 +2,8 @@
   {
     "id": "deception-pass",
     "name": "Deception Pass",
-    "lat": 48.4064,
-    "lon": -122.6428,
+    "lat": 48.406189,
+    "lon": -122.64312,
     "station": {
       "source": "noaa",
       "id": "PUG1701",

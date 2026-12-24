@@ -1,5 +1,24 @@
 [
   {
+    "slug": "deception_pass",
+    "name": "Deception Pass",
+    "region": "US",
+    "lat": 48.4062,
+    "lon": -122.64474,
+    "requireWaterCell": true,
+    "reason": "Keep the bridge waypoint at the five-decimal precision stored by the mesh so both reviewed halves meet exactly."
+  },
+  {
+    "slug": "cornet_bay",
+    "name": "Cornet Bay, Whidbey Island",
+    "itineraryName": "Cornet Bay (approach)",
+    "region": "US",
+    "lat": 48.402,
+    "lon": -122.624,
+    "requireWaterCell": true,
+    "reason": "The dock position falls in a 1.8–3.6 m depth area. Start in deeper water east of the shoal in NOAA ENC US5SEAQI."
+  },
+  {
     "slug": "wollochet_bay",
     "name": "Wollochet Bay Outstation",
     "region": "US",
