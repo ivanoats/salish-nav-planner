@@ -44,35 +44,57 @@ def coverage(rows):
     return polygons(1).difference(polygons(2))
 
 
-def check(line, charts, victoria):
-    detailed = union_all([area for cell, (area, _) in charts.items() if cell.startswith("US5")])
-    spans, deep, shoals, lanes = [], [], [], []
-    for cell, (area, rows) in charts.items():
-        segment = line.intersection(area if cell.startswith("US5") else area.difference(detailed))
-        if segment.is_empty:
-            continue
-        for _, layer, props, geom in rows:
-            if layer == "SOUNDG":
-                if not geom.has_z or not isfinite(geom.z):
-                    raise ValueError("Missing sounding depth")
-                if geom.z < MIN_DEPTH:
-                    shoals.append(geom)
-            elif layer == "M_COVR" or not segment.intersects(geom):
-                continue
-            elif layer in ("DEPARE", "DRGARE") and geom.area:
-                if props.get("DRVAL1", -1) >= MIN_DEPTH:
-                    deep.append(geom.intersection(area))
-                elif cell != "US5SEAPI" or props["LNAM"] != "022620963017BCA6":
-                    raise ValueError(f"Check depth in {cell} {props['LNAM']}")
-            elif layer in ("BRIDGE", "CBLOHD") and props.get("VERCLR", 0) >= MIN_HEIGHT:
-                spans.append((layer, props["VERCLR"]))
-            elif layer == "TSSLPT":
-                lanes.append(props["ORIENT"])
-            elif layer == "RESARE" and "Regulated Navigation Area" in str(props):
-                continue
-            else:
-                raise ValueError(f"Check {cell} {layer} {props['LNAM']}")
+class Screen:
+    def __init__(self):
+        self.spans = []
+        self.deep = []
+        self.shoals = []
+        self.lanes = []
 
+    def sounding(self, geom):
+        if not geom.has_z or not isfinite(geom.z):
+            raise ValueError("Missing sounding depth")
+        if geom.z < MIN_DEPTH:
+            self.shoals.append(geom)
+
+    def depth(self, cell, props, geom, area):
+        if props.get("DRVAL1", -1) >= MIN_DEPTH:
+            self.deep.append(geom.intersection(area))
+        elif cell != "US5SEAPI" or props["LNAM"] != "022620963017BCA6":
+            raise ValueError(f"Check depth in {cell} {props['LNAM']}")
+
+    def inspect(self, cell, layer, props, geom, segment, area):
+        if layer == "SOUNDG":
+            self.sounding(geom)
+        elif layer == "M_COVR" or not segment.intersects(geom):
+            return
+        elif layer in ("DEPARE", "DRGARE") and geom.area:
+            self.depth(cell, props, geom, area)
+        elif layer in ("BRIDGE", "CBLOHD") and props.get("VERCLR", 0) >= MIN_HEIGHT:
+            self.spans.append((layer, props["VERCLR"]))
+        elif layer == "TSSLPT":
+            self.lanes.append(props["ORIENT"])
+        elif layer == "RESARE" and "Regulated Navigation Area" in str(props):
+            return
+        else:
+            raise ValueError(f"Check {cell} {layer} {props['LNAM']}")
+
+
+def screen_route(line, charts):
+    detailed = union_all([area for cell, (area, _) in charts.items() if cell.startswith("US5")])
+    screen = Screen()
+    for cell, (area, rows) in charts.items():
+        effective = area if cell.startswith("US5") else area.difference(detailed)
+        segment = line.intersection(effective)
+        if not segment.is_empty:
+            for row in rows:
+                screen.inspect(*row, segment, effective)
+    return screen
+
+
+def check(line, charts, victoria):
+    screen = screen_route(line, charts)
+    spans, lanes = screen.spans, screen.lanes
     if sorted(spans) != SPANS or sorted(lanes) != [16, 141, 237.2, 321]:
         raise ValueError(f"Check crossings {spans} {lanes}")
     covered = union_all([area for area, _ in charts.values()])
@@ -83,11 +105,11 @@ def check(line, charts, victoria):
         print("OPEN Canadian waters (NM)", metres(missing).length / 1852)
     elif not missing.is_empty:
         raise ValueError("Chart coverage gap")
-    gap = line.intersection(covered).difference(union_all(deep))
+    gap = line.intersection(covered).difference(union_all(screen.deep))
     if not box(-122.5551, 48.3614, -122.5545, 48.3618).covers(gap) or not 28 < metres(gap).length < 30:
         raise ValueError(f"Recheck depth coverage {gap}")
     track = metres(line)
-    distance = track.distance(metres(union_all(shoals)))
+    distance = track.distance(metres(union_all(screen.shoals)))
     if not isfinite(distance) or distance <= 0:
         raise ValueError("Check shallow soundings")
     print("OPEN south entrance (m)", metres(gap).length, "nearest shallow sounding (m)", distance)

@@ -224,7 +224,7 @@ routes through it share those points. [ADR
 | Measure | Result |
 | --- | --- |
 | Charted land and drying area on the 14 lines | 0 m within the cells screened. |
-| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [known gap](#la-conner-to-oak-harbor). Coupeville has another 158 m at its own harbour. Lopez Island has none. |
+| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [known gap](#la-conner-to-oak-harbor). Coupeville has another 158 m at its own harbour. Lopez Island has none inside those 14 cells. |
 | Length against the published figure | Coupeville 18.3 NM (17.4 published), Everett 37.7 (34.4), Lopez Island 27.3 (26.6). |
 | Overhead at the north end | Two fixed Highway 20 spans at 22.8 m and a cable just north of them at 21.9 m (71 ft). A railway swing bridge follows, 2.4 m when closed. |
 
@@ -233,6 +233,13 @@ Deception Pass and Guemes Channel: US5SEANH, NI, NJ, OH, OI, OJ, PI, PJ,
 QI, QJ, RH, RI, RJ and SI. That screen covered individual legs. The planner can
 choose multiple legs and block approximate connections, including on
 the Bremerton and Tacoma trips. See the extended review below.
+
+An extended screen outside the initial cells found additional shallow
+bands near Langley in US5SEALK. About 168 m on the direct Langley leg
+and 121 m each on the direct Everett, Edmonds, Bremerton and Point
+Defiance legs have depth-area lower bounds below 7 ft. The Lopez Island
+approach also crosses about 429 m of such bands in US4WA1JI. These are
+open depth checks for #53, separate from the two strait crossings below.
 
 A rig too tall for Rainbow Bridge cannot leave by the north end either. An
 earlier version of the planner offered that detour, because the Highway 20

@@ -529,6 +529,30 @@ interface BuiltEdge {
   readonly line: LonLat[];
 }
 
+function harbourPairs(
+  harbourCells: ReadonlyMap<string, Cell>,
+  locations: ReadonlyMap<string, LocationRecord>
+) {
+  const published = readJson<{ from: string; to: string; nm: number }[]>("edges.json");
+
+  const usable = (slug: string) => locations.has(slug) && (slug === "la_conner" || harbourCells.has(slug));
+
+  // One entry per unordered pair, keeping the shorter published figure
+  // where the two directions disagree.
+  const pairs = new Map<string, { from: string; to: string; nm: number }>();
+  for (const edge of published) {
+    if (!usable(edge.from) || !usable(edge.to)) continue;
+    if (!Number.isFinite(edge.nm) || edge.nm <= 0) continue;
+    if (edge.nm > EDGE_CAP_NM && !reviewedEdgeFor(edge.from, edge.to)) continue;
+    const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
+    const seen = pairs.get(key);
+    if (seen === undefined || edge.nm < seen.nm) {
+      pairs.set(key, { from: edge.from, to: edge.to, nm: edge.nm });
+    }
+  }
+  return pairs;
+}
+
 /**
  * Traces the short legs nwcruising.net publishes a distance for.
  *
@@ -550,24 +574,8 @@ const traceHarbourEdges = (
   warnings: string[],
   log: (message: string) => void
 ): BuiltEdge[] => {
-  const published = readJson<{ from: string; to: string; nm: number }[]>("edges.json");
   const bySlug = new Map(locations.map((location) => [location.slug, location] as const));
-
-  const usable = (slug: string) => slug === "la_conner" || harbourCells.has(slug);
-
-  // One entry per unordered pair, keeping the shorter published figure
-  // where the two directions disagree.
-  const pairs = new Map<string, { from: string; to: string; nm: number }>();
-  for (const edge of published) {
-    if (!usable(edge.from) || !usable(edge.to)) continue;
-    if (!Number.isFinite(edge.nm) || edge.nm <= 0) continue;
-    if (edge.nm > EDGE_CAP_NM && !reviewedEdgeFor(edge.from, edge.to)) continue;
-    const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
-    const seen = pairs.get(key);
-    if (seen === undefined || edge.nm < seen.nm) {
-      pairs.set(key, { from: edge.from, to: edge.to, nm: edge.nm });
-    }
-  }
+  const pairs = harbourPairs(harbourCells, bySlug);
   log(`\ntracing ${pairs.size} published legs (reviewed or up to ${EDGE_CAP_NM} nm)`);
 
   const edges: BuiltEdge[] = [];
