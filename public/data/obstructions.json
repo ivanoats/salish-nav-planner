@@ -57,7 +57,15 @@
     "id": "rainbow-bridge",
     "name": "Rainbow Bridge, La Conner",
     "aliases": ["Swinomish Channel", "La Conner"],
-    "reviewedPairs": [["la_conner", "oak_harbor"]],
+    "reviewedPairs": [
+      ["la_conner", "oak_harbor"],
+      ["la_conner", "cornet_bay"],
+      ["la_conner", "deception_pass"],
+      ["la_conner", "port_ludlow"],
+      ["la_conner", "port_townsend"],
+      ["la_conner", "poulsbo"],
+      ["la_conner", "skyline"]
+    ],
     "lat": 48.38689,
     "lon": -122.50231,
     "clearanceFeet": 75,

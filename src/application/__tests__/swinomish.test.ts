@@ -75,3 +75,22 @@ it("blocks export when only unreviewed tracks pass near the bridge", async () =>
     status: "unavailable", reason: "Day 1: Route geometry is approximate.",
   });
 });
+
+it.each(["cornet_bay", "deception_pass", "port_ludlow", "port_townsend", "poulsbo", "skyline"])(
+  "keeps a tall rig from detouring under Rainbow Bridge by way of %s",
+  async (stop) => {
+    const { data } = await benchmark();
+    const edge = (from: string, to: string, nm: number) => ({ from, to, nm, hrMin: "2:00", via: [], routeUrl: "" });
+    const graph = buildRouteGraph([
+      edge(laConner, oakHarbor, 16.3),
+      edge(laConner, stop, 8.6),
+      edge(stop, oakHarbor, 18.1),
+      // Leaves by the north end of the channel, so the bridge never applies.
+      edge(laConner, "lopez_island", 26.6),
+      edge("lopez_island", oakHarbor, 37.3),
+    ], data);
+    const stops = (mast: number) => findRoute(graph, laConner, oakHarbor, mast)?.legs.map((leg) => leg.to);
+    expect(stops(72)).toEqual([oakHarbor]);
+    expect(stops(73)).toEqual(["lopez_island", oakHarbor]);
+  }
+);

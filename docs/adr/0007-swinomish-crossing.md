@@ -15,9 +15,12 @@ of a line that crosses charted land.
 
 Extend the [fixed-edge exception](0006-anacortes-bellingham-edge.md) to
 this pair. Store the unordered pair on Rainbow Bridge so the graph applies
-the masthead margin before route selection. Retain the mileage heuristic
-for other pairs. Keep the two planning positions distinct from dock names
-in the itinerary and GPX.
+the masthead margin before route selection. Store the six neighbouring
+pairs that also leave La Conner by the south end and that the heuristic
+misses. Otherwise a rig too tall for the direct leg detours under the same
+bridge through Cornet Bay. Those pairs have no reviewed line, so they stay
+approximate. Retain the mileage heuristic for other pairs. Keep the two
+planning positions distinct from dock names in the itinerary and GPX.
 
 The builder checks both endpoints and marks fixed lines as reviewed. A leg
 with a chart-confirmed crossing requires a marked line keyed by those exact
