@@ -1,4 +1,4 @@
-# 0008. Draw Swinomish Channel from the charts
+# 0009. Draw Swinomish Channel from the charts
 
 Status: Accepted for development. The [depth review][review] remains open.
 

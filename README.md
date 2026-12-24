@@ -455,7 +455,7 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    Bridge crossing. The [south entrance depth check](docs/gpx-route-verification.md#la-conner-to-oak-harbor)
    remains open. Swinomish Channel itself is too narrow for the raster, so
    its line comes from the charts, and every route through it shares those
-   points. See [ADR 0008](docs/adr/0008-swinomish-channel-from-charts.md).
+   points. See [ADR 0009](docs/adr/0009-swinomish-channel-from-charts.md).
    Recheck fixed lines if an endpoint moves. Other pairs use the raster.
 5. An A\* search traces between consecutive control points, weighted to
    stay mid-channel where there is room and to relax where there isn't —

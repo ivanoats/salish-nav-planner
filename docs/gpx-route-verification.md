@@ -219,7 +219,7 @@ Sandy Hook, Point Defiance, Lopez Island, Port Angeles and Victoria.
 The dredged cut is about 30 m wide and the raster cells are 80 m, so every
 traced line cut the bends. The channel now comes from the charts, and all
 routes through it share those points. [ADR
-0008](adr/0008-swinomish-channel-from-charts.md) records the choice.
+0009](adr/0009-swinomish-channel-from-charts.md) records the choice.
 
 | Measure | Result |
 | --- | --- |
