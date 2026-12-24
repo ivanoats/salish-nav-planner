@@ -66,8 +66,9 @@ export const isNamedPass = (pass: TidalPass, via: readonly string[]): boolean =>
 // at the reviewed western limit of the dredged cut (US5SEAPI) instead.
 const timingPointFor = (leg: RouteLeg, pass: TidalPass) => {
   if (pass.id !== "swinomish-channel" || leg.track?.source !== "mesh") return undefined;
-  const pair = [leg.from, leg.to];
-  if (!pair.includes("la_conner") || !pair.includes("oak_harbor")) return undefined;
+  const outbound = leg.from === "la_conner" && leg.to === "oak_harbor";
+  const returning = leg.from === "oak_harbor" && leg.to === "la_conner";
+  if (!outbound && !returning) return undefined;
   return { lon: -122.55462, lat: 48.36163, label: "south entrance" };
 };
 
