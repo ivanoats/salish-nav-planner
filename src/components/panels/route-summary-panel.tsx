@@ -60,7 +60,7 @@ function LegObstructions({
               : verdict === "opens"
                 ? " · opens on request — you do not fit under it closed"
                 : " · fixed span, you do not fit"}
-            {obstruction.note && hasReviewedCrossing(obstruction, leg.from, leg.to) ? (
+            {obstruction.note && hasReviewedCrossing(obstruction, leg) ? (
               <p className={css({ color: "warning", marginTop: "1" })}>{obstruction.note}</p>
             ) : null}
           </div>

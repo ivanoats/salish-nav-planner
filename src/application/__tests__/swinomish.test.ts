@@ -94,3 +94,17 @@ it.each(["cornet_bay", "deception_pass", "port_ludlow", "port_townsend", "poulsb
     expect(stops(73)).toEqual(["lopez_island", oakHarbor]);
   }
 );
+
+it.each([[laConner, "lopez_island"], ["lopez_island", laConner]])(
+  "distinguishes the southern and northern passages from %s to %s",
+  async (from, to) => {
+    const { data } = await benchmark();
+    const south = { from, to, via: ["Middle Channel", "Deception Pass"], nm: 28.3, hrMin: "4:03", routeUrl: "" };
+    const north = { ...south, via: ["Thatcher Pass", "Guemes Channel"], nm: 26.6 };
+    const southOnly = buildRouteGraph([south], data);
+    expect(findRoute(southOnly, from, to, 72)?.legs[0]?.obstructionIds).toContain("rainbow-bridge");
+    expect(findRoute(southOnly, from, to, 73)).toBeNull();
+    const both = buildRouteGraph([south, north], data);
+    expect(findRoute(both, from, to, 73)?.legs[0]?.via).toEqual(north.via);
+  }
+);

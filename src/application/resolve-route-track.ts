@@ -53,7 +53,7 @@ export const resolveRouteTrack = (
 
       // A stale raster edge can pass near the bridge while crossing land.
       // Only the reviewed line may satisfy a chart-confirmed crossing.
-      const requiresReview = obstructions.some((span) => hasReviewedCrossing(span, leg.from, leg.to));
+      const requiresReview = obstructions.some((span) => hasReviewedCrossing(span, leg));
       const coordinates = requiresReview
         ? reviewedPathCoordinates(mesh, from, to)
         : meshPathCoordinates(mesh, from, to);

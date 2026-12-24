@@ -19,7 +19,9 @@ the masthead margin before route selection. Store the six neighbouring
 pairs that also leave La Conner by the south end and that the heuristic
 misses. Otherwise a rig too tall for the direct leg detours under the same
 bridge through Cornet Bay. Those pairs have no reviewed line, so they stay
-approximate. Retain the mileage heuristic for other pairs. Keep the two
+approximate. For Lopez Island, apply the crossing only to the leg via
+Deception Pass. The Guemes Channel alternative leaves to the north.
+Retain the mileage heuristic for other pairs. Keep the two
 planning positions distinct from dock names in the itinerary and GPX.
 
 The builder checks both endpoints and marks fixed lines as reviewed. A leg

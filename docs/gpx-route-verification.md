@@ -185,8 +185,14 @@ Rainbow Bridge clearance.
 The La Conner tide station supplies high and low predictions. Do not apply its high
 as a measured tide at the south entrance. A local depth or water-level
 check at transit is still needed. Keep production export disabled.
-Other La Conner edges also need review. For example, the raster edge
-to Coupeville still intersects charted land in these cells.
+Other La Conner legs remain release blockers. The [PR review][swin-review]
+found charted land crossings on legs to Coupeville, Everett, Langley,
+Mukilteo, Edmonds, Kingston, Freeland, Bremerton, Tacoma, Sandy Hook,
+Point Defiance, Port Angeles and Victoria. The mesh classification alone
+does not establish that those legs stay in water. Check these routes
+before enabling GPX. Review northbound bridge false positives separately.
+
+[swin-review]: https://github.com/ivanoats/salish-nav-planner/pull/69#pullrequestreview-6501196679
 
 #### Reproduce the Swinomish review
 

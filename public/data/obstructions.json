@@ -64,7 +64,8 @@
       ["la_conner", "port_ludlow"],
       ["la_conner", "port_townsend"],
       ["la_conner", "poulsbo"],
-      ["la_conner", "skyline"]
+      ["la_conner", "skyline"],
+      ["la_conner", "lopez_island", "Deception Pass"]
     ],
     "lat": 48.38689,
     "lon": -122.50231,

@@ -89,7 +89,7 @@ const obstructionsOnEdge = (
   const found = new Set<string>();
 
   for (const obstruction of geometry.obstructions) {
-    if (hasReviewedCrossing(obstruction, edge.from, edge.to) ||
+    if (hasReviewedCrossing(obstruction, edge) ||
         (namesById.get(obstruction.id) ?? []).some((name) => viaNames.has(name))) {
       found.add(obstruction.id);
     }
