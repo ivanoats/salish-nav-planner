@@ -14,6 +14,8 @@ import { normalizeName } from "./slug";
 export interface Obstruction extends Coordinates {
   readonly id: string;
   readonly name: string;
+  /** Nearby alternative span, bypassed only on a reviewed crossing of the named span. */
+  readonly adjacentTo?: string;
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
   /** The optional via name distinguishes alternate passages between the same harbours. */
@@ -40,6 +42,14 @@ export const hasReviewedCrossing = (
   const matches = (leg.from === a && leg.to === b) || (leg.from === b && leg.to === a);
   return matches && (via === undefined || leg.via.some((name) => normalizeName(name) === normalizeName(via)));
 }) ?? false;
+
+export const bypassesAdjacentSpan = (
+  span: Obstruction,
+  leg: Pick<RouteLeg, "from" | "to" | "via">,
+  spans: readonly Obstruction[]
+): boolean => span.adjacentTo !== undefined && spans.some(
+  (other) => other.id === span.adjacentTo && hasReviewedCrossing(other, leg)
+);
 
 /** A common sloop; deliberately low enough that the control gets noticed. */
 export const DEFAULT_MAST_HEIGHT_FEET = 50;

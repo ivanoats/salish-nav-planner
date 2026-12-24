@@ -93,7 +93,41 @@ const laConnerToOakHarbor: readonly LonLat[] = [
   [-122.6495, 48.277],
 ];
 
+// NOAA ENC review and PUG1701 timing in docs/gpx-route-verification.md.
+const cornetBayToPass: readonly LonLat[] = [
+  [-122.624, 48.402],
+  [-122.6226, 48.4035],
+  [-122.6226, 48.4046],
+  [-122.627, 48.406],
+  [-122.64312, 48.40619],
+  [-122.64474, 48.4062],
+];
+
+const passToPortTownsend: readonly LonLat[] = [
+  [-122.64474, 48.4062],
+  [-122.651, 48.406],
+  [-122.66, 48.408],
+  [-122.668, 48.4118],
+  [-122.68, 48.411],
+  [-122.725, 48.36],
+  [-122.748, 48.338],
+  [-122.762, 48.308],
+  [-122.765, 48.29238],
+  [-122.7748, 48.2428],
+  [-122.78162, 48.22339],
+  [-122.7748, 48.20902],
+  [-122.745, 48.19],
+  [-122.719, 48.173],
+  [-122.752, 48.148],
+  [-122.74073, 48.10985],
+  [-122.76231, 48.10266],
+  [-122.771, 48.10645],
+];
+
 const reviewedEdges = [
+  { from: "cornet_bay", to: ["deception_pass"], line: cornetBayToPass },
+  { from: "deception_pass", to: ["port_townsend"], line: passToPortTownsend },
+  { from: "cornet_bay", to: ["port_townsend"], line: [...cornetBayToPass, ...passToPortTownsend.slice(1)] },
   { from: "anacortes", to: ["bellingham", "squalicum"], line: anacortesToBellingham },
   { from: "la_conner", to: ["oak_harbor"], line: laConnerToOakHarbor },
 ];

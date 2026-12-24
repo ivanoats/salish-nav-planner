@@ -81,6 +81,12 @@ export function PassTransitList({ passes, loading }: PassTransitListProps) {
               <span className={css({ color: "ink.muted", flexShrink: 0 })}>ETA {eta}</span>
             </div>
 
+            {pass.id === "deception-pass" ? (
+              <div className={css({ color: "warning" })}>
+                Plan for slack water. The 2 kt warning threshold does not establish safe passage.
+              </div>
+            ) : null}
+
             {transit.timingPoint ? (
               <div className={css({ color: "warning" })}>
                 Current timing is approximate. The prediction uses a nearby station.

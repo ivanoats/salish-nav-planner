@@ -22,16 +22,24 @@
   {
     "id": "deception-pass-bridge",
     "name": "Deception Pass Bridge",
-    "lat": 48.4064,
-    "lon": -122.6428,
-    "clearanceFeet": 180,
+    "aliases": ["Deception Pass"],
+    "reviewedPairs": [
+      ["cornet_bay", "port_townsend"],
+      ["cornet_bay", "deception_pass"],
+      ["deception_pass", "port_townsend"]
+    ],
+    "lat": 48.40623,
+    "lon": -122.64457,
+    "clearanceFeet": 103,
+    "note": "NOAA US5SEAQH gives 31.6 m clearance and 144 ft at center. Plan for slack water and check the tide and overhead cables.",
     "opens": false
   },
   {
     "id": "canoe-pass-bridge",
     "name": "Canoe Pass Bridge",
-    "lat": 48.4083,
-    "lon": -122.6489,
+    "adjacentTo": "deception-pass-bridge",
+    "lat": 48.4088,
+    "lon": -122.6453,
     "clearanceFeet": 144,
     "opens": false
   },

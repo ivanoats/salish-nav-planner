@@ -123,6 +123,7 @@ export const buildDayConditions = (input: DayConditionsInput): DayConditions[] =
                   courseDegrees: transit.courseDegrees,
                   floodDirectionDegrees: transit.pass.floodDirectionDegrees,
                   boatSpeedKnots: speedKnots,
+                  ...(transit.pass.id === "deception-pass" ? { currentLimitKnots: 2 } : {}),
                 }),
         };
       }
