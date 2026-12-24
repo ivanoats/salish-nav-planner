@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, assert, expect, it, vi } from "vitest";
 import { loadDataset } from "@/adapters/inbound/next/load-dataset";
 import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { passTransitsForDay } from "@/domain/pass-transit";
 import { buildGpxExport } from "../gpx-export";
 import { resolveRouteTrack } from "../resolve-route-track";
 import { buildRouteGraph, findRoute } from "../route-graph";
@@ -36,6 +37,14 @@ it.each([[laConner, oakHarbor], [oakHarbor, laConner]])(
     expect(findRoute(graph, fromSlug, toSlug, 73)).toBeNull(); // 76 ft with masthead margin
 
     const track = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, mesh);
+    const transit = passTransitsForDay({
+      route: track, locationsBySlug: places, waypoints: data.waypoints,
+      passes: data.passes, departureMinutes: 480, speedKnots: 6,
+    }).find((item) => item.pass.id === "swinomish-channel");
+    assert.isDefined(transit);
+    expect(transit.timingPoint).toBe("south entrance");
+    expect(transit.offRouteNm).toBeCloseTo(0);
+    expect(Math.round(transit.etaMinutes)).toBe(fromSlug === laConner ? 518 : 605);
     const day = { dayNumber: 1, fromSlug, toSlug, source: "manual" as const, route: track };
     const gpx = buildGpxExport([day], places, "ready");
     if (gpx.status !== "ready") throw new Error(gpx.reason);

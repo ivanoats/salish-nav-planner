@@ -174,7 +174,15 @@ a screening case reduces nominal clearance to about 73.8 ft, above the
 53 ft requirement. The planner uses nominal clearance and the masthead
 margin. It does not adjust the span for predicted water level.
 
-The station supplies high and low predictions. Do not apply its high
+For this pair the planner projects the Swinomish transit onto the western
+limit of the dredged channel. The general pass marker lies north of La
+Conner. At the benchmark speed and departure time, the planner's scaled
+16.30 NM distance gives 08:38 outbound and 10:05 on return. Both estimates
+use NOAA current station PUG1628 in Skagit Bay as a proxy. The itinerary
+labels that timing approximate and displays the depth limitation alongside
+Rainbow Bridge clearance.
+
+The La Conner tide station supplies high and low predictions. Do not apply its high
 as a measured tide at the south entrance. A local depth or water-level
 check at transit is still needed. Keep production export disabled.
 Other La Conner edges also need review. For example, the raster edge
