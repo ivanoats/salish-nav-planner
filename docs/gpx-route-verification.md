@@ -155,13 +155,13 @@ US5SEARI and US5WA1IQ (edition 1/update 1), and US5SEARJ, US5SEASI,
 US5WA1JQ, US5WA1JR and US5WA1KR (edition 1/update 0). US4WA1JJ (edition
 2/update 0) covered the intervening band-5 coverage gap, also with zero
 land intersections. At the Anacortes end, **three shoreline-construction
-intersections still need review**. Both GPX files intersect the same
+intersections required review**. Both GPX files intersected the same
 US5SEARI features at the same points: `02261883B686BCA6`,
 `022679801260BCA6` and `02260969EBC5BCA6`. Production GPX stays gated.
 
 #### Reproduce the Bellingham regression check
 
-Run `npx vitest run src/application/__tests__/bellingham-approach.test.ts`.
+Run `npx vitest run src/application/__tests__/harbour-approaches.test.ts`.
 It uses the committed mesh, the synthetic route table and all four land
 polygons from the reviewed cell. GDAL intersects the ordered GPX route
 points with the polygons. A straight chord between two water points must
@@ -177,6 +177,88 @@ ogr2ogr -f GeoJSON -select LNAM -nln land -lco COORDINATE_PRECISION=7 \
   ENC_ROOT/US5WA1KR/US5WA1KR.000 LNDARE
 ```
 
+### Anacortes offshore approach and full-track recheck
+
+On 2026-12-24, both itinerary and GPX use **Anacortes (offshore approach)**
+at 48.512° N, 122.593° W. The planning endpoint is east of the marked Cap
+Sante Waterway entrance. The trip omits the marina transit. See the
+[original three crossings and endpoint trial][anacortes-investigation].
+
+The mesh rebuild changed the Anacortes harbour point, its spur and its 19
+connecting edges. None of those lines intersects the previously crossed
+breakwater or either ruined pier. The endpoint must occupy a water cell.
+The rebuilt mesh SHA-256 is
+`fe94b52f7b1934ed17c6ac0e3e2bc3e687df254f80904ca9363ab397714a0666`.
+
+**Benchmark result: the harbour correction passes. The full route still
+fails the vessel-depth screen at chart datum.** With the real route tables
+and the benchmark vessel above, both GPX exports validate against the 1.1
+schema. Each has the same 14 vertices in reverse order. The GPX measures
+17.61 NM (UTM 10N), down from 18.60 NM. This is 10.7% above the planner's
+15.90 NM. The published table distance and time estimates exclude any
+adjustment for this difference.
+
+#### Full-line chart screen
+
+We checked the exported segments against the December 24 NOAA ENC catalog.
+Seven 1:12,000 cells covered the route except for 3.58 km. US4WA1JJ covered
+that gap at 1:45,000. We used chart coverage polygons (`M_COVR`) and loaded
+the cell updates. No segment intersected a land area, shoreline construction,
+obstruction, wreck, underwater rock, pontoon or pile in the screened cells
+(`LNDARE`, `SLCONS`, `OBSTRN`, `WRECKS`, `UWTROC`, `PONTON`, `PILPNT`).
+
+| Cells | Edition/update | Lowest depth-area bound on the screened segment, metres |
+| --- | --- | ---: |
+| US5SEARI (Anacortes endpoint) | 1/1 | 5.4 |
+| US5SEARJ, US5SEASI | 1/0 | 0.0 |
+| US5WA1IQ | 1/1 | 18.2 |
+| US5WA1JQ | 1/0 | 18.2 |
+| US5WA1JR | 1/0 | 5.4 |
+| US5WA1KR (Bellingham endpoint) | 1/0 | 3.6 |
+| US4WA1JJ (gap only) | 2/0 | -3.2 |
+
+At chart datum, 6.08 km of track falls in areas whose **upper** depth bound
+is below the benchmark's 7 ft (2.13 m) requirement. This includes **618 m
+of charted drying area**. The earlier route also intersects these features.
+These are chart-area bounds. Tide height at transit was not applied.
+
+| Cell | Depth-area feature ID | Charted range, metres | Track in area, metres |
+| --- | --- | ---: | ---: |
+| US5SEARJ | `02260384B17ABCA6` | 0 to 1.8 | 1,502 |
+| US5SEASI | `0226371E44D8BCA6` | 0 to 1.8 | 1,000 |
+| US4WA1JJ | `0226E5EC9D01A2D0` | 0 to 1.8 | 2,965 |
+| US4WA1JJ | `0226B95E1B62A2D0` | -3.2 to 0 | 618 |
+
+Keep production GPX disabled. The next route-quality check is to trace a
+chart-reviewed corridor around the shoals and drying areas and repeat the
+full-line test, including the 7 ft depth criterion, in both directions.
+
+#### Offline regression fixture
+
+Run `npx vitest run src/application/__tests__/harbour-approaches.test.ts`.
+It resolves both directions using the committed mesh and checks the exported
+endpoints and continuous segments. It also checks every Anacortes-connected
+line and verifies the original two crossing segments hit all three features.
+
+The shoreline-construction fixture is extracted from [US5SEARI][anacortes-enc]
+with edition 1 and update 1 together. The SHA-256 digests of the base cell
+and update, respectively, are:
+
+```text
+7571e6d4130074c00d9ad9f30b867279062b121455154753c6f547b38ff858ee
+8901fa7aa3957621846a151bb67aa818913d3613699ccc8f2074b06f0cdb52f1
+```
+
+```sh
+ogr2ogr -f GeoJSON -select LNAM,CATSLC,CONDTN,WATLEV -nln structures \
+  -where "LNAM IN ('02260969EBC5BCA6','022679801260BCA6','02261883B686BCA6')" \
+  -lco COORDINATE_PRECISION=7 \
+  src/application/__tests__/fixtures/US5SEARI-structures.geojson \
+  ENC_ROOT/US5SEARI/US5SEARI.000 SLCONS
+```
+
+[anacortes-enc]: https://www.charts.noaa.gov/ENCs/US5SEARI.zip
+[anacortes-investigation]: https://github.com/ivanoats/salish-nav-planner/issues/53#issuecomment-8016994751
 [approach]: images/bellingham-approach.png
 [bellingham-enc]: https://www.charts.noaa.gov/ENCs/US5WA1KR.zip
 [issue-53]: https://github.com/ivanoats/salish-nav-planner/issues/53

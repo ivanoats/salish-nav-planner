@@ -26,7 +26,7 @@ test("downloads the current multi-day itinerary and every displayed mesh vertex"
   await expect(downloadButton).toBeEnabled();
 
   await pickLocation(page, "End at (optional)", "Anacortes");
-  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes");
+  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes (offshore approach)");
   const downloadPromise = page.waitForEvent("download");
   await downloadButton.click();
   const download = await downloadPromise;
@@ -50,8 +50,8 @@ test("downloads the current multi-day itinerary and every displayed mesh vertex"
   }, xml);
 
   expect(exported.map(({ name, start, end }) => ({ name, start, end }))).toEqual([
-    { name: "Day 1: Anacortes → Bellingham", start: "Anacortes", end: "Bellingham" },
-    { name: "Day 2: Bellingham → Anacortes", start: "Bellingham", end: "Anacortes" },
+    { name: "Day 1: Anacortes (offshore approach) → Bellingham", start: "Anacortes (offshore approach)", end: "Bellingham" },
+    { name: "Day 2: Bellingham → Anacortes (offshore approach)", start: "Bellingham", end: "Anacortes (offshore approach)" },
   ]);
   expect(exported.every(({ coordinates }) => coordinates.length > 2)).toBe(true);
   await expect.poll(() => page.evaluate(async () => {

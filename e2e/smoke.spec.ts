@@ -43,7 +43,7 @@ test("plans a one-day trip with wind and currents", async ({ page, pageErrors })
   await pickLocation(page, "Destination", "Deer Harbor");
 
   const day = page.getByRole("listitem").filter({ hasText: "Day 1" }).first();
-  await expect(day).toContainText("Anacortes → Deer Harbor");
+  await expect(day).toContainText("Anacortes (offshore approach) → Deer Harbor");
   await expect(day).toContainText("22.2 nm");
   // From the synthetic forecast: a steady 12–18 kt southwesterly.
   await expect(day).toContainText("SW 12–18 kt");

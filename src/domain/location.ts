@@ -8,7 +8,17 @@ export interface Coordinates {
 export interface Location extends Coordinates {
   readonly slug: string;
   readonly name: string;
+  /** Names the actual planning endpoint when it differs from the harbour. */
+  readonly itineraryName?: string;
   readonly region: Region;
+}
+
+export function itineraryNameOf(
+  places: ReadonlyMap<string, Pick<Location, "name" | "itineraryName">>,
+  slug: string
+): string | undefined {
+  const place = places.get(slug);
+  return place?.itineraryName ?? place?.name;
 }
 
 /** A named passage/strait with no own nwcruising.net page, curated by hand. */

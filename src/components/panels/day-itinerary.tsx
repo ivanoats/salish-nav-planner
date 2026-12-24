@@ -8,7 +8,7 @@ import { formatDayLabel } from "@/domain/calendar";
 import { nmToHrMin } from "@/domain/hr-min";
 import { isTransitConcerning } from "@/domain/tidal";
 import type { DayConditions } from "@/application/day-conditions";
-import type { Location } from "@/domain/location";
+import { itineraryNameOf, type Location } from "@/domain/location";
 import type { TripDay } from "@/domain/trip";
 
 interface DayItineraryProps {
@@ -26,7 +26,7 @@ interface DayItineraryProps {
 }
 
 const nameOf = (locationsBySlug: ReadonlyMap<string, Location>, slug: string) =>
-  locationsBySlug.get(slug)?.name ?? slug;
+  itineraryNameOf(locationsBySlug, slug) ?? slug;
 
 const smallButton = cx(
   button({ variant: "secondary" }),

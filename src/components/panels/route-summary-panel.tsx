@@ -9,7 +9,7 @@ import { bearingDegrees } from "@/domain/geo";
 import { nmToHrMin } from "@/domain/hr-min";
 import { clearanceVerdict, type Obstruction } from "@/domain/obstruction";
 import type { DayConditions } from "@/application/day-conditions";
-import type { Location } from "@/domain/location";
+import { itineraryNameOf, type Location } from "@/domain/location";
 import type { TripDay } from "@/domain/trip";
 
 interface RouteSummaryPanelProps {
@@ -65,7 +65,7 @@ function LegObstructions({
 }
 
 const nameOf = (locationsBySlug: ReadonlyMap<string, Location>, slug: string) =>
-  locationsBySlug.get(slug)?.name ?? slug;
+  itineraryNameOf(locationsBySlug, slug) ?? slug;
 
 const statLabel = css({ fontSize: "label", lineHeight: "label", color: "ink.muted" });
 const statValue = css({ fontSize: "displaySm", lineHeight: "displaySm", fontWeight: "600" });

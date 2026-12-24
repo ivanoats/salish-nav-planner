@@ -8,8 +8,8 @@ test("a round trip ends back at the start", async ({ page, pageErrors }) => {
   await page.getByRole("checkbox", { name: /Round trip/ }).check();
 
   await expect(dayItems(page)).toHaveCount(2);
-  await expect(dayItems(page).nth(0)).toContainText("Anacortes → Bellingham");
-  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes");
+  await expect(dayItems(page).nth(0)).toContainText("Anacortes (offshore approach) → Bellingham");
+  await expect(dayItems(page).nth(1)).toContainText("Bellingham → Anacortes (offshore approach)");
   await expect(page.getByText("39.4 nm", { exact: true })).toBeVisible();
   // A round trip has nowhere else to end, so the end picker goes away.
   await expect(page.getByRole("combobox", { name: "End at (optional)" })).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { itineraryNameOf, type Location } from "@/domain/location";
 import type { LonLat } from "@/domain/route-line";
 import type { TripDay } from "@/domain/trip";
 
@@ -19,7 +20,7 @@ export type GpxExport =
 
 export type RouteGeometryStatus = "loading" | "ready" | "unavailable";
 
-type PlaceNames = ReadonlyMap<string, { readonly name: string }>;
+type PlaceNames = ReadonlyMap<string, Pick<Location, "name" | "itineraryName">>;
 
 const chooseStops = "Choose a start and destination to download GPX.";
 const discontinuous = "Route geometry is discontinuous.";
@@ -47,8 +48,8 @@ function buildDayRoute(
   if (geometry === "loading") return "Route geometry is loading.";
   if (geometry === "unavailable") return "Route geometry could not be loaded.";
 
-  const from = places.get(day.fromSlug);
-  const to = places.get(day.toSlug);
+  const from = itineraryNameOf(places, day.fromSlug);
+  const to = itineraryNameOf(places, day.toSlug);
   if (from === undefined || to === undefined) return "A stop name is missing.";
 
   let expectedFrom = day.fromSlug;
@@ -68,16 +69,16 @@ function buildDayRoute(
       return discontinuous;
     }
 
-    const stop = places.get(legTo);
+    const stop = itineraryNameOf(places, legTo);
     if (stop === undefined) return "A stop name is missing.";
-    if (previous === undefined) points.push({ coordinates: first, name: from.name });
+    if (previous === undefined) points.push({ coordinates: first, name: from });
     for (const point of coordinates.slice(1, -1)) points.push({ coordinates: point });
-    points.push({ coordinates: last, name: stop.name });
+    points.push({ coordinates: last, name: stop });
     expectedFrom = legTo;
   }
 
   if (expectedFrom !== day.toSlug) return discontinuous;
-  return { name: `Day ${day.dayNumber}: ${from.name} → ${to.name}`, points };
+  return { name: `Day ${day.dayNumber}: ${from} → ${to}`, points };
 }
 
 /** Uses the displayed itinerary's resolved tracks and fails the export as a whole. */

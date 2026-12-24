@@ -47,6 +47,7 @@ interface LocationFeatureCollection {
  * evidence for it, and are applied on load.
  */
 interface LocationFix {
+  readonly itineraryName?: string;
   readonly slug: string;
   readonly name: string;
   readonly region: "US" | "CA";
@@ -151,6 +152,7 @@ const applyLocationFixes = (
     bySlug.set(fix.slug, {
       slug: fix.slug,
       name: existing?.name ?? fix.name,
+      itineraryName: fix.itineraryName,
       region: existing?.region ?? fix.region,
       lat: fix.lat,
       lon: fix.lon,

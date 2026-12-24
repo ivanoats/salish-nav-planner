@@ -1,0 +1,11 @@
+{
+"type": "FeatureCollection",
+"name": "structures",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-07,
+"features": [
+{"type":"Feature","properties":{"LNAM":"02261883B686BCA6","CATSLC":4,"CONDTN":2,"WATLEV":3},"geometry":{"type":"LineString","coordinates":[[-122.6044544,48.5097572],[-122.6010234,48.5096254]]}},
+{"type":"Feature","properties":{"LNAM":"022679801260BCA6","CATSLC":4,"CONDTN":2,"WATLEV":3},"geometry":{"type":"LineString","coordinates":[[-122.6057245,48.5105222],[-122.6015183,48.5102517]]}},
+{"type":"Feature","properties":{"LNAM":"02260969EBC5BCA6","CATSLC":1,"WATLEV":2},"geometry":{"type":"LineString","coordinates":[[-122.6051339,48.511746],[-122.6048558,48.5119114],[-122.6048293,48.5119352],[-122.6048179,48.5119455],[-122.6041341,48.5125604],[-122.6039504,48.5127257]]}}
+]
+}
