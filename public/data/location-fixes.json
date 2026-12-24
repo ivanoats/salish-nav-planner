@@ -32,5 +32,23 @@
     "lon": -122.771,
     "requireWaterCell": true,
     "reason": "The source point is inside Point Hudson Marina. The mesh cut across its south breakwater to reach it. Use an approach point just seaward of the breakwater in charted water (NOAA ENC US5SEAMG)."
+  },
+  {
+    "slug": "bellingham",
+    "name": "Bellingham",
+    "region": "US",
+    "lat": 48.752,
+    "lon": -122.5085,
+    "requireWaterCell": true,
+    "reason": "Bellingham and Squalicum Harbor share a source position behind the breakwater. Use the same offshore planning point southwest of the marked entrance for both (NOAA ENC US5WA1KR)."
+  },
+  {
+    "slug": "squalicum",
+    "name": "Squalicum Harbor, Bellingham",
+    "region": "US",
+    "lat": 48.752,
+    "lon": -122.5085,
+    "requireWaterCell": true,
+    "reason": "Bellingham and Squalicum Harbor share a source position behind the breakwater. Use the same offshore planning point southwest of the marked entrance for both (NOAA ENC US5WA1KR)."
   }
 ]

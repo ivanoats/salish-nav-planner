@@ -120,6 +120,65 @@ is `a4f417df22a355062883f4853e857b615d16fe80e9667d2cb24a5ed85ef8338b`.
 Production export stays disabled while the other route and importer checks
 are pending.
 
+### Bellingham approach recheck
+
+On 2026-12-23, the exported Anacortes to Bellingham GPX on `2740281`
+crossed 86.2 m of charted land on the final approach. GDAL intersected the
+full route with NOAA ENC US5WA1KR (edition 1, update 0, 2026-04-14).
+The affected land polygon has feature ID `022649F22C0EA1ED`. A straight
+shortcut between two water points also crosses this polygon.
+
+Bellingham and Squalicum Harbor use the same inner-harbour source position.
+Both now end at the same offshore planning point, 48.752° N, 122.5085° W,
+southwest of the entrance. The chart places the point in a 3.6 to 5.4 m
+depth area at chart datum. Each location fix requires a mesh water cell.
+
+![Dashed old track crosses land; solid track ends outside the harbour.][approach]
+
+The dashed magenta line shows the original GPX. The solid green line shows
+the corrected GPX. Chart background: NOAA ENC US5WA1KR, drawn with tile57
+0.4.0. Both lines use the exported vertices.
+
+| Measure | Original | Corrected |
+| --- | ---: | ---: |
+| Land intersection in US5WA1KR, metres (UTM 10N) | 86.2 | 0 |
+| Full GPX polyline, NM (UTM 10N) | 18.88 | 18.60 |
+| Planner distance, NM (published table) | 15.90 | 15.90 |
+
+The corrected GPX intersects no shoreline construction in US5WA1KR.
+The route still measures 17% longer than the published distance.
+The offshore endpoint change accounts for 0.28 NM. Reconciling the remaining
+difference with an independently charted route is pending.
+
+The full-line screen found zero land intersections across seven band-5 cells:
+US5SEARI and US5WA1IQ (edition 1/update 1), and US5SEARJ, US5SEASI,
+US5WA1JQ, US5WA1JR and US5WA1KR (edition 1/update 0). US4WA1JJ (edition
+2/update 0) covered the intervening band-5 coverage gap, also with zero
+land intersections. At the Anacortes end, **three shoreline-construction
+intersections still need review**. Both GPX files intersect the same
+US5SEARI features at the same points: `02261883B686BCA6`,
+`022679801260BCA6` and `02260969EBC5BCA6`. Production GPX stays gated.
+
+#### Reproduce the Bellingham regression check
+
+Run `npx vitest run src/application/__tests__/bellingham-approach.test.ts`.
+It uses the committed mesh, the synthetic route table and all four land
+polygons from the reviewed cell. GDAL intersects the ordered GPX route
+points with the polygons. A straight chord between two water points must
+still intersect the recorded land feature.
+
+The fixture keeps only geometry and feature IDs. To regenerate it from the
+[NOAA cell download][bellingham-enc], verify the extracted cell SHA-256 is
+`25441987fac337760d8de616d9cc32e638e8d15f6eca375c96be3d53ed495f9f`:
+
+```sh
+ogr2ogr -f GeoJSON -select LNAM -nln land -lco COORDINATE_PRECISION=7 \
+  src/application/__tests__/fixtures/US5WA1KR-land.geojson \
+  ENC_ROOT/US5WA1KR/US5WA1KR.000 LNDARE
+```
+
+[approach]: images/bellingham-approach.png
+[bellingham-enc]: https://www.charts.noaa.gov/ENCs/US5WA1KR.zip
 [issue-53]: https://github.com/ivanoats/salish-nav-planner/issues/53
 [topografix-xsd]: https://www.topografix.com/GPX/1/1/gpx.xsd
 [vendored-copy]: ../src/application/__tests__/fixtures/gpx-1.1.xsd
