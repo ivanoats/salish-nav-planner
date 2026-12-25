@@ -91,8 +91,10 @@ test("downloads the Swinomish bends between the two planning positions", async (
   await pickLocation(page, "Destination", "Oak Harbor");
   const day = dayItems(page).first();
   await expect(day).toContainText("Rainbow Bridge, La Conner · 75 ft · clears");
-  await expect(day).toContainText("Depth unresolved at the south entrance");
+  await expect(day).toContainText("Check depth at the south entrance");
   await expect(day).toContainText("1.8–3.6 m over 29 m");
+  await expect(day).toContainText("March 2026 USACE");
+  await expect(day).toContainText("Shoaling can change depths");
   await expect(day).toContainText("Swinomish Channel · south entrance");
   await expect(day).toContainText("Current timing is approximate");
   const pending = page.waitForEvent("download");

@@ -168,7 +168,7 @@ it.each([
   const notes = data.obstructions
     .filter(({ id }) => leg.obstructionIds?.includes(id))
     .flatMap((span) => crossingNote(span, leg) ?? []);
-  expect(notes.join(" ")).toContain(_end === "south" ? "Depth unresolved" : "Swing bridge");
+  expect(notes.join(" ")).toContain(_end === "south" ? "Check depth" : "Swing bridge");
   const transit = passTransitsForDay({
     route: resolved, locationsBySlug: places, waypoints: data.waypoints,
     passes: data.passes, departureMinutes: 480, speedKnots: 6,

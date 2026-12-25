@@ -1,10 +1,14 @@
 """Review one-day Swinomish GPX files against six NOAA cells (GDAL, Shapely 2, pyproj)."""
+from hashlib import file_digest
 from math import isfinite
 from pathlib import Path
 import sys
 from xml.etree import ElementTree
+from zipfile import ZipFile
 
-from shapely import LineString, Point, box, union_all
+import numpy as np
+from pyproj import Transformer
+from shapely import LineString, Point, box, buffer, dwithin, points as make_points, transform, union_all
 
 from enc_review import MIN_DEPTH, MIN_HEIGHT, features, metres
 
@@ -18,6 +22,48 @@ CELLS = {
     "US5SEAQJ": "d19b32e19ffae8f333722cf314ffabb1a500881bdfc891af76e9beb005148697",
 }
 REQUIRED = ("M_COVR", "LNDARE", "DEPARE", "SOUNDG", "SLCONS")
+
+
+# Seattle District eHydro condition surveys. Pin the complete archives,
+# including the metadata defining depth units and horizontal/vertical datums.
+SURVEYS = {
+    "SW_01_SWC_20250226_CS_E_6_3_378": "8f568a614b53b8c08046aec7ba1484b40de83b9a98fcaf8170c993bd8832b7ae",
+    "SW_01_SWC_20260312_CS_E_6_3_379": "121eaab70f36214977a4e9513c6e82e8065aac2618f78c3a071a5614e9868309",
+}
+
+
+def check_samples(track, samples):
+    if not np.isfinite(samples).all():
+        raise ValueError("Invalid sounding")
+    # A round-ended 10 ft search distance includes points beyond both ends.
+    nearby = samples[dwithin(make_points(samples[:, :2]), track, 10)]
+    # Test proximity over the entire line, without interpolating depths.
+    if not len(nearby) or not union_all(buffer(make_points(nearby[:, :2]), 2)).covers(track):
+        raise ValueError("Survey sampling gap over the south entrance")
+    minimum = nearby[:, 2].min()
+    if minimum * (1200 / 3937) < MIN_DEPTH:
+        raise ValueError(f"Review shallow sounding: {minimum} ft MLLW")
+    return len(nearby), minimum
+
+
+def check_surveys(directory, gap):
+    # NAD83(2011) Washington North, US survey feet, per the XYZ metadata.
+    project = Transformer.from_crs(4326, 6597, always_xy=True)
+    track = transform(gap, project.transform, interleaved=False)
+    for name, digest in SURVEYS.items():
+        path = directory / f"CENWS_DIS_{name}.ZIP"
+        with path.open("rb") as source:
+            if file_digest(source, "sha256").hexdigest() != digest:
+                raise ValueError(f"Survey changed: {path}")
+        with ZipFile(path) as archive, archive.open(f"{name}_A.XYZ") as raw:
+            samples = np.loadtxt(raw)
+        # Restrict geometry allocation to a box enclosing the search area.
+        left, bottom, right, top = track.bounds
+        x, y, _ = samples.T
+        local = samples[(x >= left - 10) & (x <= right + 10) &
+                        (y >= bottom - 10) & (y <= top + 10)]
+        count, minimum = check_samples(track, local)
+        print(name, count, "soundings within 10 ft, minimum (ft MLLW)", minimum)
 
 
 def read_route(path):
@@ -97,7 +143,8 @@ class ChartReview:
         if not union_all(self.uncertain).covers(gap) or not 0 < length < 30:
             raise ValueError(f"Depth coverage changed: {gap}")
         print("Crossings", self.spans, "nearest shallow sounding (m)", round(distance, 1))
-        print("OPEN: 1.8–3.6 m depth band for", round(length, 1), "m", gap)
+        print("NOAA only: 1.8–3.6 m depth band for", round(length, 1), "m", gap)
+        return gap
 
 
 def check(path, charts):
@@ -107,14 +154,17 @@ def check(path, charts):
     review = ChartReview(line)
     for feature in charts:
         review.inspect(*feature)
-    review.check_coverage(points)
-    return returning, points
+    return returning, points, review.check_coverage(points)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("Usage: swinomish-review.py ENC_ROOT outbound.gpx return.gpx")
+    if len(sys.argv) not in (4, 5):
+        raise SystemExit("Usage: swinomish-review.py ENC_ROOT outbound.gpx return.gpx [survey_directory]")
     charts = list(features(Path(sys.argv[1]), CELLS, REQUIRED))
-    outbound, inbound = [check(path, charts) for path in sys.argv[2:]]
+    outbound, inbound = [check(path, charts) for path in sys.argv[2:4]]
     if outbound[0] or not inbound[0] or outbound[1] != inbound[1]:
         raise ValueError("Expected the same geometry in opposite directions")
+    if len(sys.argv) == 5:
+        check_surveys(Path(sys.argv[4]), outbound[2])
+    else:
+        print("OPEN: USACE soundings not checked")

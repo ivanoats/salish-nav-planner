@@ -112,7 +112,7 @@ def check(line, charts, victoria):
     distance = track.distance(metres(union_all(screen.shoals)))
     if not isfinite(distance) or distance <= 0:
         raise ValueError("Check shallow soundings")
-    print("OPEN south entrance (m)", metres(gap).length, "nearest shallow sounding (m)", distance)
+    print("NOAA depth uncertainty at south entrance (m)", metres(gap).length, "nearest shallow sounding (m)", distance)
     print("GPX NM", track.length / 1852)
     for point in [Point(-122.55462, 48.36163), Point(-122.643119812, 48.406189)]:
         if track.distance(metres(point)) > 1:
