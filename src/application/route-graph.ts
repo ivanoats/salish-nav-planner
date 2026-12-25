@@ -34,7 +34,7 @@ function straitMileage(from: string, to: string): number | undefined {
   if (from !== "la_conner" && to !== "la_conner") return undefined;
   const other = from === "la_conner" ? to : from;
   if (other === "port_angeles") return 51.4;
-  if (other === "victoria") return 44.2;
+  if (other === "victoria") return 43.6;
   return undefined;
 }
 

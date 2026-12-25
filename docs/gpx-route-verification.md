@@ -301,13 +301,13 @@ and pass the GPX 1.1 schema.
 | Destination | Table NM | Planner NM | GPX NM in UTM 10N | Points |
 | --- | ---: | ---: | ---: | ---: |
 | Port Angeles | 46.0 | 51.4 | 51.463 | 55 |
-| Victoria harbour approach | 41.1 | 44.2 | 44.250 | 62 |
+| Victoria outside Ogden Point | 41.1 | 43.6 | 43.665 | 57 |
 
 The Port Angeles GPX exceeds the table by 11.9%. It follows the channel
 bends and rounds Deception Island before crossing the strait. The planner
-uses spherical distances rounded to tenths. Victoria ends at the last
-water cell on the harbour spur, about 650 m short of the source location.
-This changes Victoria as a trip endpoint throughout the planner.
+uses spherical distances rounded to tenths. Victoria now ends outside the
+Ogden Point breakwater for every trip. The planner excludes the final
+1.34 NM of the previous track through the harbour.
 
 The [NOAA ENC][dp-enc] check used US5SEAPI, US5SEAPJ, US5SEAQH, US5SEAQI,
 US5SEAQJ, US5WA1BE, US5WA1BF, US5WA1FL, US5WA1FN and US5WA1FO with
@@ -322,10 +322,54 @@ tides and actual clearance separately.
 Both routes share the [surveyed 28.9 m interval](#south-entrance-survey)
 where the NOAA lower bound alone falls below 2.1336 m. NOAA
 covers the entire Port Angeles line but ends near 123.185° W on the
-Victoria line. The last 11.1 NM had no intersection with the local OSM
-shoreline. That check supplies no depths or traffic rules. Canadian
-chart review including [CHS 3412](https://charts.gc.ca/charts-cartes/charts-cartes-eng.asp?num=3412)
-is outstanding. Keep production GPX export disabled.
+Victoria line. **10.51 NM still need Canadian navigational chart review.**
+Keep production GPX export disabled.
+
+#### Victoria approach and traffic lanes
+
+The former 11.10 NM beyond NOAA coverage included the Middle Harbour.
+[CHS Sailing Directions PAC 201, chapter 2, paragraph 76][pac201]
+describes the keep-right buoys between Shoal and Laurel points. The old
+track passed about 46–75 m north of [light buoys 1–5][lights] in both
+directions. One reversible line cannot serve both boat lanes. The new
+endpoint at 48.41240° N, 123.39951° W is an existing vertex about 320 m
+from the Ogden Point breakwater light. It marks the end of the planning
+line. It is not a holding area, berth or harbour entry instruction.
+Use the [Transport Canada traffic scheme][vic-traffic] for the harbour
+and seaplane rules. The seven incident edges and the Victoria spur have
+no intersections with the local OSM shoreline.
+
+Off Trial Islands the old track turned between two traffic lanes. It
+crossed the first mapped centreline 43.87° off perpendicular. The
+revised track crosses both on one straight segment, 0.63° and 0.20°
+off perpendicular in UTM 10N. The one-degree regression tolerance only
+detects geometry changes. [Rule 10(c)][rule10] concerns vessel heading
+when crossing is unavoidable. A plotted track cannot account for set,
+traffic or the actual heading. The route also crosses mapped ferry routes.
+
+The [Open Waters chart catalog][ow-catalog] listed only NOAA on review.
+The [CHS 3440][vic3440] and [3412][vic3412] previews show the approaches
+and harbour layout. Their last listed notices were 2026-10-09 and
+2026-07-03 respectively. Preview resolution cannot establish clearance.
+A separate visualisation check found continuous Open Waters Seascape
+metric depth polygons at zoom 13 along the revised approach. The zoom 8
+source footprints show the Geological Survey of Canada Pacific model and
+overlapping NOAA CUDEM. These models cannot rule out isolated hazards.
+Verify soundings, rocks, wrecks, obstructions, restrictions and traffic
+boundaries against current corrected Canadian charts before sign-off.
+
+Map checks used [© Open Waters: Seamap](https://openwaters.io/charts/seamap/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+and [© Open Waters: Seascape](https://openwaters.io/charts/seascape/).
+
+[pac201]: https://publications.gc.ca/collections/collection_2026/mpo-dfo/Fs74-68-2026-8-eng.pdf
+[lights]: https://www.notmar.gc.ca/publications/list-lights/pac/pac180-en
+[vic-traffic]: https://tc.canada.ca/en/marine-transportation/ports-harbours-anchorages/port-victoria/public-port-victoria-traffic-scheme
+[rule10]: https://laws-lois.justice.gc.ca/PDF/C.R.C.%2C_c._1416.pdf#page=22
+[ow-catalog]: https://tiles.openwaters.io/charts/catalog.json
+[vic3440]: https://charts.gc.ca/charts-cartes/charts-cartes-eng.asp?num=3440
+[vic3412]: https://charts.gc.ca/charts-cartes/charts-cartes-eng.asp?num=3412
 
 #### November 12 current comparison
 
@@ -340,12 +384,12 @@ were within 0.02 kt of these predictions.
 | --- | --- | --- |
 | Either outbound | 08:38 flood 1.71 kt | 09:38 ebb 4.92 kt |
 | From Port Angeles | 15:56 ebb 0.83 kt | 14:57 flood 2.97 kt |
-| From Victoria | 14:43 ebb 1.19 kt | 13:44 flood 3.04 kt |
+| From Victoria | 14:37 ebb 1.22 kt | 13:38 flood 2.97 kt |
 
 The south entrance lies 3.831 NM along the GPX. Independent projected
 outbound times are 08:38 and 09:38. From Port Angeles the independent
-times are 15:56 and 14:57. From Victoria they are 14:44 and 13:45
-(1.19 kt ebb and 3.05 kt flood). Both return trips miss the 11:23–12:55
+times are 15:56 and 14:57. From Victoria they are 14:38 and 13:39
+(1.21 kt ebb and 2.98 kt flood). Both return trips miss the 11:23–12:55
 window before the 15:53–17:31 window. The outbound trip misses the
 05:03–06:25 window before the 11:23–12:55 window. A following current
 still triggers the warning. These are predictions at stations, and the
@@ -354,10 +398,15 @@ Skagit Bay station cannot establish the actual current in the cut.
 Export both directions as `la_conner-port_angeles.gpx`,
 `port_angeles-la_conner.gpx`, `la_conner-victoria.gpx` and
 `victoria-la_conner.gpx`. With the dependencies above, run the pinned
-chart check before updating the route digests.
+NOAA chart check before updating the route digests. Include the final
+directory argument for the independent lane check against Open Waters
+Seamap ways 231513147 and 231513155. GDAL needs the z/x/y tile path.
+The tile is live, so investigate changes before accepting new geometry.
 
 ```sh
-python3 scripts/mesh/strait-review.py /path/to/ENC_ROOT /path/to/gpx
+mkdir -p seamap/12/645
+curl -fsSL https://tiles.openwaters.io/seamap/12/645/1417.pbf -o seamap/12/645/1417.pbf
+python3 scripts/mesh/strait-review.py /path/to/ENC_ROOT /path/to/gpx seamap
 ```
 
 [sw-current]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1628&bin=13&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=1&units=english&format=json

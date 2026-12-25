@@ -167,6 +167,11 @@ export function RouteSummaryPanel({
                       Approximate track. Dashed lines may cross land. Pass timing is approximate.
                     </p>
                   ) : null}
+                  {leg.from === "victoria" || leg.to === "victoria" ? (
+                    <p className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>
+                      Victoria harbour transit is excluded. Check depths, hazards and traffic lanes on current Canadian charts.
+                    </p>
+                  ) : null}
                   <LegObstructions
                     leg={leg}
                     obstructions={obstructionsFor(leg.obstructionIds ?? [])}

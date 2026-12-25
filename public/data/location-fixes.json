@@ -11,12 +11,12 @@
   {
     "slug": "victoria",
     "name": "Victoria",
-    "itineraryName": "Victoria (harbour approach)",
+    "itineraryName": "Victoria (outside Ogden Point breakwater)",
     "region": "CA",
-    "lat": 48.42533,
-    "lon": -123.3768,
+    "lat": 48.4124,
+    "lon": -123.39951,
     "requireWaterCell": true,
-    "reason": "Stop at the last water cell on the harbour spur before the unchecked inner harbour connector. Canadian depth review remains open."
+    "reason": "Stop outside the breakwater. Inbound and outbound harbour traffic use separate lanes. Canadian depth review remains open."
   },
   {
     "slug": "deception_pass",

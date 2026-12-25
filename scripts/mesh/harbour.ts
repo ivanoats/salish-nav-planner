@@ -122,24 +122,20 @@ const laConnerToPortAngeles: readonly LonLat[] = [
   [-123.45261, 48.12696],
 ];
 
-// NOAA coverage ends near 123.185 W. The Canadian approach has only
-// a shoreline screen. See the open CHS check in the verification notes.
+// Stop outside Ogden Point. A reversible edge cannot follow the separate
+// Victoria boat lanes. Canadian depth review remains open for #53.
 const laConnerToVictoria: readonly LonLat[] = [
   ...laConnerToStrait,
   [-123.16, 48.35],
   [-123.21, 48.351],
-  [-123.29502, 48.37718],
+  // Cross both mapped traffic lanes on one leg before turning toward Victoria.
+  [-123.281, 48.351],
   [-123.30297, 48.38724],
   [-123.32114, 48.39012],
   [-123.33704, 48.39587],
   [-123.36317, 48.39802],
   [-123.38815, 48.40234],
   [-123.39951, 48.4124],
-  [-123.39043, 48.4239],
-  [-123.38815, 48.42461],
-  [-123.3802, 48.42461],
-  [-123.37793, 48.42533],
-  [-123.3768, 48.42533],
 ];
 
 const reviewedEdges = [

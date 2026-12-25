@@ -208,8 +208,8 @@ it("asks for a channel end before tracing a new La Conner leg", () => {
 it.each([
   { port: "port_angeles", nm: 51.4, published: 46, back: [956, 897],
     digest: "0ca1d4d1bf9f35e53b978f9db77d65470c52a5a93127aa2c8998124c891e7c98" },
-  { port: "victoria", nm: 44.2, published: 41.1, back: [883, 824],
-    digest: "102d286fdff59e38cb439130074be4452e5e987e82209fb9ad96b4edba563ed0" },
+  { port: "victoria", nm: 43.6, published: 41.1, back: [877, 818],
+    digest: "226359c75f417320414a471d2a8ec1bb90c0535377fcd5c0cb33031f941ee059" },
 ])("keeps both directions to $port north of Deception Island", async ({ port, nm, published, back, digest }) => {
   const { data, places } = await benchmark();
   const edge = (from: string, to: string, length: number) =>
@@ -245,5 +245,14 @@ it.each([
     const stale = buildMeshGraph({ features: meshData.features.filter((f) => !f.properties.reviewed) });
     const fallback = resolveRouteTrack(route, places, data.waypoints, data.passes, data.obstructions, stale);
     expect(buildGpxExport([{ ...day, route: fallback }], places, "ready").status).toBe("unavailable");
+  }
+});
+
+it("ends Victoria lines outside the breakwater in both the spur and published edges", () => {
+  const approaches = meshData.features.filter(({ properties }) =>
+    properties.to === "victoria" || properties.slug === "victoria" && properties.kind === "spur");
+  expect(approaches.length).toBeGreaterThan(1);
+  for (const { geometry } of approaches) {
+    expect(geometry.coordinates.at(-1)).toEqual([-123.39951, 48.4124]);
   }
 });
