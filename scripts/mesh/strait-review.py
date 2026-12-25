@@ -97,12 +97,11 @@ def screen_route(line, charts):
 
 def check_victoria_lanes(line, tile_root):
     """Measure the plotted track against Open Waters Seamap, not vessel heading."""
-    # GDAL uses the z/x/y path to locate a Mapbox vector tile.
-    tile = tile_root / "12/645/1417.pbf"
+    # Keep GDAL's z/x/y path fixed. The caller selects only the working directory.
     data = subprocess.check_output([
-        "ogr2ogr", "-f", "GeoJSON", "/vsistdout/", str(tile), "seamark",
+        "ogr2ogr", "-f", "GeoJSON", "/vsistdout/", "12/645/1417.pbf", "seamark",
         "-t_srs", "EPSG:32610", "-where", "type='separation_lane'",
-    ])
+    ], cwd=tile_root)
     track = metres(line)
     crossed = set()
     for feature in json.loads(data)["features"]:
