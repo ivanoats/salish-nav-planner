@@ -1,10 +1,13 @@
 """Verify exported La Conner crossings against the best available NOAA coverage."""
-from math import isfinite
+import json
+from math import atan2, degrees, isfinite
 from pathlib import Path
+import subprocess
 import sys
 from xml.etree import ElementTree
 
 from shapely import LineString, Point, box, union_all
+from shapely.geometry import shape
 
 from enc_review import MIN_DEPTH, MIN_HEIGHT, features, metres
 
@@ -92,6 +95,39 @@ def screen_route(line, charts):
     return screen
 
 
+def check_victoria_lanes(line, tile_root):
+    """Measure the plotted track against Open Waters Seamap, not vessel heading."""
+    # Keep GDAL's z/x/y path fixed. The caller selects only the working directory.
+    data = subprocess.check_output([
+        "ogr2ogr", "-f", "GeoJSON", "/vsistdout/", "12/645/1417.pbf", "seamark",
+        "-t_srs", "EPSG:32610", "-where", "type='separation_lane'",
+    ], cwd=tile_root)
+    track = metres(line)
+    crossed = set()
+    for feature in json.loads(data)["features"]:
+        lane = shape(feature["geometry"])
+        hit = track.intersection(lane)
+        if hit.is_empty:
+            continue
+        if not isinstance(hit, Point) or not track.crosses(lane):
+            raise ValueError("Recheck lane crossings")
+
+        def direction(curve):
+            offset = curve.project(hit)
+            a = curve.interpolate(max(0, offset - 5))
+            b = curve.interpolate(offset + 5)
+            return degrees(atan2(b.y - a.y, b.x - a.x))
+
+        deviation = abs((direction(track) - direction(lane)) % 180 - 90)
+        way = feature["properties"]["osm_id"]
+        print("OSM way", way, "degrees off perpendicular", round(deviation, 2))
+        if deviation > 1:
+            raise ValueError("Review changed lane or route geometry")
+        crossed.add(way)
+    if crossed != {231513147, 231513155}:
+        raise ValueError("Recheck Seamap lane coverage")
+
+
 def check(line, charts, victoria):
     screen = screen_route(line, charts)
     spans, lanes = screen.spans, screen.lanes
@@ -100,7 +136,7 @@ def check(line, charts, victoria):
     covered = union_all([area for area, _ in charts.values()])
     missing = line.difference(covered)
     if victoria:
-        if not box(-123.41, 48.35, -123.184, 48.43).covers(missing) or not 11 < metres(missing).length / 1852 < 11.2:
+        if not box(-123.41, 48.35, -123.184, 48.413).covers(missing) or not 10.4 < metres(missing).length / 1852 < 10.7:
             raise ValueError("Recheck Canadian coverage")
         print("OPEN Canadian waters (NM)", metres(missing).length / 1852)
     elif not missing.is_empty:
@@ -121,17 +157,19 @@ def check(line, charts, victoria):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: strait-review.py ENC_ROOT GPX_DIRECTORY")
-    root, directory = map(Path, sys.argv[1:])
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit("Usage: strait-review.py ENC_ROOT GPX_DIRECTORY [SEAMAP_ROOT]")
+    root, directory = map(Path, sys.argv[1:3])
     charts = {}
     for name, digest in CELLS.items():
         rows = list(features(root, {name: digest}, ("M_COVR", "DEPARE", "SOUNDG"), EXTRA))
         charts[name] = (coverage(rows), rows)
-    for port, end in [("port_angeles", (-123.45261, 48.12696)), ("victoria", (-123.3768, 48.42533))]:
+    for port, end in [("port_angeles", (-123.45261, 48.12696)), ("victoria", (-123.39951, 48.4124))]:
         outbound = read_route(directory / f"la_conner-{port}.gpx")
         inbound = read_route(directory / f"{port}-la_conner.gpx")
         if outbound != inbound[::-1] or outbound[0] != (-122.4969, 48.40072) or outbound[-1] != end:
             raise ValueError(f"Recheck endpoints and return trip for {port}")
         print(port)
         check(LineString(outbound), charts, port == "victoria")
+        if port == "victoria" and len(sys.argv) == 4:
+            check_victoria_lanes(LineString(outbound), Path(sys.argv[3]))

@@ -123,3 +123,14 @@ describe("regional surface-current forecast in the route summary", () => {
     expect(container.firstChild).toBeNull();
   });
 });
+
+it.each([["victoria", "finish"], ["start", "victoria"]])(
+  "flags the unverified approach from %s to %s",
+  (from, to) => {
+    renderSummary([{
+      ...firstDay, fromSlug: from, toSlug: to,
+      route: { totalNm: 12, totalHrMin: "2:00", legs: [{ from, to, nm: 12, hrMin: "2:00", via: [] }] },
+    }]);
+    expect(screen.getByText(/Victoria harbour transit is excluded.*current Canadian charts/)).toBeDefined();
+  }
+);
