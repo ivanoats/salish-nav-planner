@@ -122,7 +122,7 @@ are pending.
 
 ### La Conner to Oak Harbor
 
-**Geometry corrected on 2026-12-24. Depth review remains open.** The
+**Geometry corrected and south entrance survey checked on 2026-12-24.** The
 direct trip now follows Swinomish Channel under Rainbow Bridge, turns
 through Hole in the Wall and leaves the dredged channel for Skagit Bay.
 It ends between Oak Harbor aids 10 and 11. Neither endpoint includes a
@@ -162,6 +162,38 @@ NOAA also flags shifting channels across the Skagit flats. The closest
 charted pile along the cut was about 8 m from the line. This screen
 establishes no safe lateral margin.
 
+#### South entrance survey
+
+**Keep the existing line.** The two most recent Seattle District
+[eHydro](https://experience.arcgis.com/experience/5d0c66327d1049a3937b269002fb7c77)
+condition surveys for CENWS_SW_01_SWC met the 7 ft benchmark on this
+interval. The GPX crosses it from 48.361629° N, 122.554625° W to
+48.361551° N, 122.554997° W. The result applies in either direction
+wherever the planner uses this same segment.
+
+| USACE survey archive | Soundings within 10 ft of the segment | Shallowest observed depth at MLLW |
+| --- | ---: | ---: |
+| [24–26 February 2025][sw25] | 542 | 13.09 ft |
+| [10–12 March 2026][sw26] | 552 | 11.02 ft |
+
+The check projects the NOAA intersection into the survey files' NAD83(2011)
+Washington North coordinates (EPSG:6597, US survey feet). It uses positive
+depths from each full-resolution `_A.XYZ` file and includes both ends.
+In each survey, 2 ft circles around the soundings cover the whole line.
+This tests sample spacing in the projected data. It cannot establish
+position accuracy, depth between samples or safe width for a vessel.
+
+The [March survey sheets][sheets] use MLLW. The accompanying channel
+condition report gives **8.6 ft** for the middle half of stations 0+00
+to 125+32 and only **0.2 ft and 6.2 ft** for the outer quarters across
+that reach. Those reach minima and the local sample minimum describe
+different areas. Keep the shoaling warning. Check current conditions
+before transit and repeat this comparison when a new survey appears.
+
+[sw25]: https://ehydroprod.blob.core.usgovcloudapi.net/ehydro-surveys/CENWS/CENWS_DIS_SW_01_SWC_20250226_CS_E_6_3_378.ZIP
+[sw26]: https://ehydroprod.blob.core.usgovcloudapi.net/ehydro-surveys/CENWS/CENWS_DIS_SW_01_SWC_20260312_CS_E_6_3_379.ZIP
+[sheets]: https://ehydroprod.blob.core.usgovcloudapi.net/ehydro-surveys-pdf/CENWS/CENWS_DIS_SW_01_SWC_20260312_CS_E_6_3_379.PDF
+
 #### Dated clearance screen
 
 At 6 kt from 08:00 PST on 2026-11-12, without current corrections, the
@@ -192,14 +224,18 @@ check at transit is still needed. Keep production export disabled.
 
 Export one day in each direction using the benchmark settings. Extract
 the six NOAA archives to one `ENC_ROOT`, preserving the cell directories.
-Use GDAL 3.7+ with S-57 support, Shapely 2.1 or later and pyproj.
+Save the two linked survey ZIPs unchanged in one directory. Use Python
+3.11+, GDAL 3.7+ with S-57 support, Shapely 2.1+, NumPy and pyproj.
 
 ```sh
-python3 scripts/mesh/swinomish-review.py /path/to/ENC_ROOT outbound.gpx return.gpx
+python3 scripts/mesh/swinomish-review.py /path/to/ENC_ROOT outbound.gpx return.gpx /path/to/surveys
 ```
 
 The script checks the chart hashes, complete segments, crossing heights
-and soundings. It reports the known depth interval as OPEN. A changed
+and soundings. Omitting the survey directory runs only the NOAA check
+and leaves the interval open. The full run checks archive hashes and
+rejects a sampling gap or a sounding below the benchmark within 10 ft.
+A changed
 chart, missing coverage, new hazard intersection or changed depth gap
 requires review. The offline test pins the reviewed coordinate sequence
 in both directions. Run the chart check before changing its digest.
@@ -224,7 +260,7 @@ routes through it share those points. [ADR
 | Measure | Result |
 | --- | --- |
 | Charted land and drying area on the 14 lines | 0 m within the cells screened. |
-| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [known gap](#la-conner-to-oak-harbor). Coupeville has another 158 m at its own harbour. Lopez Island has none inside those 14 cells. |
+| Charted below the 2.1336 m requirement | 28.9 m on the 13 legs that leave by the south end, at the [surveyed interval](#south-entrance-survey). Coupeville has another 158 m at its own harbour. Lopez Island has none inside those 14 cells. |
 | Length against the published figure | Coupeville 18.3 NM (17.4 published), Everett 37.7 (34.4), Lopez Island 27.3 (26.6). |
 | Overhead at the north end | Two fixed Highway 20 spans at 22.8 m and a cable just north of them at 21.9 m (71 ft). A railway swing bridge follows, 2.4 m when closed. |
 
@@ -283,8 +319,8 @@ in coverage. The lower bridge and cable clearances are 22.8 m and
 traffic lanes and regulated navigation areas. Check traffic, restrictions,
 tides and actual clearance separately.
 
-Two limits remain open. The known 28.9 m south entrance interval has a
-lower depth bound of 1.8 m at MLLW, below the required 2.1336 m. NOAA
+Both routes share the [surveyed 28.9 m interval](#south-entrance-survey)
+where the NOAA lower bound alone falls below 2.1336 m. NOAA
 covers the entire Port Angeles line but ends near 123.185° W on the
 Victoria line. The last 11.1 NM had no intersection with the local OSM
 shoreline. That check supplies no depths or traffic rules. Canadian

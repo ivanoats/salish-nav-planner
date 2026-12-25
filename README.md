@@ -452,8 +452,9 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    leg to Bellingham or Squalicum uses the same fixed, chart-reviewed
    bends in either direction. See the [depth checks](docs/gpx-route-verification.md#anacortes-to-bellingham-depth-recheck).
    La Conner to Oak Harbor also uses fixed bends and an explicit Rainbow
-   Bridge crossing. The [south entrance depth check](docs/gpx-route-verification.md#la-conner-to-oak-harbor)
-   remains open. Swinomish Channel itself is too narrow for the raster, so
+   Bridge crossing. The [south entrance depth check](docs/gpx-route-verification.md#south-entrance-survey)
+   passed for the March 2026 survey. Check for shoaling before transit.
+   Swinomish Channel itself is too narrow for the raster, so
    its line comes from the charts, and every route through it shares those
    points. See [ADR 0009](docs/adr/0009-swinomish-channel-from-charts.md).
    The [La Conner crossings to Port Angeles and Victoria](docs/gpx-route-verification.md#la-conner-to-port-angeles-and-victoria)

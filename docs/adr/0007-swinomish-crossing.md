@@ -1,6 +1,6 @@
 # 0007. Require the reviewed Swinomish crossing for La Conner to Oak Harbor
 
-Status: Accepted for development. The [depth review][review] remains open.
+Status: Accepted for development. See the [dated depth review][review].
 
 ## Context
 
