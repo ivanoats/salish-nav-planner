@@ -85,7 +85,8 @@ test("a failed Seamap request leaves OpenStreetMap available and can be retried"
   await page.route(styleUrl, (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto("/");
   await selector(page).selectOption("seamap");
-  await expect(page.getByRole("alert")).toContainText("Seamap unavailable");
+  await expect(page.getByRole("alert").filter({ hasText: "Seamap unavailable" }))
+    .toHaveText("Seamap unavailable. Using OpenStreetMap.");
   await expect(selector(page)).toHaveValue("osm");
   await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("basemap");
 
