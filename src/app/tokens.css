@@ -1,0 +1,46 @@
+:root {
+  --container: 105rem;
+  --gutter: 1.5rem;
+  --space-xs: .5rem;
+  --space-sm: .75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --masthead: #103531;
+  --masthead-ink: #f4fbf6;
+  --masthead-highlight: #84e1bd;
+  --marker-group: #102f4b;
+  --marker-pin: #075588;
+  --marker-anchor: #a54613;
+  --marker-ink: #fff;
+  --map-control-shadow: 0 2px 8px #0a222a40;
+}
+
+@media (max-width: 48rem) {
+  :root { --gutter: 1rem; }
+}
+
+@media print {
+  :root {
+    --print-paper: white;
+    --print-ink: #1c1a15;
+    --print-muted: #5b5548;
+    --print-accent: #2f6b4a;
+    --print-positive: #1f7a6c;
+    --print-warning: #8a5a00;
+    --print-critical: #c1440e;
+  }
+}
+
+/* Cooler neutrals sit next to the water tiles in the system dark theme. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --colors-surface-100: #0e191c;
+    --colors-surface-200: #17272b;
+    --colors-border: #394f54;
+    --colors-border-control: #728c91;
+    --colors-ink: #f2f7f6;
+    --colors-ink-muted: #b3c6c9;
+    --colors-ink-placeholder: #9db2b6;
+  }
+}

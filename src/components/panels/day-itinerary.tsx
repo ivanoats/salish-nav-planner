@@ -111,14 +111,14 @@ export function DayItinerary({
 
             {concerning.length > 0 ? (
               <div className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>
-                Current warning at {concerning.join(", ")} — see the timings below.
+                Current warning at {concerning.join(", ")}. See the timings below.
               </div>
             ) : null}
 
             {day.toSlug === null ? (
               <p className={css({ fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}>
-                Nothing within {minNm.toFixed(0)}–{maxNm.toFixed(0)} nm from here. Widen the
-                day length, sail faster, or pin a stop:
+                No stops between {minNm.toFixed(0)} and {maxNm.toFixed(0)} nm from here. Widen
+                the daily range, adjust your speed or pin a stop.
               </p>
             ) : (
               <div

@@ -30,17 +30,19 @@ import {
   FIT_BOUNDS_DURATION,
   LOCATIONS_SOURCE_ID,
   LOCATIONS_LAYER_ID,
-  LOCATION_DOT_COLOR,
-  LOCATION_DOT_STROKE_COLOR,
-  LOCATION_DOT_RADIUS,
 } from "./map-constants";
 
+import { locationSymbol } from "./location-symbols";
+import { addLocationIcons, locationLayerIds, locationLayers } from "./location-layers";
+
 interface MapProps {
+  readonly onStart: (slug: string) => void;
+  readonly onDestination: (slug: string) => void;
   readonly locations: readonly Location[];
   /** Every overnight stop in order, starting with the trip's origin. */
   readonly stopLocations: readonly Location[];
   readonly tripDays: readonly TripDay[];
-  /** Whether to draw a dot for every location in the dataset. */
+  /** Whether to display the location layer in the dataset. */
   readonly showAllLocations: boolean;
   /** Optional local-only chart overlay — see README for how to set this up. */
   readonly chartPmtilesUrl?: string;
@@ -78,6 +80,8 @@ export function MapView({
   stopLocations,
   tripDays,
   showAllLocations,
+  onStart,
+  onDestination,
   chartPmtilesUrl,
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -102,7 +106,13 @@ export function MapView({
         attribution: "© OpenStreetMap contributors",
       },
       [ROUTE_SOURCE_ID]: { type: "geojson", data: emptyFeatureCollection() },
-      [LOCATIONS_SOURCE_ID]: { type: "geojson", data: emptyFeatureCollection() },
+      [LOCATIONS_SOURCE_ID]: {
+        type: "geojson",
+        data: emptyFeatureCollection(),
+        cluster: true,
+        clusterRadius: 30,
+        clusterMaxZoom: 12,
+      },
     };
     const layers: LayerSpecification[] = [{ id: "basemap", type: "raster", source: "basemap" }];
 
@@ -137,24 +147,10 @@ export function MapView({
       );
     }
 
-    // Dots first, so they sit below the route line and a leg is never hidden
-    // by the ports it links. They start hidden and are switched on by the
-    // visibility effect below, which keeps `showAllLocations` out of this
-    // effect's deps — reading it here would rebuild the map on every toggle.
+    // Keep the route on top of all location symbols.
+    const style = getComputedStyle(containerRef.current);
     layers.push(
-      {
-        id: LOCATIONS_LAYER_ID,
-        type: "circle",
-        source: LOCATIONS_SOURCE_ID,
-        layout: { visibility: "none" },
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], ...LOCATION_DOT_RADIUS.flat()],
-          "circle-color": LOCATION_DOT_COLOR,
-          "circle-opacity": 0.85,
-          "circle-stroke-width": 1,
-          "circle-stroke-color": LOCATION_DOT_STROKE_COLOR,
-        },
-      },
+      ...locationLayers(style),
       {
         id: ROUTE_SOURCE_ID,
         type: "line",
@@ -191,19 +187,44 @@ export function MapView({
     });
     map.addControl(new NavigationControl());
 
-    // A dot on its own says "something is here" without saying what, and 200
-    // labels at once would be unreadable, so the name arrives on demand.
-    map.on("click", LOCATIONS_LAYER_ID, (event) => {
+    map.on("click", LOCATIONS_LAYER_ID, async (event) => {
+      // DOM route markers handle their own clicks above the canvas.
+      if (event.originalEvent.target !== map.getCanvas()) return;
       const feature = event.features?.[0];
-      if (feature === undefined || feature.geometry.type !== "Point") return;
+      if (feature?.geometry.type !== "Point") return;
       const [lon, lat] = feature.geometry.coordinates;
       if (lon === undefined || lat === undefined) return;
-
       locationPopupRef.current?.remove();
-      locationPopupRef.current = new Popup()
-        .setLngLat([lon, lat])
-        .setText(String(feature.properties.name))
-        .addTo(map);
+
+      const { cluster_id, slug, name } = feature.properties;
+      if (cluster_id !== undefined) {
+        const source = map.getSource<GeoJSONSource>(LOCATIONS_SOURCE_ID);
+        if (!source) return;
+        const zoom = await source.getClusterExpansionZoom(cluster_id);
+        if (mapRef.current === map) map.easeTo({ center: [lon, lat], zoom });
+        return;
+      }
+
+      const content = document.createElement("div");
+      content.className = "stop-popup";
+      const title = document.createElement("strong");
+      title.textContent = name;
+      content.append(title);
+      const popup = new Popup({ offset: 16 });
+      for (const [label, select] of [
+        ["Set start", onStart],
+        ["Set destination", onDestination],
+      ] as const) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.onclick = () => {
+          select(slug);
+          popup.remove();
+        };
+        content.append(button);
+      }
+      locationPopupRef.current = popup.setLngLat([lon, lat]).setDOMContent(content).addTo(map);
     });
     map.on("mouseenter", LOCATIONS_LAYER_ID, () => {
       map.getCanvas().style.cursor = "pointer";
@@ -219,7 +240,10 @@ export function MapView({
     // fetched). Gating on "load" left the route line stuck unset
     // whenever a basemap/chart tile was slow or unreachable.
     setStyleLoaded(Boolean(map.isStyleLoaded()));
-    map.on("style.load", () => setStyleLoaded(true));
+    map.on("style.load", () => {
+      addLocationIcons(map, style.getPropertyValue("--marker-ink").trim());
+      setStyleLoaded(true);
+    });
     // Exposed for e2e/manual debugging, mirrors the window.__ndwtMap pattern.
     (window as unknown as { __navPlannerMap?: MapLibreMap }).__navPlannerMap = map;
 
@@ -230,7 +254,7 @@ export function MapView({
       mapRef.current = null;
       setStyleLoaded(false);
     };
-  }, [chartPmtilesUrl]);
+  }, [chartPmtilesUrl, onStart, onDestination]);
 
   // Every location in the dataset, as one GeoJSON source rather than 200-odd
   // DOM markers — the marker-per-location approach costs an element and a
@@ -242,15 +266,25 @@ export function MapView({
     const source = map.getSource<GeoJSONSource>(LOCATIONS_SOURCE_ID);
     if (source === undefined) return;
 
+    // A planned marker replaces the generic symbol at that position.
+    // Some names (Bellingham and Squalicum) share one approach.
+    const available = locations.filter((location) =>
+      !stopLocations.some((stop) => stop.lat === location.lat && stop.lon === location.lon)
+    );
     source.setData({
       type: "FeatureCollection",
-      features: locations.map((location) => ({
+      features: available.map((location) => ({
         type: "Feature",
-        properties: { slug: location.slug, name: endpointName(location), region: location.region },
+        properties: {
+          slug: location.slug,
+          name: endpointName(location),
+          region: location.region,
+          symbol: locationSymbol(location),
+        },
         geometry: { type: "Point", coordinates: [location.lon, location.lat] },
       })),
     });
-  }, [locations, styleLoaded]);
+  }, [locations, stopLocations, styleLoaded]);
 
   // Toggling visibility keeps the parsed source and its tiles warm, so
   // switching back on is instant — cheaper than adding and removing the layer.
@@ -259,11 +293,9 @@ export function MapView({
     if (map === null || !styleLoaded) return;
     if (map.getLayer(LOCATIONS_LAYER_ID) === undefined) return;
 
-    map.setLayoutProperty(
-      LOCATIONS_LAYER_ID,
-      "visibility",
-      showAllLocations ? "visible" : "none"
-    );
+    for (const id of locationLayerIds) {
+      map.setLayoutProperty(id, "visibility", showAllLocations ? "visible" : "none");
+    }
 
     // A popup left open over a hidden layer points at nothing.
     if (!showAllLocations) {
@@ -291,12 +323,13 @@ export function MapView({
           : STOPOVER_MARKER_COLOR;
       const label = isFirst ? "Start" : `Night ${index}`;
 
-      markersRef.current.push(
-        new Marker({ color })
-          .setLngLat([stop.lon, stop.lat])
-          .setPopup(new Popup().setText(`${label} — ${endpointName(stop)}`))
-          .addTo(map)
-      );
+      const description = `${label} — ${endpointName(stop)}`;
+      const marker = new Marker({ color })
+        .setLngLat([stop.lon, stop.lat])
+        .setPopup(new Popup().setText(description))
+        .addTo(map);
+      marker.getElement().setAttribute("aria-label", description);
+      markersRef.current.push(marker);
     });
   }, [stopLocations]);
 

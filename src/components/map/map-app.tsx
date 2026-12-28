@@ -27,6 +27,8 @@ const MapView = dynamic(() => import("./map").then((m) => m.MapView), {
 });
 
 interface MapAppProps {
+  readonly onStart: (slug: string) => void;
+  readonly onDestination: (slug: string) => void;
   readonly locations: readonly Location[];
   readonly stopLocations: readonly Location[];
   readonly tripDays: readonly TripDay[];
@@ -34,44 +36,18 @@ interface MapAppProps {
 }
 
 export function MapApp({ locations, ...rest }: MapAppProps) {
-  // Off by default: the planned route is what the map is for, and a scatter of
-  // every harbour in the Salish Sea over the top of it buries the answer.
-  const [showAllLocations, setShowAllLocations] = useState(false);
+  // A shared itinerary opens with only its own stops in view.
+  const [showAllLocations, setShowAllLocations] = useState(rest.stopLocations.length === 0);
 
   return (
-    <div className={css({ position: "relative", width: "100%", height: "100%" })}>
+    <div className="planner-map">
       <MapView locations={locations} showAllLocations={showAllLocations} {...rest} />
-
-      {/* Top-left: maplibre's own zoom controls own the top-right corner.
-          Hidden with no dataset — a switch that reveals nothing reads as
-          broken, and `ALLOW_EMPTY_DATASET` builds have no locations at all. */}
       {locations.length === 0 ? null : (
-        <label
-          className={css({
-            position: "absolute",
-            top: "2",
-            left: "2",
-            zIndex: 1,
-            display: "flex",
-            alignItems: "center",
-            gap: "2",
-            paddingX: "3",
-            paddingY: "2",
-            fontSize: "bodySm", lineHeight: "bodySm",
-            cursor: "pointer",
-            borderWidth: "1px",
-            borderColor: "border.control",
-            borderRadius: "md",
-            backgroundColor: "surface.200",
-            boxShadow: "sm",
-            _hover: { borderColor: "accent" },
-          })}
-        >
+        <label className="map-toggle">
           <input
             type="checkbox"
             checked={showAllLocations}
             onChange={(e) => setShowAllLocations(e.target.checked)}
-            className={css({ cursor: "pointer", accentColor: "accent" })}
           />
           Show all {locations.length} locations
         </label>

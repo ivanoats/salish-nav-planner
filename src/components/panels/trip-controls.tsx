@@ -53,8 +53,7 @@ const fieldLabel = css({
   color: "ink.muted",
 });
 
-// Three of these share a 352px row, so the inline padding is tighter than the
-// recipe's to keep a time or date from being cut off.
+// Leave room for the native date and time controls on narrow screens.
 const numberInput = cx(
   fieldInput(),
   css({ fontSize: "bodySm", lineHeight: "bodySm", paddingInline: "2" })
@@ -111,12 +110,11 @@ export function TripControls({
   const speedInput = useNumberInput(speedKnots, onSpeedChange);
 
   return (
-    <div className={css({ display: "flex", flexDirection: "column", gap: "3" })}>
-      <div className={css({ display: "flex", flexDirection: "column", gap: "2" })}>
-        <label htmlFor="trip-days" className={fieldLabel}>
-          Days
-        </label>
-        <div className={css({ display: "flex", gap: "1" })}>
+    <div className="trip-settings">
+      <h2>Schedule</h2>
+      <fieldset>
+        <legend className={fieldLabel}>Days</legend>
+        <div className="day-options">
           {Array.from({ length: MAX_TRIP_DAYS - MIN_TRIP_DAYS + 1 }, (_, i) => i + MIN_TRIP_DAYS).map(
             (value) => (
               <button
@@ -134,9 +132,9 @@ export function TripControls({
             )
           )}
         </div>
-      </div>
+      </fieldset>
 
-      <div className={css({ display: "flex", flexWrap: "wrap", gap: "3" })}>
+      <div className="departure-fields">
         <div className={css({ flex: "2", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="start-date" className={fieldLabel}>
             Start date
@@ -168,30 +166,19 @@ export function TripControls({
             className={numberInput}
           />
         </div>
-        <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
-          <label htmlFor="mast-height" className={fieldLabel}>
-            Mast (ft)
-          </label>
-          <input
-            id="mast-height"
-            type="number"
-            min={MIN_MAST_HEIGHT_FEET}
-            max={MAX_MAST_HEIGHT_FEET}
-            step={1}
-            value={mastHeightFeet}
-            onChange={(e) => onMastHeightChange(Number(e.target.value))}
-            className={numberInput}
-          />
-        </div>
       </div>
+      <label className={checkboxRow}>
+        <input
+          type="checkbox"
+          checked={roundTrip}
+          onChange={(e) => onRoundTripChange(e.target.checked)}
+          className={css({ cursor: "pointer", accentColor: "accent" })}
+        />
+        Round trip (end back at the start)
+      </label>
 
-      <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
-        Mast height above the water. With {AIR_DRAFT_MARGIN_FEET} ft added for masthead gear
-        that needs {airDraftFor(mastHeightFeet)} ft of clearance, so routes under lower fixed
-        spans are dropped. Opening bridges are flagged, not avoided.
-      </p>
-
-      <div className={css({ display: "flex", gap: "3" })}>
+      <h2>Boat and daily range</h2>
+      <div className="range-fields">
         <div className={css({ flex: "1", display: "flex", flexDirection: "column", gap: "2" })}>
           <label htmlFor="min-hours" className={fieldLabel}>
             Min / day (hrs)
@@ -202,6 +189,7 @@ export function TripControls({
             min={MIN_DAY_HOURS}
             max={maxHours}
             step={0.5}
+            inputMode="decimal"
             value={minHoursInput.inputValue}
             onChange={minHoursInput.onInputChange}
             onBlur={minHoursInput.onBlur}
@@ -218,6 +206,7 @@ export function TripControls({
             min={minHours}
             max={MAX_DAY_HOURS}
             step={0.5}
+            inputMode="decimal"
             value={maxHoursInput.inputValue}
             onChange={maxHoursInput.onInputChange}
             onBlur={maxHoursInput.onBlur}
@@ -234,6 +223,7 @@ export function TripControls({
             min={MIN_SPEED_KNOTS}
             max={MAX_SPEED_KNOTS}
             step={0.5}
+            inputMode="decimal"
             value={speedInput.inputValue}
             onChange={speedInput.onInputChange}
             onBlur={speedInput.onBlur}
@@ -243,19 +233,32 @@ export function TripControls({
       </div>
 
       <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
-        {minHours}–{maxHours} hrs at {speedKnots} kt reaches {minNm.toFixed(0)}–
-        {maxNm.toFixed(0)} nm per day.
+        {minHours} to {maxHours} hrs at {speedKnots} kt reaches {minNm.toFixed(0)} to {maxNm.toFixed(0)} nm per day.
       </p>
 
-      <label className={checkboxRow}>
-        <input
-          type="checkbox"
-          checked={roundTrip}
-          onChange={(e) => onRoundTripChange(e.target.checked)}
-          className={css({ cursor: "pointer", accentColor: "accent" })}
-        />
-        Round trip — end back at the start
-      </label>
+      <div className="clearance">
+        <div>
+          <label htmlFor="mast-height" className={fieldLabel}>
+            Mast (ft)
+          </label>
+          <input
+            id="mast-height"
+            aria-describedby="mast-hint"
+            inputMode="numeric"
+            type="number"
+            min={MIN_MAST_HEIGHT_FEET}
+            max={MAX_MAST_HEIGHT_FEET}
+            step={1}
+            value={mastHeightFeet}
+            onChange={(e) => onMastHeightChange(Number(e.target.value))}
+            className={numberInput}
+          />
+        </div>
+        <p id="mast-hint" className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
+          Height above water plus {AIR_DRAFT_MARGIN_FEET} ft for gear requires {airDraftFor(mastHeightFeet)} ft
+          of clearance. The planner avoids lower fixed spans and flags opening bridges.
+        </p>
+      </div>
 
       <div className={css({ display: "flex", flexDirection: "column", gap: "1" })}>
         <label className={checkboxRow}>
@@ -270,7 +273,7 @@ export function TripControls({
         </label>
         {note === null ? (
           <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", paddingLeft: "6" })}>
-            Days that mean a long beat into a blow lose out to shorter or more sheltered ones.
+            Favor shorter or sheltered legs in headwinds.
           </p>
         ) : (
           <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", paddingLeft: "6" })}>{note}</p>

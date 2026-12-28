@@ -64,7 +64,6 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
           backgroundColor: "surface.200",
           paddingX: "3",
           minHeight: "44px",
-          // The input inside drops its own outline, so the whole field shows it.
           _focusWithin: {
             outline: "2px solid",
             outlineColor: "focusRing",
@@ -73,11 +72,14 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
         })}
       >
         <Combobox.Input
+          type="text"
+          inputMode="search"
           placeholder="Search a harbor, marina, or point…"
           className={css({
             flex: "1",
             fontSize: "bodySm", lineHeight: "bodySm",
-            outline: "none",
+            minWidth: "0",
+            minHeight: "42px",
             backgroundColor: "transparent",
             _placeholder: { color: "ink.placeholder", opacity: "1" },
           })}
@@ -113,7 +115,6 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
                     color: "ink.muted",
                     paddingX: "3",
                     paddingY: "1",
-                    textTransform: "uppercase",
                   })}
                 >
                   {region}
@@ -138,7 +139,7 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
             <Combobox.Empty
               className={css({ paddingX: "3", paddingY: "2", fontSize: "bodySm", lineHeight: "bodySm", color: "ink.muted" })}
             >
-              No matches
+              No matches. Try part of the name.
             </Combobox.Empty>
           </Combobox.Content>
         </Combobox.Positioner>

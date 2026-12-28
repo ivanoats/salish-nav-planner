@@ -1,0 +1,80 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { expect, pickLocation, test } from "./fixtures";
+
+test("an itinerary survives the About and sources links", async ({ page, pageErrors }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Anacortes");
+  await pickLocation(page, "Destination", "Bellingham");
+  await expect(page).toHaveURL(/s=anacortes.bellingham/);
+  const url = page.url();
+
+  for (const link of ["About", "Data sources"]) {
+    await page.getByRole("link", { name: link }).click();
+    await expect(page.getByRole("heading", { name: "About the planner" })).toBeVisible();
+    if (link === "Data sources") await expect(page.locator("#sources")).toBeInViewport();
+    await page.getByRole("navigation").getByRole("link", { name: "Planner" }).click();
+    await expect(page).toHaveURL(url);
+    await expect(page.getByRole("combobox", { name: "Start", exact: true })).toHaveValue("Anacortes");
+    await expect(page.getByRole("combobox", { name: "Destination" })).toHaveValue("Bellingham");
+  }
+  expect(pageErrors).toEqual([]);
+});
+
+test("the phone layout opens on the map and both stop fields", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await expect(page.locator(".maplibregl-canvas")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("combobox", { name: "Destination" })).toBeInViewport({ ratio: 1 });
+  for (const path of ["/", "/about"]) {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});
+
+test("locations expand, set a start and hide together", async ({ page, pageErrors }) => {
+  await page.goto("/");
+  const toggle = page.getByRole("checkbox", { name: /Show all .* locations/ });
+  await expect(toggle).toBeChecked();
+  const canvas = page.locator(".maplibregl-canvas");
+  const point = async (kind: "cluster" | "pin") => {
+    const handle = await page.waitForFunction((kind) => {
+      const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
+      if (!map?.getLayer("location-icons") || map.isMoving()) return;
+      const layer = kind === "cluster" ? "location-counts" : "location-icons";
+      const feature = map.queryRenderedFeatures(undefined, { layers: [layer] })[0];
+      if (feature?.geometry.type !== "Point") return;
+      const [lon, lat] = feature.geometry.coordinates;
+      if (lon === undefined || lat === undefined) return;
+      const { x, y } = map.project([lon, lat]);
+      return { x, y, zoom: map.getZoom() };
+    }, kind);
+    const result = await handle.jsonValue();
+    if (!result) throw new Error("Missing marker");
+    return result;
+  };
+  // At regional scale the small test dataset also has nearby stops.
+  await page.waitForFunction(() => {
+    const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
+    if (!map?.getLayer("location-icons")) return false;
+    map.jumpTo({ zoom: 6 });
+    return true;
+  });
+  const group = await point("cluster");
+  await canvas.click({ position: group });
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap?.getZoom()
+  )).toBeGreaterThan(group.zoom);
+  await canvas.click({ position: await point("pin") });
+  await page.getByRole("button", { name: "Set start" }).click();
+  await expect(page.getByRole("combobox", { name: "Start", exact: true })).not.toHaveValue("");
+  await expect(page.locator(".maplibregl-marker")).toHaveCount(1);
+  await toggle.uncheck();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap
+      ?.queryRenderedFeatures(undefined, { layers: ["location-icons", "location-counts", "all-locations-circles"] }).length
+  )).toBe(0);
+  await expect(page.locator(".maplibregl-marker")).toHaveCount(1);
+  expect(pageErrors).toEqual([]);
+});
