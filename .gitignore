@@ -71,5 +71,9 @@ styled-system-studio
 # Local design audit and rendered comparisons
 /.hallmark/
 
+## CHS NONNA depth grids for scripts/mesh/nonna-review.py. We have no licence
+## to redistribute them. See docs/adr/0010-canadian-depth-screen.md.
+/data/nonna-canada-bc/
+
 # python
 __pycache__/

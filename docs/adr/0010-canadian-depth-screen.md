@@ -38,12 +38,13 @@ of the channel or the tide.
 
 ## Running the screen
 
-Download GeoTIFF tiles from the [CHS data portal][portal] into a directory
-outside the repository. Install NumPy and rasterio, then run:
+Download GeoTIFF tiles from the [CHS data portal][portal] into
+`data/nonna-canada-bc/`, which Git ignores. Install NumPy and rasterio, then
+run:
 
 ```sh
 python3 scripts/mesh/nonna_review_test.py
-python3 scripts/mesh/nonna-review.py --positive down --json report.json TILE_DIR
+python3 scripts/mesh/nonna-review.py --positive down --json /tmp/nonna-report.json data/nonna-canada-bc
 ```
 
 Confirm the sign convention against a charted depth first, and pass
@@ -53,8 +54,8 @@ does not declare a nodata value or is not in EPSG:4326.
 ## Data terms
 
 The [NONNA licence][licence] says the data shall not be used for navigation
-and that CHS copyright may not be passed to a third party. Keep the grids
-out of this repository. Any published product derived from them needs the
+and that CHS copyright may not be passed to a third party. We have no
+licence to redistribute the grids, so keep them out of this repository. Any published product derived from them needs the
 notice in clause 7 of that licence.
 
 [nonna]: https://open.canada.ca/data/en/dataset/d3881c4c-650d-4070-bf9b-1e00aabf0a1d
