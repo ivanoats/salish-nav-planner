@@ -55,8 +55,9 @@ does not declare a nodata value or is not in EPSG:4326.
 
 The [NONNA licence][licence] says the data shall not be used for navigation
 and that CHS copyright may not be passed to a third party. We have no
-licence to redistribute the grids, so keep them out of this repository. Any published product derived from them needs the
-notice in clause 7 of that licence.
+licence to redistribute the grids, so keep them out of this repository. Any
+published product derived from them needs the notice in clause 7 of that
+licence.
 
 [nonna]: https://open.canada.ca/data/en/dataset/d3881c4c-650d-4070-bf9b-1e00aabf0a1d
 [navcore]: https://crates.io/crates/navcore-route-find
