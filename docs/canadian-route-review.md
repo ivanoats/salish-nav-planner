@@ -6,10 +6,13 @@ yet, and none of this is a chart review.
 
 ## Land crossings
 
-Each line with a Canadian harbour, plus every corridor lying north of
-48.3° N, was compared with the water polygons in OpenStreetMap vector tiles
-([OpenFreeMap][ofm] build 2026-12-20, zoom 14). Of 670 lines, 87 cross more
-than 50 m of land. They share a small number of places:
+[land-crossings.py](../scripts/mesh/land-crossings.py) compares the mesh with
+the water polygons in OpenStreetMap vector tiles ([OpenFreeMap][ofm] build
+2026-12-20, zoom 14). The build has its own land check, but that check uses
+the raster that traced the lines, so it cannot see errors in the raster.
+
+Of the 670 lines with a Canadian harbour, or corridors lying north of 48.3° N,
+87 cross more than 50 m of land. They share a small number of places:
 
 | Place | Land crossed | Near | Lines |
 | --- | ---: | --- | --- |
@@ -29,6 +32,10 @@ Matilpi (119 m), French Creek to Secret Cove (72 m), Octopus Islands (61 m)
 and Secret Cove (54 m) are smaller. The README already describes the Gorge
 Harbour, Squirrel Cove and Von Donop entrances as drawn, not traced. The
 Pirates Cove crossing and the two corridors are not covered by that caveat.
+
+Across the whole mesh the figure is 202 of 1,399 lines, so US lines are
+affected too. Some of those, such as the Duwamish Waterway and the Ship Canal,
+follow real channels that the tiles may not draw as water at this zoom.
 
 [ofm]: https://openfreemap.org/
 
