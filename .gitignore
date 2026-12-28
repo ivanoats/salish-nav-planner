@@ -70,3 +70,6 @@ styled-system-studio
 
 # Local design audit and rendered comparisons
 /.hallmark/
+
+# python
+__pycache__/
