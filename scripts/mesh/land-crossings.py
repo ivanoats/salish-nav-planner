@@ -107,11 +107,10 @@ def review(mesh, cache, min_metres):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, metavar="CACHE_DIR")
-    parser.add_argument("--mesh", type=Path, default=MESH)
     parser.add_argument("--min-metres", type=float, default=50)
     parser.add_argument("--json", type=Path)
     args = parser.parse_args()
-    report = review(json.loads(args.mesh.read_text()), args.cache, args.min_metres)
+    report = review(json.loads(MESH.read_text()), args.cache, args.min_metres)
     if args.json:
         args.json.write_text(json.dumps(report, indent=2) + "\n")
     print(f"{len(report['crossings'])} of {report['lines']} lines cross more than {args.min_metres:g} m of land")
