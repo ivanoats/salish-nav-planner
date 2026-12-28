@@ -216,7 +216,7 @@ export const NORTH_CORRIDORS: readonly CorridorSpec[] = [
       [-126.1367, 50.4717],
       [-126.3, 50.5],
       [-126.44809, 50.51157],
-      [-126.6, 50.555],
+      [-126.6003, 50.55038],
       [-126.7, 50.575],
     ],
   },
@@ -304,7 +304,7 @@ export const NORTH_CORRIDORS: readonly CorridorSpec[] = [
     startsOn: "fife-sound",
     note: "Round the back of Gilford Island past Kwatsi and Wahkana — steep-to, deep, and quiet.",
     path: [
-      [-126.64, 50.71],
+      [-126.606, 50.708],
       [-126.56, 50.72],
       [-126.4958, 50.74872],
       [-126.41061, 50.78681],

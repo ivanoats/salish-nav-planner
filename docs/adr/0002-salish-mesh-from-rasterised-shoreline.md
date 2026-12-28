@@ -49,8 +49,9 @@ Generate it offline, from data rather than from memory:
 
 ### What this buys
 
-- Corridors follow real water. The build fails the run loudly if any
-  emitted line crosses land, and reports whether the mesh is one
+- Corridors follow real water. The build tests every line against the
+  shoreline, re-traces crossings on a 10 m grid, warns about any that
+  are left, and reports whether the mesh is one
   connected component.
 - The skeleton is reviewable. A corridor is a name, a class, and four to
   twenty control points, which is a thing a person can check; the

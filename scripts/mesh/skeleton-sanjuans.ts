@@ -356,7 +356,7 @@ export const SAN_JUAN_CORRIDORS: readonly CorridorSpec[] = [
     startsOn: "rosario-strait",
     note: "Between Cypress and Guemes, then across to Bellingham past Eliza Island.",
     path: [
-      [-122.71, 48.58],
+      [-122.69302, 48.58703],
       [-122.69529, 48.61003],
       [-122.64, 48.655],
       [-122.6, 48.69],

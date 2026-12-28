@@ -46,10 +46,10 @@ export const GEORGIA_CORRIDORS: readonly CorridorSpec[] = [
     zone: "haro-gulf",
     startsOn: "boundary-pass",
     path: [
-      [-123.24, 48.73],
-      [-123.23, 48.77],
-      [-123.22, 48.8],
-      [-123.2, 48.822],
+      [-123.1585, 48.758],
+      [-123.2, 48.775],
+      [-123.215, 48.7825],
+      [-123.22, 48.805],
     ],
   },
   {
@@ -60,9 +60,10 @@ export const GEORGIA_CORRIDORS: readonly CorridorSpec[] = [
     startsOn: "plumper-sound",
     endsOn: "swanson-channel",
     path: [
-      [-123.225, 48.79],
-      [-123.26, 48.792],
-      [-123.3, 48.798],
+      [-123.229, 48.791],
+      [-123.239, 48.796],
+      [-123.309, 48.825],
+      [-123.335, 48.826],
     ],
   },
   {
@@ -76,7 +77,7 @@ export const GEORGIA_CORRIDORS: readonly CorridorSpec[] = [
     note: "Blind dogleg between Galiano and Mayne with BC Ferries in both directions and up to 7 kn. Call in on VHF 16 and keep hard to the starboard shore.",
     path: [
       [-123.315, 48.862],
-      [-123.2894, 48.8664],
+      [-123.2955, 48.8745],
       [-123.278, 48.879],
       [-123.262, 48.889],
     ],
@@ -120,7 +121,7 @@ export const GEORGIA_CORRIDORS: readonly CorridorSpec[] = [
     startsOn: "trincomali-channel",
     path: [
       [-123.585, 49.005],
-      [-123.63, 49.045],
+      [-123.655, 49.0463],
       [-123.67, 49.08],
       [-123.7, 49.105],
       [-123.715, 49.122],

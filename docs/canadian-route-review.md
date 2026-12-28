@@ -1,41 +1,60 @@
 # Canadian route review
 
-First screen of the Canadian part of `public/data/salish-mesh.json`, run on
-2026-12-28. **It found lines drawn across land.** Nothing has been corrected
-yet, and none of this is a chart review.
+Screen of the Canadian part of `public/data/salish-mesh.json`, run on
+2026-12-28. The first run found 87 Canadian lines drawn across land. **None
+crosses more than 50 m of land now.** The shallow-water results have not
+improved, and none of this is a chart review.
 
 ## Land crossings
 
 [land-crossings.py](../scripts/mesh/land-crossings.py) compares the mesh with
 the water polygons in OpenStreetMap vector tiles ([OpenFreeMap][ofm] build
-2026-12-20, zoom 14). The build has its own land check, but that check uses
-the raster that traced the lines, so it cannot see errors in the raster.
+2026-12-20, zoom 14). It is independent of the raster that traced the lines.
 
-Of the 670 lines with a Canadian harbour, or corridors lying north of 48.3° N,
-87 cross more than 50 m of land. They share a small number of places:
+| Whole mesh | Before | After |
+| --- | ---: | ---: |
+| Lines crossing more than 50 m of land | 202 of 1,399 | 26 of 1,394 |
+| Published legs more than 25% too long | 291 | 216 |
+| Published legs more than 50% too long | 68 | 30 |
+| Connected components | 1 | 1 |
+| Published legs with no water route | 0 | 0 |
 
-| Place | Land crossed | Near | Lines |
-| --- | ---: | --- | --- |
-| Pirates Cove approach | 2,080 m | 49.0994, -123.7403 | The spur and 8 edges |
-| Trincomali Channel and Plumper Sound corridors | 1,370 m and 870 m | 48.8220, -123.2360 | Both corridors |
-| Matia to Bedwell Harbour | 1,120 m | 48.7466, -122.8345 | 1 edge |
-| Grace Harbour approach | 860 m | 50.0533, -124.7376 | The spur and 3 edges |
-| Von Donop entrance | 790 m | 50.1362, -124.9336 | The spur and 1 edge |
-| Squirrel Cove entrance | 580 m | 50.1363, -124.9163 | The spur and 4 edges |
-| Gorge Harbour entrance | 530 m | 50.0975, -125.0308 | The spur and 8 edges |
-| Waddington Bay | 450 m | 50.7195, -126.6197 | The spur and 3 edges |
-| Echo Bay | 330 m | 50.7502, -126.4981 | The spur and 14 edges |
-| Dodd Narrows stop | 290 m | 49.1360, -123.8152 | The spur and 11 edges |
-| Malibu Rapids | 210 to 250 m | 50.1702, -123.8414 | The corridor and 2 edges |
+The line total changed because nine links between neighbouring corridors went
+and four came. All corridors, spurs and published legs are still there.
 
-Matilpi (119 m), French Creek to Secret Cove (72 m), Octopus Islands (61 m)
-and Secret Cove (54 m) are smaller. The README already describes the Gorge
-Harbour, Squirrel Cove and Von Donop entrances as drawn, not traced. The
-Pirates Cove crossing and the two corridors are not covered by that caveat.
+### What was wrong
 
-Across the whole mesh the figure is 202 of 1,399 lines, so US lines are
-affected too. Some of those, such as the Duwamish Waterway and the Ship Canal,
-follow real channels that the tiles may not draw as water at this zoom.
+- **Islands were filled in as water.** The build opens bays that the ocean
+  flood cannot enter, starting from points 200 m to seaward of the coastline.
+  Beside a narrow inlet, such a point can land on the island opposite. The
+  coastline around each basin now votes, and a basin opens only when more of
+  it says sea than land. This rejected 617 basins, and it fixed Pirates Cove,
+  Trincomali Channel, Plumper Sound and Matia to Bedwell Harbour.
+- **Narrow entrances were cut straight through their banks.** Any stretch
+  that crosses the shoreline is now traced again on a 10 m grid of the same
+  coastline. Dodd Narrows, Von Donop, Squirrel Cove and Grace Harbour also
+  needed a named patch to open the right entrance on the 80 m raster.
+- **Some control points were ashore.** They only worked because the islands
+  counted as water. Those in Plumper Sound, Navy Channel, Active Pass,
+  Pylades Channel, Johnstone Strait, Tribune Channel and Bellingham Channel
+  have moved to mid-channel.
+
+### What remains
+
+All 26 lines are in US waters:
+
+- Eighteen follow the Duwamish Waterway, the Ship Canal or the lakes behind
+  it. These are real channels that lie behind the coastline, and the tiles
+  may not draw them as water at this zoom. One of them,
+  `link-elliott-bay-lake-washington`, crosses more than before (7.3 km, was
+  4.6 km) because it now starts further up the Duwamish.
+- Eight end at Wollochet Bay, whose published position is about 680 m ashore.
+  That position is already a reading of a misprint, so it needs a better
+  source before it moves.
+
+Some legs still take a long way round. Octopus Islands to Big Bay is 30.7 NM
+against 9.4 published, Eden Island to Waddington Bay is 13.0 against 4.6, and
+Sullivan Bay to Port Hardy is 68.6 against 29.1. They stay in the water.
 
 [ofm]: https://openfreemap.org/
 
@@ -44,14 +63,23 @@ follow real channels that the tiles may not draw as water at this zoom.
 [nonna-review.py](../scripts/mesh/nonna-review.py) compared the mesh with
 eight CHS NONNA-100 tiles at the 2.1336 m threshold.
 
-| Result | Lines |
-| --- | ---: |
-| Cross at least one cell below the threshold | 401 |
-| No shallow cell found, but with data gaps | 182 |
-| No shallow cell found, data throughout | 73 |
-| Outside the tiles, not checked | 743 |
+| Result | Before | After |
+| --- | ---: | ---: |
+| Cross at least one cell below the threshold | 401 | 400 |
+| No shallow cell found, but with data gaps | 182 | 182 |
+| No shallow cell found, data throughout | 73 | 72 |
+| Outside the tiles, not checked | 743 | 740 |
 
-Do not read 401 as the number of bad routes. The cells are about 111 m, so
+The land fixes were not meant to change this. The total distance over shallow
+cells, counting shared water once per line, rose from 187 to 200 km. Most of
+the increase is on lines that used to cut across land and now follow the real
+inlet, and most of the rest is on legs that now go through Dodd Narrows.
+
+No NONNA depth has been used to move a line. Doing that would make the mesh a
+product derived from the grids, so the licence question in ADR 0010 comes
+first.
+
+Do not read 400 as the number of bad routes. The cells are about 111 m, so
 in a narrow pass or beside a harbour the cell often includes the bank. Edges
 also share water, so one shoal can count many times. NONNA-10 tiles would
 separate the banks from the channels.
