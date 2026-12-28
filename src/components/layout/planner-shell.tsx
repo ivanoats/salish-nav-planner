@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { css } from "styled-system/css";
 import { createComposition } from "@/composition-root";
 import { LocationPicker } from "@/components/panels/location-picker";
@@ -19,10 +20,7 @@ import {
   sharedTripStateFromPlan,
   useShareableTripUrl,
 } from "@/components/use-shareable-trip-url";
-import type {
-  SharedTripIssue,
-  SharedTripState,
-} from "@/application/shareable-trip-url";
+import { decodeSharedTrip } from "@/application/shareable-trip-url";
 import { buildGpxExport } from "@/application/gpx-export";
 import { isTripStop, type Location, type Waypoint } from "@/domain/location";
 import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@/domain/mesh-route";
@@ -40,10 +38,16 @@ interface PlannerShellProps {
   readonly obstructions: readonly Obstruction[];
   readonly chartPmtilesUrl?: string;
   readonly gpxExportEnabled: boolean;
-  readonly initialTripState: SharedTripState | null;
-  readonly sharedTripIssues: readonly SharedTripIssue[];
-  readonly hasIncomingSharedTrip: boolean;
 }
+
+/** Jump without a hash entry, which would let Back restore an older trip URL. */
+const showItinerary = (event: MouseEvent) => {
+  const heading = document.getElementById("itinerary");
+  if (heading === null) return;
+  event.preventDefault();
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView();
+};
 
 export function PlannerShell({
   locations,
@@ -54,20 +58,28 @@ export function PlannerShell({
   obstructions,
   chartPmtilesUrl,
   gpxExportEnabled,
-  initialTripState,
-  sharedTripIssues,
-  hasIncomingSharedTrip,
 }: PlannerShellProps) {
   const composition = useMemo(
     () => createComposition({ locations, edges, waypoints, passes, windZones, obstructions }),
     [locations, edges, waypoints, passes, windZones, obstructions]
   );
 
+  // Read the trip from the live URL, once per mount. The page's server
+  // payload is cached without the trip when the URL is updated in place,
+  // so Back from About would otherwise restore an empty planner.
+  const searchParams = useSearchParams();
+  const [sharedTrip] = useState(() =>
+    decodeSharedTrip(
+      searchParams,
+      new Set(locations.map((location) => location.slug).filter(isTripStop))
+    )
+  );
+
   const [mesh, setMesh] = useState<MeshGraph | null>(null);
   const [meshFailed, setMeshFailed] = useState(false);
-  const trip = useTripPlan(composition, initialTripState, mesh);
+  const trip = useTripPlan(composition, sharedTrip.state, mesh);
   const sharedTripState = sharedTripStateFromPlan(trip);
-  useShareableTripUrl(sharedTripState, hasIncomingSharedTrip);
+  useShareableTripUrl(sharedTripState, sharedTrip.hasSharedTrip);
 
   const hasRoutes = trip.tripDays.some((day) => day.route !== null);
   useEffect(() => {
@@ -123,12 +135,12 @@ export function PlannerShell({
   return (
     <div className="planner">
       <aside aria-label="Trip planner controls" data-print-sidebar className="trip-panel">
-        <SharedTripWarning issues={sharedTripIssues} />
+        <SharedTripWarning issues={sharedTrip.issues} />
 
         <section data-print-hide className="trip-stops">
           <div className="section-title">
             <h2>Your route</h2>
-            {hasRoutes && <a href="#itinerary">View itinerary</a>}
+            {hasRoutes && <a href="#itinerary" onClick={showItinerary}>View itinerary</a>}
           </div>
           <LocationPicker
             label="Start"

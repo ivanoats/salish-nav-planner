@@ -83,3 +83,51 @@ test("locations expand, set a start and hide together", async ({ page, pageError
   expect(missingSymbols).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test("Back from About restores the trip, and Planner returns to the latest one", async ({ page, pageErrors }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Anacortes");
+  await pickLocation(page, "Destination", "Port Townsend");
+  await expect(page).toHaveURL(/s=anacortes.port_townsend/);
+  const destination = page.getByRole("combobox", { name: "Destination" });
+  const about = page.getByRole("heading", { name: "About the planner" });
+
+  await page.getByRole("link", { name: "About" }).click();
+  await expect(about).toBeVisible();
+  await page.goBack();
+  await expect(destination).toHaveValue("Port Townsend");
+  await expect(page.locator(".maplibregl-marker")).toHaveCount(2);
+
+  await pickLocation(page, "Destination", "Bellingham");
+  await expect(page).toHaveURL(/s=anacortes.bellingham/);
+  await page.goForward();
+  await expect(about).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Planner" }).click();
+  await expect(page).toHaveURL(/s=anacortes.bellingham/);
+  await expect(destination).toHaveValue("Bellingham");
+  expect(pageErrors).toEqual([]);
+});
+
+test("View itinerary moves focus without adding a history entry", async ({ page }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Anacortes");
+  await pickLocation(page, "Destination", "Bellingham");
+  await expect(page).toHaveURL(/s=anacortes.bellingham/);
+  const [url, entries] = [page.url(), await page.evaluate(() => history.length)];
+  await page.getByRole("link", { name: "View itinerary" }).click();
+  const heading = page.getByRole("heading", { name: "Itinerary", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  expect(page.url()).toBe(url);
+  expect(await page.evaluate(() => history.length)).toBe(entries);
+});
+
+test("a phone on its side keeps a usable map", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  const box = await page.locator(".maplibregl-canvas").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(270);
+  expect(box?.width).toBeGreaterThan(800);
+  await page.getByRole("combobox", { name: "Destination" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("combobox", { name: "Destination" })).toBeInViewport();
+});

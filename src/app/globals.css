@@ -165,7 +165,7 @@ footer a, .section-title a {
   .map-tools label span { display: none; }
   .map-tools select { min-height: 44px; font-size: 1rem; }
 }
-@media screen and (width < 48rem) {
+@media screen and ((width < 48rem) or (height < 30rem)) {
   .planner-map { grid-template-rows: auto clamp(17rem, 36svh, 28rem); }
   .planner-map { grid-template-rows: auto clamp(17rem, round(down, 36svh, 1px), 28rem); }
 }
@@ -184,6 +184,7 @@ footer a, .section-title a {
 }
 .planner-map .maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 1.25rem; }
 .stop-popup { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.stop-popup + .stop-popup { margin-top: var(--space-sm); }
 .stop-popup strong { width: 100%; padding-inline-end: var(--space-md); }
 .planner-map .maplibregl-popup-content:has(.stop-popup) { padding-inline-end: var(--space-md); }
 .stop-popup button {
@@ -234,7 +235,8 @@ footer a, .section-title a {
 .symbol.pin { background: var(--marker-pin); }
 .symbol.group { background: var(--marker-group); }
 
-@media screen and (min-width: 48rem) {
+/* Short screens, such as phones on their side, scroll the stacked layout. */
+@media screen and (min-width: 48rem) and (min-height: 30rem) {
   body:has(.planner) { height: 100dvh; }
   main:has(.planner) { min-height: 0; }
   .planner {
@@ -253,7 +255,7 @@ footer a, .section-title a {
   .trip-panel { gap: var(--space-sm); }
   .trip-settings h2 { padding-top: var(--space-sm); }
 }
-@media screen and (width < 48rem) {
+@media screen and ((width < 48rem) or (height < 30rem)) {
   .planner { display: flex; flex-direction: column-reverse; }
   .masthead nav { gap: var(--space-sm); font-size: .9375rem; }
   .brand { font-size: 1rem; gap: var(--space-xs); }

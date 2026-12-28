@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { PlannerReturnContext } from "./planner-return";
 
 export function SiteFrame({ children }: { children: ReactNode }) {
   const planner = usePathname() === "/";
   // The planner updates its share URL in place. Keep that URL in the shared
   // layout when visiting About, without putting trip details on the About URL.
   const [returnUrl, setReturnUrl] = useState("/");
-  const rememberTrip = () => setReturnUrl("/" + window.location.search);
   const name = "Salish Sea Nav Planner";
 
   return (
@@ -26,14 +26,16 @@ export function SiteFrame({ children }: { children: ReactNode }) {
           </div>
           <nav aria-label="Main">
             {planner ? <span aria-current="page">Planner</span> : <Link href={returnUrl}>Planner</Link>}
-            {planner ? <Link href="/about" onNavigate={rememberTrip}>About</Link> : <span aria-current="page">About</span>}
+            {planner ? <Link href="/about">About</Link> : <span aria-current="page">About</span>}
           </nav>
         </div>
       </header>
-      <main id="main" tabIndex={-1}>{children}</main>
+      <main id="main" tabIndex={-1}>
+        <PlannerReturnContext value={setReturnUrl}>{children}</PlannerReturnContext>
+      </main>
       <footer className="site-bar">
         <p><strong>Not for navigation.</strong> <span>Trip-planning aid, sourced from nwcruising.net distance tables.</span></p>
-        <Link href="/about#sources" onNavigate={planner ? rememberTrip : undefined} data-print-hide>
+        <Link href="/about#sources" data-print-hide>
           Data sources
         </Link>
       </footer>

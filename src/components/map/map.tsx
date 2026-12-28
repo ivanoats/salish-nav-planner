@@ -117,7 +117,7 @@ export function MapView({
       if (lon === undefined || lat === undefined) return;
       locationPopupRef.current?.remove();
 
-      const { cluster_id, slug, name } = feature.properties;
+      const { cluster_id } = feature.properties;
       if (cluster_id !== undefined) {
         const source = map.getSource<GeoJSONSource>(LOCATIONS_SOURCE_ID);
         if (!source) return;
@@ -126,24 +126,40 @@ export function MapView({
         return;
       }
 
+      // Bellingham and Squalicum Harbor share one planning point, so their
+      // icons stack exactly. Offer every stop at the selected position.
+      const stops = new Map<string, string>();
+      for (const { geometry, properties } of event.features ?? []) {
+        if (geometry.type !== "Point" || properties.slug === undefined) continue;
+        if (geometry.coordinates[0] === lon && geometry.coordinates[1] === lat) {
+          stops.set(properties.slug, properties.name);
+        }
+      }
+
       const content = document.createElement("div");
-      content.className = "stop-popup";
-      const title = document.createElement("strong");
-      title.textContent = name;
-      content.append(title);
       const popup = new Popup({ offset: 16 });
-      for (const [label, select] of [
-        ["Set start", onStart],
-        ["Set destination", onDestination],
-      ] as const) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = label;
-        button.onclick = () => {
-          select(slug);
-          popup.remove();
-        };
-        content.append(button);
+      for (const [slug, name] of stops) {
+        const group = document.createElement("div");
+        group.className = "stop-popup";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", name);
+        const title = document.createElement("strong");
+        title.textContent = name;
+        group.append(title);
+        for (const [label, select] of [
+          ["Set start", onStart],
+          ["Set destination", onDestination],
+        ] as const) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.onclick = () => {
+            select(slug);
+            popup.remove();
+          };
+          group.append(button);
+        }
+        content.append(group);
       }
       locationPopupRef.current = popup.setLngLat([lon, lat]).setDOMContent(content).addTo(map);
     });
@@ -187,6 +203,10 @@ export function MapView({
       } else if (!styleLoaded) {
         onSeamapError();
         return;
+      } else {
+        // Sprite and glyph failures carry no source ID but still leave
+        // seamarks or labels off the map.
+        onSeamapDataError();
       }
       // MapLibre only logs unhandled errors when there are no listeners.
       console.error(event.error);

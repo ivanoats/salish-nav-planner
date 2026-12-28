@@ -164,3 +164,13 @@ test("a stalled Seamap request times out and shows the fallback", async ({ page 
   await expect(selector(page)).toHaveValue("osm");
   await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("basemap");
 });
+
+test("a failed Seamap sprite warns without switching basemaps", async ({ page }) => {
+  await page.route("https://tiles.openwaters.io/missing-sprite**", (route) => route.fulfill({ status: 404 }));
+  await page.route(styleUrl, (route) => route.fulfill({
+    json: { ...style, sprite: "https://tiles.openwaters.io/missing-sprite" },
+  }));
+  await page.goto("/");
+  await expect(page.getByRole("alert").filter({ hasText: "Some Seamap data failed to load." })).toBeVisible();
+  await expect(selector(page)).toHaveValue("seamap");
+});
