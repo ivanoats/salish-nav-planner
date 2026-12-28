@@ -5,7 +5,7 @@ import { normalizeName } from "@/domain/slug";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
 import { isTripStop, type Coordinates, type Location, type Waypoint } from "@/domain/location";
-import type { PlannedRoute, RouteEdge, RouteLeg } from "@/domain/route";
+import { isIllaheeViaAgate, type PlannedRoute, type RouteEdge, type RouteLeg } from "@/domain/route";
 import type { DayLengthRange } from "@/domain/trip";
 
 interface AdjacencyEdge {
@@ -206,7 +206,7 @@ export const buildRouteGraph = (
       }
     }
 
-    const reviewed = reviewedMileage(from, to);
+    const reviewed = isIllaheeViaAgate(edge) ? 14.9 : reviewedMileage(from, to);
     existing.push({
       to,
       nm: reviewed ?? edge.nm,
@@ -217,7 +217,10 @@ export const buildRouteGraph = (
     });
   };
 
-  for (const edge of edges) {
+  for (const row of edges) {
+    // Each row is bidirectional. The unnamed duplicate must not bypass
+    // the bridge check or select the faster mesh path via Rich Passage.
+    const edge = isIllaheeViaAgate(row) ? { ...row, via: ["Agate Passage"] } : row;
     const ids =
       geometry === undefined || index === null
         ? []

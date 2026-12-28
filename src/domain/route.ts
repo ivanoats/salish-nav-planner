@@ -1,3 +1,4 @@
+import { normalizeName } from "./slug";
 import type { LonLat } from "./route-line";
 
 /** One scraped nwcruising.net table row: a direct link between two locations. */
@@ -33,3 +34,9 @@ export interface PlannedRoute {
   readonly totalNm: number;
   readonly totalHrMin: string;
 }
+
+// Both table rows refer to route.0283. Only the Illahee row names the
+// passage. Preserve any separately named alternative in future tables.
+export const isIllaheeViaAgate = ({ from, to, via }: Pick<RouteLeg, "from" | "to" | "via">) =>
+  ((from === "shilshole" && to === "illahee") || (from === "illahee" && to === "shilshole")) &&
+  via.every((name) => ["agate passage", "agate pass"].includes(normalizeName(name)));

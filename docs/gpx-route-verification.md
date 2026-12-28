@@ -500,6 +500,66 @@ in `deception-pass.test.ts`. See [ADR 0008](adr/0008-deception-pass.md).
 [dp-series]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1701&bin=33&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=1&units=english&format=json
 [dp-turns]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&application=salish-nav-planner&station=PUG1701&bin=33&begin_date=20261112&end_date=20261112&time_zone=lst_ldt&interval=MAX_SLACK&units=english&format=json
 
+### Shilshole to Illahee State Park via Agate Passage
+
+Reviewed 2026-12-27 for #53. Both rows for route.0283 give 14.3 NM.
+Only the Illahee row names Agate Passage. The unnamed duplicate let
+tall rigs bypass the bridge check. The shortest mesh path went south
+via Rich Passage. The former six-point approximation crossed about
+15 m of the Shilshole breakwater, 3.87 NM of Bainbridge Island and a
+shoreline structure at the park.
+
+The planner now uses **14.9 NM**. Both GPX routes have 26 points in
+opposite order and measure 14.871 NM in UTM 10N, about 4% longer than
+the table. The route leaves through the south entrance, crosses both
+Puget Sound traffic lanes on one leg, passes under Agate Pass Bridge
+and stays east of the military practice area off Keyport. It ends at
+the offshore approach to Illahee, east of the pier. It does not select
+a berth or mooring. Without the reviewed mesh edge the planner omits
+the line and blocks export.
+
+The review used these 1:12,000 [NOAA ENCs][noaa-enc] with updates applied.
+All six are edition 1. US5SEAFI, US5SEAGK and US5SEAHI have update 1.
+US5SEAGI, US5SEAGJ and US5SEAHJ have update 0.
+
+- Continuous chart and depth coverage in both directions. The lowest
+  depth-area bound was 2.9 m in the Shilshole dredged area, against
+  2.1336 m for 5 ft draft and 2 ft margin. The closest shallower
+  sounding was 50.3 m away. No intersections with charted land, shore
+  structures, rocks, obstructions, wrecks or the local OSM coastline.
+- The track crosses within 6 m of the bridge polygon's centre. US5SEAHI
+  gives 22.8 m over the middle 91.4 m. Use 74.8 ft rounded down in
+  the graph. The 50 ft mast plus 3 ft allowance passes this screen.
+  A 72 ft mast plus 3 ft exceeds it. Two overhead cable features give
+  29.2 m and 32 m. The other two omit individual heights.
+  [Coast Pilot 10, chapter 8, paragraph 363][agate-pilot] reports
+  96 ft least clearance across the passage.
+- The route retains the Ship Canal fairway and edge-shoaling caution,
+  regulated navigation areas and both traffic lane crossings. The
+  [PUG1501 station][agate-station] is just south of the bridge.
+  Check actual tide, clearance, shoaling, current at transit, traffic
+  and restrictions separately. This is a geometry screen for one pair,
+  not a navigation clearance or a review of other Illahee legs.
+
+Run the offline tests with
+`npx vitest run src/application/__tests__/agate-passage.test.ts`.
+For a chart recheck, use the real tables, wind off, one travel day,
+50 ft mast and 6 kt. Export each direction locally as described above.
+Extract the six cells into a common ENC_ROOT. With GDAL, pyproj and
+Shapely 2.1 or later installed, run from the repository root
+
+```sh
+python3 scripts/mesh/agate-review.py ENC_ROOT shilshole.gpx illahee.gpx
+```
+
+The script checks base and update file digests, applies updates, checks
+the reverse geometry and inspects every segment. A changed digest
+requires a new chart review. The old six-point line and a chord across
+the breakwater both failed the screen.
+
+[agate-pilot]: https://www.nauticalcharts.noaa.gov/publications/coast-pilot/files/cp10/CPB10_WEB.pdf#page=332
+[agate-station]: https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/PUG1501.json?type=currentpredictions
+
 ### Bellingham approach recheck
 
 On 2026-12-23, the exported Anacortes to Bellingham GPX on `2740281`

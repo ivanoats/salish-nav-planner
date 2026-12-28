@@ -45,7 +45,7 @@ const SEEDS: readonly PassSeed[] = [
   { id: "admiralty-inlet", name: "Admiralty Inlet", lat: 48.15, lon: -122.7167, aliases: ["Point Wilson"], station: "PUG1624", source: "noaa" },
   { id: "tacoma-narrows", name: "Tacoma Narrows", lat: 47.2743, lon: -122.5453, aliases: ["The Narrows"], station: "PUG1527", source: "noaa" },
   { id: "colvos-passage", name: "Colvos Passage", lat: 47.4167, lon: -122.55, station: "PUG1518", source: "noaa" },
-  { id: "agate-passage", name: "Agate Passage", lat: 47.7128, lon: -122.5464, aliases: ["Agate Pass"], station: "PUG1501", source: "noaa" },
+  { id: "agate-passage", name: "Agate Passage", lat: 47.71102, lon: -122.56715, aliases: ["Agate Pass"], station: "PUG1501", source: "noaa" },
   { id: "rich-passage", name: "Rich Passage", lat: 47.585, lon: -122.555, station: "PUG1513", source: "noaa" },
   { id: "port-townsend-canal", name: "Port Townsend Canal", lat: 48.0325, lon: -122.7326, station: "PUG1614", source: "noaa" },
   { id: "dana-passage", name: "Dana Passage", lat: 47.165, lon: -122.87, station: "PUG1539", source: "noaa" },

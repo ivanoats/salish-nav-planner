@@ -1,5 +1,24 @@
 [
   {
+    "slug": "shilshole",
+    "name": "Shilshole Bay, Seattle",
+    "region": "US",
+    "lat": 47.67754,
+    "lon": -122.41116,
+    "requireWaterCell": true,
+    "reason": "Match the reviewed south entrance leg at the mesh's five-decimal precision."
+  },
+  {
+    "slug": "illahee",
+    "name": "Illahee State Park",
+    "itineraryName": "Illahee State Park (offshore approach)",
+    "region": "US",
+    "lat": 47.6006,
+    "lon": -122.5918,
+    "requireWaterCell": true,
+    "reason": "End east of the pier and shallow water in NOAA ENC US5SEAFI."
+  },
+  {
     "slug": "port_angeles",
     "name": "Port Angeles",
     "region": "US",

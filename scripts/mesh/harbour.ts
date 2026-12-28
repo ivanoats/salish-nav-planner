@@ -138,7 +138,43 @@ const laConnerToVictoria: readonly LonLat[] = [
   [-123.39951, 48.4124],
 ];
 
+// NOAA ENC review in docs/gpx-route-verification.md. The unconstrained
+// shortest path goes south through Rich Passage instead of Agate Passage.
+const shilsholeToIllahee: readonly LonLat[] = [
+  // South entrance, clear of the breakwater.
+  [-122.41116, 47.67754],
+  [-122.41127, 47.67733],
+  [-122.41148, 47.67688],
+  [-122.41223, 47.67665],
+  [-122.41419, 47.67762],
+  [-122.418, 47.6799],
+  // Cross both Puget Sound traffic lanes on one straight segment.
+  [-122.433, 47.691],
+  [-122.48, 47.69658],
+  [-122.501, 47.7135],
+  [-122.522, 47.726],
+  [-122.544, 47.725],
+  [-122.551, 47.7236],
+  [-122.5561, 47.72075],
+  [-122.5602, 47.7173],
+  [-122.5626, 47.7154],
+  // Middle of the fixed span, then the PUG1501 current station.
+  [-122.56588, 47.71238],
+  [-122.56715, 47.71102],
+  [-122.569, 47.707],
+  [-122.5705, 47.701],
+  [-122.577, 47.687],
+  // East of the charted military practice area. Stop offshore of the pier.
+  [-122.588, 47.677],
+  [-122.5965, 47.664],
+  [-122.592, 47.654],
+  [-122.586, 47.641],
+  [-122.585, 47.618],
+  [-122.5918, 47.6006],
+];
+
 const reviewedEdges = [
+  { from: "shilshole", to: ["illahee"], line: shilsholeToIllahee },
   { from: "la_conner", to: ["port_angeles"], line: laConnerToPortAngeles },
   { from: "la_conner", to: ["victoria"], line: laConnerToVictoria },
   { from: "cornet_bay", to: ["deception_pass"], line: cornetBayToPass },
