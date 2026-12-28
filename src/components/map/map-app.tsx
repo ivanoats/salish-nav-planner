@@ -54,6 +54,8 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
   const [showAllLocations, setShowAllLocations] = useState(false);
 
   const [basemap, setBasemap] = useState<Basemap>("osm");
+  const [dataFailed, setDataFailed] = useState(false);
+  const warnDataFailed = useCallback(() => setDataFailed(true), []);
   const fallback = useCallback(() => setBasemap("failed"), []);
   const seamap = typeof basemap === "object" ? basemap : undefined;
 
@@ -62,12 +64,19 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
   useEffect(() => {
     if (basemap !== "loading") return;
     const request = new AbortController();
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(12000)]);
-    fetchSeamap(signal).then(
-      (style) => { if (!request.signal.aborted) setBasemap(style); },
-      () => { if (!request.signal.aborted) fallback(); }
-    );
-    return () => request.abort();
+    // Older Safari lacks AbortSignal.any. A timeout should show the
+    // fallback, while a deliberate switch back to OSM should stay silent.
+    let cancelled = false;
+    const timer = window.setTimeout(() => request.abort(), 12000);
+    fetchSeamap(request.signal).then(
+      (style) => { if (!cancelled) setBasemap(style); },
+      () => { if (!cancelled) fallback(); }
+    ).finally(() => window.clearTimeout(timer));
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      request.abort();
+    };
   }, [basemap, fallback]);
 
   return (
@@ -77,6 +86,7 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
         showAllLocations={showAllLocations}
         seamap={seamap}
         onSeamapError={fallback}
+        onSeamapDataError={warnDataFailed}
         {...rest}
       />
       <div
@@ -93,7 +103,10 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
           Basemap
           <select
             value={seamap || basemap === "loading" ? "seamap" : "osm"}
-            onChange={(e) => setBasemap(e.target.value === "seamap" ? "loading" : "osm")}
+            onChange={(e) => {
+              setDataFailed(false);
+              setBasemap(e.target.value === "seamap" ? "loading" : "osm");
+            }}
             className={css({
               flex: "1", cursor: "pointer", padding: "1", borderRadius: "sm",
               borderWidth: "1px", borderColor: "border.control", backgroundColor: "surface.100",
@@ -107,6 +120,7 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
         {basemap === "failed" && <p role="alert">Seamap unavailable. Using OpenStreetMap.</p>}
         {seamap && (
           <div className={css({ fontSize: "label", lineHeight: "label" })}>
+            {dataFailed && <p role="alert">Some Seamap data failed to load.</p>}
             <p>Approximate depths. Not for navigation.</p>
             <a href="https://openwaters.io/charts/seamap/">© Open Waters: Seamap</a>
             {" · "}

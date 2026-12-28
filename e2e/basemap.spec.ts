@@ -118,3 +118,67 @@ test("switching back cancels a pending style request", async ({ page }) => {
   await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("basemap");
   await expect(page.getByText(/Seamap unavailable/)).toHaveCount(0);
 });
+
+test("Seamap works without AbortSignal.any or AbortSignal.timeout", async ({ page, pageErrors }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(AbortSignal, "any");
+    Reflect.deleteProperty(AbortSignal, "timeout");
+  });
+  await page.route(styleUrl, (route) => route.fulfill({ json: style }));
+  await page.goto("/");
+  await selector(page).selectOption("seamap");
+  await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("water");
+  expect(pageErrors).toEqual([]);
+});
+
+test("a style rejected by MapLibre falls back to OpenStreetMap", async ({ page }) => {
+  await page.route(styleUrl, (route) => route.fulfill({
+    json: { ...style, layers: [{ id: "broken", type: "circle", source: "missing" }] },
+  }));
+  await page.goto("/");
+  await selector(page).selectOption("seamap");
+  await expect(page.getByText("Seamap unavailable. Using OpenStreetMap.")).toBeVisible();
+  await expect(selector(page)).toHaveValue("osm");
+  await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("basemap");
+});
+
+test("a failed provider source warns without switching basemaps", async ({ page }) => {
+  const tileJson = "https://tiles.openwaters.io/seamap/test.json";
+  await page.route(tileJson, (route) => route.fulfill({ status: 503 }));
+  await page.route(styleUrl, (route) => route.fulfill({
+    json: {
+      ...style,
+      sources: { seamap: { type: "raster", url: tileJson } },
+      layers: [style.layers[0], { id: "depths", type: "raster", source: "seamap" }],
+    },
+  }));
+  await page.goto("/");
+  await selector(page).selectOption("seamap");
+  const warning = page.getByRole("alert").filter({ hasText: "Some Seamap data failed to load." });
+  await expect(warning).toBeVisible();
+  await expect(selector(page)).toHaveValue("seamap");
+  await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("water");
+  await selector(page).selectOption("osm");
+  await expect(warning).toHaveCount(0);
+});
+
+test("a stalled Seamap request times out and shows the fallback", async ({ page }) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.clock.install();
+  await page.route(styleUrl, async (route) => {
+    await promise;
+    await route.fulfill({ json: style });
+  });
+  await page.goto("/");
+  const requested = page.waitForRequest(styleUrl);
+  try {
+    await selector(page).selectOption("seamap");
+    await requested;
+    await page.clock.fastForward(12000);
+    await expect(page.getByText("Seamap unavailable. Using OpenStreetMap.")).toBeVisible();
+  } finally {
+    resolve();
+  }
+  await expect(selector(page)).toHaveValue("osm");
+  await expect.poll(async () => (await snapshot(page))?.layers[0]).toBe("basemap");
+});

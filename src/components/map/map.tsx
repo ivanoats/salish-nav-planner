@@ -9,6 +9,7 @@ import {
   NavigationControl,
   Popup,
   setWorkerUrl,
+  type ErrorEvent as MapErrorEvent,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -35,6 +36,7 @@ import { plannerStyle } from "./map-style";
 interface MapProps {
   readonly seamap?: StyleSpecification;
   readonly onSeamapError: () => void;
+  readonly onSeamapDataError: () => void;
   readonly locations: readonly Location[];
   /** Every overnight stop in order, starting with the trip's origin. */
   readonly stopLocations: readonly Location[];
@@ -70,6 +72,7 @@ const ensureWorkerUrl = () => {
 export function MapView({
   seamap,
   onSeamapError,
+  onSeamapDataError,
   locations,
   stopLocations,
   tripDays,
@@ -138,19 +141,33 @@ export function MapView({
     const map = mapRef.current;
     if (!map) return;
     // Full replacement also resets sprites and glyphs when returning to OSM.
-    // A rejected style emits an error before style.load. Subsequent tile
-    // failures should not make the entire basemap switch out from under us.
-    const loaded = () => { map.off("error", onSeamapError); };
+    // A rejected style needs a fallback. Individual source errors can
+    // leave gaps in the map, so warn without switching the basemap.
+    let styleLoaded = false;
+    const loaded = () => { styleLoaded = true; };
+    const handleError = (event: MapErrorEvent) => {
+      if ("sourceId" in event && typeof event.sourceId === "string") {
+        if (seamap && Object.hasOwn(seamap.sources, event.sourceId)) {
+          onSeamapDataError();
+          return;
+        }
+      } else if (!styleLoaded) {
+        onSeamapError();
+        return;
+      }
+      // MapLibre only logs unhandled errors when there are no listeners.
+      console.error(event.error);
+    };
     if (seamap) {
-      map.on("error", onSeamapError);
+      map.on("error", handleError);
       map.once("style.load", loaded);
     }
     map.setStyle(plannerStyle(seamap, chartPmtilesUrl), { diff: false });
     return () => {
-      map.off("error", onSeamapError);
+      map.off("error", handleError);
       map.off("style.load", loaded);
     };
-  }, [seamap, chartPmtilesUrl, onSeamapError]);
+  }, [seamap, chartPmtilesUrl, onSeamapError, onSeamapDataError]);
 
   // Every location in the dataset, as one GeoJSON source rather than 200-odd
   // DOM markers — the marker-per-location approach costs an element and a
