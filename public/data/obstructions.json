@@ -116,16 +116,18 @@
   },
   {
     "id": "salmon-bay-rr-bridge",
+    "shipCanalSection": "sound-to-locks",
     "name": "Salmon Bay Railroad Bridge",
     "aliases": ["Ballard Locks", "Ballard Railroad Bridge"],
-    "lat": 47.6647,
-    "lon": -122.3925,
+    "lat": 47.66694,
+    "lon": -122.40222,
     "clearanceFeet": 43,
     "opens": true,
     "note": "Bascule just west of the Ballard Locks; normally left up, closes for trains."
   },
   {
     "id": "ballard-bridge",
+    "shipCanalSection": "locks-to-lake",
     "name": "Ballard Bridge",
     "lat": 47.6597,
     "lon": -122.3767,
@@ -135,6 +137,7 @@
   },
   {
     "id": "fremont-bridge",
+    "shipCanalSection": "locks-to-lake",
     "name": "Fremont Bridge",
     "lat": 47.6486,
     "lon": -122.3497,
@@ -144,6 +147,7 @@
   },
   {
     "id": "aurora-bridge",
+    "shipCanalSection": "locks-to-lake",
     "name": "Aurora Bridge",
     "aliases": ["George Washington Memorial Bridge"],
     "lat": 47.6486,
@@ -153,6 +157,7 @@
   },
   {
     "id": "university-bridge",
+    "shipCanalSection": "locks-to-lake",
     "name": "University Bridge",
     "lat": 47.6531,
     "lon": -122.3206,
@@ -161,6 +166,7 @@
   },
   {
     "id": "montlake-bridge",
+    "shipCanalSection": "locks-to-lake",
     "name": "Montlake Bridge",
     "lat": 47.6469,
     "lon": -122.3047,

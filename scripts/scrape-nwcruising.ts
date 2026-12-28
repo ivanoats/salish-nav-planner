@@ -25,6 +25,7 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { namedSeattleMarina, resolveSeattleRoutes } from "../src/adapters/inbound/seattle-routes";
 import { parseDms } from "../src/domain/dms";
 import { normalizeName, slugFromHref } from "../src/domain/slug";
 import type { Location, Region } from "../src/domain/location";
@@ -278,8 +279,9 @@ const main = async (): Promise<void> => {
   );
 
   // Pass 2: resolve locations + edges now that the name map is complete.
-  const locations: Location[] = [];
-  const edges: RouteEdge[] = [];
+  const scrapedLocations: Location[] = [];
+  const scrapedEdges: RouteEdge[] = [];
+  const namedMarinas = new Map<string, string>();
   const unmatchedNames = new Map<string, number>();
   let coordFailures = 0;
 
@@ -289,7 +291,7 @@ const main = async (): Promise<void> => {
       console.warn(`No coordinates found for ${entry.slug}`);
       continue;
     }
-    locations.push({
+    scrapedLocations.push({
       slug: entry.slug,
       name: entry.name,
       region: entry.region,
@@ -304,7 +306,11 @@ const main = async (): Promise<void> => {
         continue;
       }
       if (!slugsWithCoords.has(toSlug)) continue;
-      edges.push({
+      if (entry.slug === "seattle" || toSlug === "seattle") {
+        const marina = namedSeattleMarina(entry.slug === "seattle" ? row.fromName : row.toName);
+        if (marina && row.routeUrl) namedMarinas.set(row.routeUrl, marina);
+      }
+      scrapedEdges.push({
         from: entry.slug,
         to: toSlug,
         nm: row.nm,
@@ -315,6 +321,7 @@ const main = async (): Promise<void> => {
     }
   }
 
+  const { locations, edges } = resolveSeattleRoutes(scrapedLocations, scrapedEdges, namedMarinas);
   const geojson = {
     type: "FeatureCollection" as const,
     features: locations.map((location) => ({
