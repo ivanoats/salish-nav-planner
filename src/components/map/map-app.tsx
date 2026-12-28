@@ -54,7 +54,7 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
   // A shared itinerary opens with only its own stops in view.
   const [showAllLocations, setShowAllLocations] = useState(rest.stopLocations.length === 0);
 
-  const [basemap, setBasemap] = useState<Basemap>("osm");
+  const [basemap, setBasemap] = useState<Basemap>("loading");
   const [dataFailed, setDataFailed] = useState(false);
   const warnDataFailed = useCallback(() => setDataFailed(true), []);
   const fallback = useCallback(() => setBasemap("failed"), []);
@@ -93,8 +93,8 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
               setBasemap(e.target.value === "seamap" ? "loading" : "osm");
             }}
           >
-            <option value="osm">OpenStreetMap</option>
             <option value="seamap">Seamap (nautical)</option>
+            <option value="osm">OpenStreetMap</option>
           </select>
         </label>
         {locations.length > 0 && (
@@ -122,7 +122,7 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
       <MapView
         locations={locations}
         showAllLocations={showAllLocations}
-        seamap={seamap}
+        seamap={basemap === "loading" ? "loading" : seamap}
         onSeamapError={fallback}
         onSeamapDataError={warnDataFailed}
         {...rest}

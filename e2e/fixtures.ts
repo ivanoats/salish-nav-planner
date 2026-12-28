@@ -2,16 +2,37 @@ import { test as base, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 
+export const styleUrl = "https://tiles.openwaters.io/seamap/style.json";
+// A local stand-in for a hosted style with its own camera, layers and credits.
+export const style = {
+  version: 8,
+  center: [10, 56],
+  zoom: 13,
+  sources: {
+    seamap: {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      attribution: "© OpenStreetMap contributors · Test provider",
+    },
+  },
+  layers: [
+    { id: "water", type: "background", paint: { "background-color": "#badcee" } },
+    { id: "seamarks", type: "circle", source: "seamap" },
+  ],
+};
+
 /** 1×1 transparent PNG, served in place of every basemap tile. */
 const BLANK_TILE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64"
 );
 
-export const stubBasemapTiles = (context: BrowserContext) =>
-  context.route("https://tile.openstreetmap.org/**", (route) =>
+export const stubBasemapTiles = async (context: BrowserContext) => {
+  await context.route(styleUrl, (route) => route.fulfill({ json: style }));
+  await context.route("https://tile.openstreetmap.org/**", (route) =>
     route.fulfill({ contentType: "image/png", body: BLANK_TILE })
   );
+};
 
 interface PlannerFixtures {
   /** Console errors and uncaught exceptions seen so far on `page`. */
@@ -19,7 +40,7 @@ interface PlannerFixtures {
 }
 
 /**
- * Every test gets a page that never reaches OpenStreetMap — tiles are
+ * Every test gets a page that never reaches either provider. Map requests are
  * answered locally, which keeps runs off a volunteer-run tile server and
  * independent of the network — and a running list of anything the page
  * reported as an error.

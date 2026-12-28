@@ -47,9 +47,10 @@ export default function About() {
         <h2>Data sources</h2>
         <p>
           Distances and passage names come from <a href="https://www.nwcruising.net/">nwcruising.net</a>.
-          The map opens on <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
-          Choose <a href="https://openwaters.io/charts/seamap/">Open Waters Seamap</a> for nautical
-          detail. Its approximate depths and seamarks do not affect the route.
+          The map opens on <a href="https://openwaters.io/charts/seamap/">Open Waters Seamap</a>.
+          Its approximate depths and seamarks do not affect the route.
+          If Seamap can’t load, the planner switches to <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+          You can also switch maps in the Basemap menu.
         </p>
         <p>
           <a href="https://open-meteo.com/">Open-Meteo</a> supplies regional wind forecasts.

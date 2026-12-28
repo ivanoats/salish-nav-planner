@@ -38,7 +38,7 @@ import { registerLocationIcons } from "./location-layers";
 interface MapProps {
   readonly onStart: (slug: string) => void;
   readonly onDestination: (slug: string) => void;
-  readonly seamap?: StyleSpecification;
+  readonly seamap?: StyleSpecification | "loading";
   readonly onSeamapError: () => void;
   readonly onSeamapDataError: () => void;
   readonly locations: readonly Location[];
@@ -171,7 +171,8 @@ export function MapView({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    // Avoid fetching OSM tiles on startup. On retry, leave the fallback visible.
+    if (!map || seamap === "loading") return;
     // Full replacement also resets sprites and glyphs when returning to OSM.
     // A rejected style needs a fallback. Individual source errors can
     // leave gaps in the map, so warn without switching the basemap.

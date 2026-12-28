@@ -222,9 +222,9 @@ self-contained:
 - `SYNTHETIC_CONDITIONS=1` answers `/api/wind` and `/api/currents` from
   deterministic offline providers instead of Open-Meteo, NOAA and CHS.
 
-Basemap tiles are stubbed in the browser, so a run makes no requests to
-OpenStreetMap. If a server is already up on port 3100 locally, the suite
-reuses it.
+The browser tests use a local Seamap style and stub OpenStreetMap tiles.
+Neither basemap needs a live connection. If a server is already up on
+port 3100 locally, the suite reuses it.
 
 ## Weather and tides
 
@@ -528,11 +528,15 @@ and still a bad idea at any state of tide but slack.
 
 ## Basemaps
 
-OpenStreetMap is the default. Choose **Seamap (nautical)** in the map's
-**Basemap** menu to load the [Open Waters style](https://tiles.openwaters.io/seamap/style.json).
-This sends map requests to Open Waters and its tile providers. The choice
-applies to this page only. If the style fails to load, the planner returns
-to OpenStreetMap. Switching keeps the current view, route and stops.
+The planner opens on **Seamap (nautical)** and requests the
+[Open Waters style](https://tiles.openwaters.io/seamap/style.json)
+and its providers’ tiles. If the style request fails, times out after
+12 seconds or MapLibre rejects the style, the planner switches to
+OpenStreetMap. A partial data failure shows a warning on Seamap.
+
+Use the **Basemap** menu to switch to OpenStreetMap or retry Seamap.
+Switching keeps the current view, route and stops. Reloading the page
+starts on Seamap again.
 
 Seamap is for visual context only. Depths are approximate and seamarks
 can be incomplete. The planner does not use these tiles to route, verify
