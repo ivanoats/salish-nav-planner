@@ -503,17 +503,3 @@ export const decodeSharedTrip = (
     hasSharedTrip,
   };
 };
-
-export const searchParamsFromRecord = (
-  values: Readonly<Record<string, string | string[] | undefined>>
-): URLSearchParams => {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) {
-    if (Array.isArray(value)) {
-      for (const item of value) query.append(key, item);
-    } else if (value !== undefined) {
-      query.set(key, value);
-    }
-  }
-  return query;
-};

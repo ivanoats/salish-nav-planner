@@ -67,3 +67,6 @@ styled-system-studio
 
 ## Written by npm run mesh; regenerated on every build.
 /scripts/mesh/.build-warnings.txt
+
+# Local design audit and rendered comparisons
+/.hallmark/

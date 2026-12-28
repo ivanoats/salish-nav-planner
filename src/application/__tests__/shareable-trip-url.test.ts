@@ -3,7 +3,6 @@ import { formatClock } from "@/domain/clock";
 import {
   decodeSharedTrip,
   encodeSharedTrip,
-  searchParamsFromRecord,
   type SharedTripState,
 } from "../shareable-trip-url";
 
@@ -187,10 +186,5 @@ describe("shareable trip URL codec", () => {
       issues: [],
       hasSharedTrip: true,
     });
-  });
-
-  it("preserves repeated server search parameters so duplicates are visible", () => {
-    const query = searchParamsFromRecord({ v: ["1", "2"], days: "3" });
-    expect(query.getAll("v")).toEqual(["1", "2"]);
   });
 });

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { css } from "styled-system/css";
-import { stack } from "styled-system/patterns";
 import { createComposition } from "@/composition-root";
 import { LocationPicker } from "@/components/panels/location-picker";
 import { RouteSummaryPanel } from "@/components/panels/route-summary-panel";
@@ -20,10 +20,7 @@ import {
   sharedTripStateFromPlan,
   useShareableTripUrl,
 } from "@/components/use-shareable-trip-url";
-import type {
-  SharedTripIssue,
-  SharedTripState,
-} from "@/application/shareable-trip-url";
+import { decodeSharedTrip } from "@/application/shareable-trip-url";
 import { buildGpxExport } from "@/application/gpx-export";
 import { isTripStop, type Location, type Waypoint } from "@/domain/location";
 import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@/domain/mesh-route";
@@ -41,10 +38,16 @@ interface PlannerShellProps {
   readonly obstructions: readonly Obstruction[];
   readonly chartPmtilesUrl?: string;
   readonly gpxExportEnabled: boolean;
-  readonly initialTripState: SharedTripState | null;
-  readonly sharedTripIssues: readonly SharedTripIssue[];
-  readonly hasIncomingSharedTrip: boolean;
 }
+
+/** Jump without a hash entry, which would let Back restore an older trip URL. */
+const showItinerary = (event: MouseEvent) => {
+  const heading = document.getElementById("itinerary");
+  if (heading === null) return;
+  event.preventDefault();
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView();
+};
 
 export function PlannerShell({
   locations,
@@ -55,20 +58,28 @@ export function PlannerShell({
   obstructions,
   chartPmtilesUrl,
   gpxExportEnabled,
-  initialTripState,
-  sharedTripIssues,
-  hasIncomingSharedTrip,
 }: PlannerShellProps) {
   const composition = useMemo(
     () => createComposition({ locations, edges, waypoints, passes, windZones, obstructions }),
     [locations, edges, waypoints, passes, windZones, obstructions]
   );
 
+  // Read the trip from the live URL, once per mount. The page's server
+  // payload is cached without the trip when the URL is updated in place,
+  // so Back from About would otherwise restore an empty planner.
+  const searchParams = useSearchParams();
+  const [sharedTrip] = useState(() =>
+    decodeSharedTrip(
+      searchParams,
+      new Set(locations.map((location) => location.slug).filter(isTripStop))
+    )
+  );
+
   const [mesh, setMesh] = useState<MeshGraph | null>(null);
   const [meshFailed, setMeshFailed] = useState(false);
-  const trip = useTripPlan(composition, initialTripState, mesh);
+  const trip = useTripPlan(composition, sharedTrip.state, mesh);
   const sharedTripState = sharedTripStateFromPlan(trip);
-  useShareableTripUrl(sharedTripState, hasIncomingSharedTrip);
+  useShareableTripUrl(sharedTripState, sharedTrip.hasSharedTrip);
 
   const hasRoutes = trip.tripDays.some((day) => day.route !== null);
   useEffect(() => {
@@ -122,66 +133,15 @@ export function PlannerShell({
     trip.startSlug !== null && trip.firstDestinationSlug !== null;
 
   return (
-    <div
-      className={css({
-        display: "flex",
-        flexDirection: { base: "column", md: "row" },
-        height: "100dvh",
-      })}
-    >
-      <aside
-        aria-label="Trip planner controls"
-        data-print-sidebar
-        className={css({
-          width: { base: "100%", md: "384px" },
-          flexShrink: 0,
-          display: "flex",
-          flexDirection: "column",
-          gap: "4",
-          padding: "4",
-          overflowY: "auto",
-          // Raised surface: Verdant verifies its status text colours on this one.
-          backgroundColor: "surface.200",
-          borderRightWidth: { md: "1px" },
-          borderColor: "border",
-        })}
-      >
-        <div>
-          <h1 className={css({ fontSize: "displaySm", lineHeight: "displaySm", fontWeight: "700" })}>Salish Sea Nav Planner</h1>
-          <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
-            Trip-planning aid, sourced from nwcruising.net distance tables. Not for navigation.
-          </p>
-        </div>
+    <div className="planner">
+      <aside aria-label="Trip planner controls" data-print-sidebar className="trip-panel">
+        <SharedTripWarning issues={sharedTrip.issues} />
 
-        <SharedTripWarning issues={sharedTripIssues} />
-
-        <div data-print-hide>
-          <TripControls
-          days={trip.days}
-          minHours={trip.minHours}
-          maxHours={trip.maxHours}
-          minNm={trip.minNm}
-          maxNm={trip.maxNm}
-          speedKnots={trip.speedKnots}
-          roundTrip={trip.roundTrip}
-          startDate={trip.startDate}
-          departureMinutes={trip.departureMinutes}
-          mastHeightFeet={trip.mastHeightFeet}
-          windAware={trip.windAware}
-          hasWind={trip.hasWind}
-          windStatus={trip.windStatus}
-          onDaysChange={trip.setDays}
-          onMinHoursChange={trip.setMinHours}
-          onMaxHoursChange={trip.setMaxHours}
-          onSpeedChange={trip.setSpeedKnots}
-          onRoundTripChange={trip.setRoundTrip}
-          onStartDateChange={trip.setStartDate}
-          onDepartureChange={trip.setDepartureMinutes}
-          onMastHeightChange={trip.setMastHeightFeet}
-          onWindAwareChange={trip.setWindAware}
-        />
-
-        <div className={stack({ gap: "3" })}>
+        <section data-print-hide className="trip-stops">
+          <div className="section-title">
+            <h2>Your route</h2>
+            {hasRoutes && <a href="#itinerary" onClick={showItinerary}>View itinerary</a>}
+          </div>
           <LocationPicker
             label="Start"
             locations={selectableStops}
@@ -209,9 +169,35 @@ export function PlannerShell({
               No known route between these locations yet.
             </p>
           ) : null}
-        </div>
+        </section>
+        <div data-print-hide>
+          <TripControls
+            days={trip.days}
+            minHours={trip.minHours}
+            maxHours={trip.maxHours}
+            minNm={trip.minNm}
+            maxNm={trip.maxNm}
+            speedKnots={trip.speedKnots}
+            roundTrip={trip.roundTrip}
+            startDate={trip.startDate}
+            departureMinutes={trip.departureMinutes}
+            mastHeightFeet={trip.mastHeightFeet}
+            windAware={trip.windAware}
+            hasWind={trip.hasWind}
+            windStatus={trip.windStatus}
+            onDaysChange={trip.setDays}
+            onMinHoursChange={trip.setMinHours}
+            onMaxHoursChange={trip.setMaxHours}
+            onSpeedChange={trip.setSpeedKnots}
+            onRoundTripChange={trip.setRoundTrip}
+            onStartDateChange={trip.setStartDate}
+            onDepartureChange={trip.setDepartureMinutes}
+            onMastHeightChange={trip.setMastHeightFeet}
+            onWindAwareChange={trip.setWindAware}
+          />
         </div>
 
+        {hasRoutes && <h2 id="itinerary" tabIndex={-1}>Itinerary</h2>}
         <DayItinerary
           tripDays={trip.tripDays}
           locations={selectableStops}
@@ -245,14 +231,16 @@ export function PlannerShell({
         {hasRoutes ? <PrintButton /> : null}
       </aside>
 
-      <div data-print-map className={css({ flex: "1", minHeight: { base: "320px", md: "auto" } })}>
+      <section data-print-map className="map-region" aria-label="Trip map">
         <MapApp
+          onStart={trip.setStartSlug}
+          onDestination={trip.setFirstDestinationSlug}
           locations={selectableStops}
           stopLocations={stopLocations}
           tripDays={trip.tripDays}
           chartPmtilesUrl={chartPmtilesUrl}
         />
-      </div>
+      </section>
     </div>
   );
 }

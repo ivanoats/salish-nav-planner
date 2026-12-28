@@ -1,11 +1,8 @@
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
+import { locationLayer } from "./location-layers";
 import {
   ROUTE_SOURCE_ID,
   LOCATIONS_SOURCE_ID,
-  LOCATIONS_LAYER_ID,
-  LOCATION_DOT_COLOR,
-  LOCATION_DOT_STROKE_COLOR,
-  LOCATION_DOT_RADIUS,
 } from "./map-constants";
 
 const openStreetMap: StyleSpecification = {
@@ -33,7 +30,13 @@ export function plannerStyle(
   const sources: Record<string, SourceSpecification> = {
     ...base.sources,
     [ROUTE_SOURCE_ID]: { type: "geojson", data: emptyFeatureCollection() },
-    [LOCATIONS_SOURCE_ID]: { type: "geojson", data: emptyFeatureCollection() },
+    [LOCATIONS_SOURCE_ID]: {
+      type: "geojson",
+      data: emptyFeatureCollection(),
+      cluster: true,
+      clusterRadius: 30,
+      clusterMaxZoom: 12,
+    },
   };
   const layers: LayerSpecification[] = [...base.layers];
 
@@ -68,21 +71,9 @@ export function plannerStyle(
     );
   }
 
-  // Keep the route above the dots, and both above the optional charts.
+  // Planner symbols sit above both basemaps and below the trip.
   layers.push(
-    {
-      id: LOCATIONS_LAYER_ID,
-      type: "circle",
-      source: LOCATIONS_SOURCE_ID,
-      layout: { visibility: "none" },
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], ...LOCATION_DOT_RADIUS.flat()],
-        "circle-color": LOCATION_DOT_COLOR,
-        "circle-opacity": 0.85,
-        "circle-stroke-width": 1,
-        "circle-stroke-color": LOCATION_DOT_STROKE_COLOR,
-      },
-    },
+    locationLayer,
     {
       id: ROUTE_SOURCE_ID,
       type: "line",

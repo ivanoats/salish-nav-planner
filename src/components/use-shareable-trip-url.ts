@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import {
   clearSharedTripParameters,
   encodeSharedTrip,
   SHARED_TRIP_VERSION,
   type SharedTripState,
 } from "@/application/shareable-trip-url";
+import { PlannerReturnContext } from "@/components/layout/planner-return";
 import type { TripPlan } from "@/components/use-trip-plan";
 
 export const sharedTripStateFromPlan = (trip: TripPlan): SharedTripState | null => {
@@ -59,6 +60,7 @@ export const useShareableTripUrl = (
   state: SharedTripState | null,
   hasIncomingSharedTrip: boolean
 ): void => {
+  const rememberUrl = useContext(PlannerReturnContext);
   const hadSharedTrip = useRef(hasIncomingSharedTrip);
   const encodedState = state === null ? null : encodeSharedTrip(state).toString();
 
@@ -79,5 +81,6 @@ export const useShareableTripUrl = (
     if (nextHref !== null && nextHref !== currentHref) {
       window.history.replaceState(window.history.state, "", nextHref);
     }
-  }, [encodedState]);
+    rememberUrl(window.location.pathname + window.location.search);
+  }, [encodedState, rememberUrl]);
 };

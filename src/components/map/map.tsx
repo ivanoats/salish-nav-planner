@@ -32,16 +32,20 @@ import {
   LOCATIONS_LAYER_ID,
 } from "./map-constants";
 import { plannerStyle } from "./map-style";
+import { locationSymbol } from "./location-symbols";
+import { registerLocationIcons } from "./location-layers";
 
 interface MapProps {
-  readonly seamap?: StyleSpecification;
+  readonly onStart: (slug: string) => void;
+  readonly onDestination: (slug: string) => void;
+  readonly seamap?: StyleSpecification | "loading";
   readonly onSeamapError: () => void;
   readonly onSeamapDataError: () => void;
   readonly locations: readonly Location[];
   /** Every overnight stop in order, starting with the trip's origin. */
   readonly stopLocations: readonly Location[];
   readonly tripDays: readonly TripDay[];
-  /** Whether to draw a dot for every location in the dataset. */
+  /** Whether to display the location layer in the dataset. */
   readonly showAllLocations: boolean;
   /** Optional local-only chart overlay — see README for how to set this up. */
   readonly chartPmtilesUrl?: string;
@@ -77,6 +81,8 @@ export function MapView({
   stopLocations,
   tripDays,
   showAllLocations,
+  onStart,
+  onDestination,
   chartPmtilesUrl,
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -100,20 +106,62 @@ export function MapView({
       zoom: SALISH_SEA_ZOOM,
     });
     map.addControl(new NavigationControl());
+    registerLocationIcons(map);
 
-    // A dot on its own says "something is here" without saying what, and 200
-    // labels at once would be unreadable, so the name arrives on demand.
-    map.on("click", LOCATIONS_LAYER_ID, (event) => {
+    map.on("click", LOCATIONS_LAYER_ID, async (event) => {
+      // DOM route markers handle their own clicks above the canvas.
+      if (event.originalEvent.target !== map.getCanvas()) return;
       const feature = event.features?.[0];
-      if (feature === undefined || feature.geometry.type !== "Point") return;
+      if (feature?.geometry.type !== "Point") return;
       const [lon, lat] = feature.geometry.coordinates;
       if (lon === undefined || lat === undefined) return;
-
       locationPopupRef.current?.remove();
-      locationPopupRef.current = new Popup()
-        .setLngLat([lon, lat])
-        .setText(String(feature.properties.name))
-        .addTo(map);
+
+      const { cluster_id } = feature.properties;
+      if (cluster_id !== undefined) {
+        const source = map.getSource<GeoJSONSource>(LOCATIONS_SOURCE_ID);
+        if (!source) return;
+        const zoom = await source.getClusterExpansionZoom(cluster_id);
+        if (mapRef.current === map) map.easeTo({ center: [lon, lat], zoom });
+        return;
+      }
+
+      // Bellingham and Squalicum Harbor share one planning point, so their
+      // icons stack exactly. Offer every stop at the selected position.
+      const stops = new Map<string, string>();
+      for (const { geometry, properties } of event.features ?? []) {
+        if (geometry.type !== "Point" || properties.slug === undefined) continue;
+        if (geometry.coordinates[0] === lon && geometry.coordinates[1] === lat) {
+          stops.set(properties.slug, properties.name);
+        }
+      }
+
+      const content = document.createElement("div");
+      const popup = new Popup({ offset: 16 });
+      for (const [slug, name] of stops) {
+        const group = document.createElement("div");
+        group.className = "stop-popup";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", name);
+        const title = document.createElement("strong");
+        title.textContent = name;
+        group.append(title);
+        for (const [label, select] of [
+          ["Set start", onStart],
+          ["Set destination", onDestination],
+        ] as const) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.onclick = () => {
+            select(slug);
+            popup.remove();
+          };
+          group.append(button);
+        }
+        content.append(group);
+      }
+      locationPopupRef.current = popup.setLngLat([lon, lat]).setDOMContent(content).addTo(map);
     });
     map.on("mouseenter", LOCATIONS_LAYER_ID, () => {
       map.getCanvas().style.cursor = "pointer";
@@ -135,11 +183,12 @@ export function MapView({
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [onStart, onDestination]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    // Avoid fetching OSM tiles on startup. On retry, leave the fallback visible.
+    if (!map || seamap === "loading") return;
     // Full replacement also resets sprites and glyphs when returning to OSM.
     // A rejected style needs a fallback. Individual source errors can
     // leave gaps in the map, so warn without switching the basemap.
@@ -154,6 +203,10 @@ export function MapView({
       } else if (!styleLoaded) {
         onSeamapError();
         return;
+      } else {
+        // Sprite and glyph failures carry no source ID but still leave
+        // seamarks or labels off the map.
+        onSeamapDataError();
       }
       // MapLibre only logs unhandled errors when there are no listeners.
       console.error(event.error);
@@ -179,15 +232,25 @@ export function MapView({
     const source = map.getSource<GeoJSONSource>(LOCATIONS_SOURCE_ID);
     if (source === undefined) return;
 
+    // A planned marker replaces the generic symbol at that position.
+    // Some names (Bellingham and Squalicum) share one approach.
+    const available = locations.filter((location) =>
+      !stopLocations.some((stop) => stop.lat === location.lat && stop.lon === location.lon)
+    );
     source.setData({
       type: "FeatureCollection",
-      features: locations.map((location) => ({
+      features: available.map((location) => ({
         type: "Feature",
-        properties: { slug: location.slug, name: endpointName(location), region: location.region },
+        properties: {
+          slug: location.slug,
+          name: endpointName(location),
+          region: location.region,
+          symbol: locationSymbol(location),
+        },
         geometry: { type: "Point", coordinates: [location.lon, location.lat] },
       })),
     });
-  }, [locations, styleRevision]);
+  }, [locations, stopLocations, styleRevision]);
 
   // Toggling visibility keeps the parsed source and its tiles warm, so
   // switching back on is instant — cheaper than adding and removing the layer.
@@ -196,11 +259,7 @@ export function MapView({
     if (map === null || !styleRevision) return;
     if (map.getLayer(LOCATIONS_LAYER_ID) === undefined) return;
 
-    map.setLayoutProperty(
-      LOCATIONS_LAYER_ID,
-      "visibility",
-      showAllLocations ? "visible" : "none"
-    );
+    map.setLayoutProperty(LOCATIONS_LAYER_ID, "visibility", showAllLocations ? "visible" : "none");
 
     // A popup left open over a hidden layer points at nothing.
     if (!showAllLocations) {
@@ -228,12 +287,13 @@ export function MapView({
           : STOPOVER_MARKER_COLOR;
       const label = isFirst ? "Start" : `Night ${index}`;
 
-      markersRef.current.push(
-        new Marker({ color })
-          .setLngLat([stop.lon, stop.lat])
-          .setPopup(new Popup().setText(`${label} — ${endpointName(stop)}`))
-          .addTo(map)
-      );
+      const description = `${label} — ${endpointName(stop)}`;
+      const marker = new Marker({ color })
+        .setLngLat([stop.lon, stop.lat])
+        .setPopup(new Popup().setText(description))
+        .addTo(map);
+      marker.getElement().setAttribute("aria-label", description);
+      markersRef.current.push(marker);
     });
   }, [stopLocations]);
 

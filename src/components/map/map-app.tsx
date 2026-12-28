@@ -28,6 +28,8 @@ const MapView = dynamic(() => import("./map").then((m) => m.MapView), {
 });
 
 interface MapAppProps {
+  readonly onStart: (slug: string) => void;
+  readonly onDestination: (slug: string) => void;
   readonly locations: readonly Location[];
   readonly stopLocations: readonly Location[];
   readonly tripDays: readonly TripDay[];
@@ -49,11 +51,10 @@ async function fetchSeamap(signal: AbortSignal): Promise<StyleSpecification> {
 type Basemap = "osm" | "loading" | "failed" | StyleSpecification;
 
 export function MapApp({ locations, ...rest }: MapAppProps) {
-  // Off by default: the planned route is what the map is for, and a scatter of
-  // every harbour in the Salish Sea over the top of it buries the answer.
-  const [showAllLocations, setShowAllLocations] = useState(false);
+  // A shared itinerary opens with only its own stops in view.
+  const [showAllLocations, setShowAllLocations] = useState(rest.stopLocations.length === 0);
 
-  const [basemap, setBasemap] = useState<Basemap>("osm");
+  const [basemap, setBasemap] = useState<Basemap>("loading");
   const [dataFailed, setDataFailed] = useState(false);
   const warnDataFailed = useCallback(() => setDataFailed(true), []);
   const fallback = useCallback(() => setBasemap("failed"), []);
@@ -80,65 +81,52 @@ export function MapApp({ locations, ...rest }: MapAppProps) {
   }, [basemap, fallback]);
 
   return (
-    <div className={css({ position: "relative", width: "100%", height: "100%" })}>
-      <MapView
-        locations={locations}
-        showAllLocations={showAllLocations}
-        seamap={seamap}
-        onSeamapError={fallback}
-        onSeamapDataError={warnDataFailed}
-        {...rest}
-      />
-      <div
-        className={css({
-          position: "absolute", top: "2", left: "2", zIndex: 1,
-          maxWidth: "calc(100% - 64px)",
-          display: "grid", gap: "2", paddingX: "3", paddingY: "2",
-          fontSize: "bodySm", lineHeight: "bodySm",
-          borderWidth: "1px", borderColor: "border.control", borderRadius: "md",
-          backgroundColor: "surface.200", boxShadow: "sm",
-        })}
-      >
-        <label className={css({ display: "flex", alignItems: "center", gap: "2" })}>
-          Basemap
+    <div className="planner-map">
+      <div className="map-tools">
+        <label>
+          <span>Basemap</span>
           <select
+            aria-label="Basemap"
             value={seamap || basemap === "loading" ? "seamap" : "osm"}
             onChange={(e) => {
               setDataFailed(false);
               setBasemap(e.target.value === "seamap" ? "loading" : "osm");
             }}
-            className={css({
-              flex: "1", cursor: "pointer", padding: "1", borderRadius: "sm",
-              borderWidth: "1px", borderColor: "border.control", backgroundColor: "surface.100",
-            })}
           >
-            <option value="osm">OpenStreetMap</option>
             <option value="seamap">Seamap (nautical)</option>
+            <option value="osm">OpenStreetMap</option>
           </select>
         </label>
+        {locations.length > 0 && (
+          <label>
+            <input
+              type="checkbox"
+              aria-label={`Show all ${locations.length} locations`}
+              checked={showAllLocations}
+              onChange={(e) => setShowAllLocations(e.target.checked)}
+            />
+            <span>Show all</span> {locations.length} locations
+          </label>
+        )}
         {basemap === "loading" && <p role="status">Loading Seamap…</p>}
         {basemap === "failed" && <p role="alert">Seamap unavailable. Using OpenStreetMap.</p>}
         {seamap && (
-          <div className={css({ fontSize: "label", lineHeight: "label" })}>
+          <div className="chart-note">
             {dataFailed && <p role="alert">Some Seamap data failed to load.</p>}
             <p>Approximate depths. Not for navigation.</p>
             <a href="https://openwaters.io/charts/seamap/">© Open Waters: Seamap</a>
-            {" · "}
             <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>
           </div>
         )}
-        {locations.length > 0 && (
-          <label className={css({ display: "flex", alignItems: "center", gap: "2", cursor: "pointer" })}>
-            <input
-              type="checkbox"
-              checked={showAllLocations}
-              onChange={(e) => setShowAllLocations(e.target.checked)}
-              className={css({ cursor: "pointer", accentColor: "accent" })}
-            />
-            Show all {locations.length} locations
-          </label>
-        )}
       </div>
+      <MapView
+        locations={locations}
+        showAllLocations={showAllLocations}
+        seamap={basemap === "loading" ? "loading" : seamap}
+        onSeamapError={fallback}
+        onSeamapDataError={warnDataFailed}
+        {...rest}
+      />
     </div>
   );
 }
