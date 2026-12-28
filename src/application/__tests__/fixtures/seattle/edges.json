@@ -1,0 +1,16 @@
+[
+  {"from":"shilshole","to":"edmonds","nm":8,"hrMin":"1:09","via":[],"routeUrl":""},
+  {"from":"edmonds","to":"manchester","nm":18.1,"hrMin":"2:35","via":[],"routeUrl":""},
+  {"from":"manchester","to":"seattle","nm":8.6,"hrMin":"1:14","via":[],"routeUrl":"../routes11/route.0971.html"},
+  {"from":"manchester","to":"illahee","nm":4.5,"hrMin":"0:39","via":[],"routeUrl":""},
+  {"from":"illahee","to":"shilshole","nm":14.3,"hrMin":"2:03","via":["Agate Passage"],"routeUrl":""},
+  {"from":"edmonds","to":"bell_street_marina","nm":14.6,"hrMin":"2:05","via":[],"routeUrl":""},
+  {"from":"bell_street_marina","to":"shilshole","nm":7.2,"hrMin":"1:02","via":["Elliott Bay","Seattle"],"routeUrl":""},
+  {"from":"edmonds","to":"elliott_bay_marina","nm":12.4,"hrMin":"1:46","via":[],"routeUrl":""},
+  {"from":"elliott_bay_marina","to":"bell_street_marina","nm":2,"hrMin":"0:17","via":[],"routeUrl":""},
+  {"from":"shilshole","to":"elliott_bay_marina","nm":4.7,"hrMin":"0:40","via":[],"routeUrl":""},
+  {"from":"kirkland","to":"shilshole","nm":10.1,"hrMin":"1:27","via":[],"routeUrl":""},
+  {"from":"shilshole","to":"kirkland","nm":10.1,"hrMin":"1:27","via":["Ballard Locks"],"routeUrl":""},
+  {"from":"ballard_locks","to":"edmonds","nm":9.1,"hrMin":"1:18","via":[],"routeUrl":""},
+  {"from":"ballard_locks","to":"kirkland","nm":8.7,"hrMin":"1:15","via":[],"routeUrl":""}
+]

@@ -14,6 +14,8 @@ import { normalizeName } from "./slug";
 export interface Obstruction extends Coordinates {
   readonly id: string;
   readonly name: string;
+  /** The locks separate the railroad bridge from the spans east of Salmon Bay. */
+  readonly shipCanalSection?: "sound-to-locks" | "locks-to-lake";
   /** Nearby alternative span, bypassed only on a reviewed crossing of the named span. */
   readonly adjacentTo?: string;
   /** Id of a span on the same stretch of water, so that a leg passes both or neither. */

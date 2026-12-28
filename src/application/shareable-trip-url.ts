@@ -205,6 +205,10 @@ const parseBoolean = (
   return null;
 };
 
+// Older links used the city table's slug for the Bell Harbor position.
+const sharedStop = (slug: string, knownSlugs: ReadonlySet<string>): string =>
+  slug === "seattle" && knownSlugs.has("bell_street_marina") ? "bell_street_marina" : slug;
+
 const knownLocation = (
   value: string | undefined,
   parameter: SharedTripQueryKey,
@@ -214,11 +218,12 @@ const knownLocation = (
 ): string | null => {
   if (nullable && value === "-") return null;
   if (value === undefined) return null;
-  if (!knownSlugs.has(value)) {
+  const slug = sharedStop(value, knownSlugs);
+  if (!knownSlugs.has(slug)) {
     issues.push(issue("unknown-location", parameter, `“${value}” is not a known location.`));
     return null;
   }
-  return value;
+  return slug;
 };
 
 const parsePins = (
@@ -257,7 +262,7 @@ const validateStops = (
   issues: SharedTripIssue[]
 ): string[] | null => {
   if (value === undefined) return null;
-  const stops = value.split(",");
+  const stops = value.split(",").map(slug => sharedStop(slug, knownSlugs));
   for (const slug of stops) {
     if (!knownSlugs.has(slug)) {
       issues.push(issue("unknown-location", "stops", `“${slug}” is not a known location.`));

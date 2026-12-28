@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { namedSeattleMarina, resolveSeattleRoutes } from "../../seattle-routes";
 
 // Mocked per-file so each case can decide which files "exist"; the real
 // implementation reads them off disk relative to cwd. Partially mocked
@@ -57,6 +58,44 @@ afterEach(() => {
 });
 
 describe("loadDataset", () => {
+  it("recovers the actual Seattle marina on both sides of cached routes", async () => {
+    const slugs = ["seattle", "bell_street_marina", "shilshole", "elliott_bay_marina", "anacortes"];
+    const edge = { nm: 60, hrMin: "8:34", via: [] };
+    givenFiles({
+      "locations.geojson": { features: slugs.map(slug => feature(slug, -122.4, 47.6)) },
+      "edges.json": [
+        { ...edge, from: "anacortes", to: "seattle", routeUrl: "../routes/route.0173.html" },
+        { ...edge, from: "seattle", to: "anacortes", routeUrl: "../routes9/route.0869.html" },
+        { ...edge, from: "seattle", to: "anacortes", routeUrl: "route.9999.html" },
+      ],
+    });
+    const { locations, edges } = await loadDataset();
+    expect(locations.map(place => place.slug)).not.toContain("seattle");
+    expect(locations.find(place => place.slug === "bell_street_marina")?.name).toContain("Seattle");
+    expect(edges.map(({ from, to }) => [from, to])).toEqual([
+      ["anacortes", "shilshole"],
+      ["elliott_bay_marina", "anacortes"],
+      ["bell_street_marina", "anacortes"],
+    ]);
+  });
+
+  it("uses the named marina for a new route number and its reciprocal", () => {
+    const slugs = ["seattle", "bell_street_marina", "shilshole", "ganges"];
+    const locations = slugs.map(slug => ({ slug, name: slug, region: "US" as const, lon: -122.4, lat: 47.6 }));
+    const marina = namedSeattleMarina("Seattle, Shilshole Bay Marina");
+    if (!marina) throw new Error("Unresolved marina");
+    const routeUrl = "route.9999.html";
+    const edge = { nm: 60, hrMin: "8:34", via: [], routeUrl };
+    const rows = [
+      { ...edge, from: "seattle", to: "ganges" },
+      { ...edge, from: "ganges", to: "seattle" },
+    ];
+    const result = resolveSeattleRoutes(locations, rows, new Map([[routeUrl, marina]]));
+    expect(result.edges.map(({ from, to }) => [from, to])).toEqual([
+      ["shilshole", "ganges"], ["ganges", "shilshole"],
+    ]);
+  });
+
   it("reads locations out of the GeoJSON, flipping coordinates to lat/lon", async () => {
     givenFiles();
 

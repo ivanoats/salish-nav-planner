@@ -68,6 +68,20 @@ export interface GraphGeometry {
  */
 const OBSTRUCTION_PROXIMITY_NM = 1.5;
 
+// A straight line between Puget Sound ports can cut across Seattle.
+// The only inland stops in the tables beyond the locks are east of
+// Montlake. See US Coast Pilot 10, chapter 8, paragraphs 204 and 217.
+const lakeWashingtonStops = new Set([
+  "union_bay", "carillon_point", "coulon_beach", "kenmore", "kirkland", "parkshore_marina",
+]);
+
+function crossesShipCanalSection(section: Obstruction["shipCanalSection"], edge: RouteEdge) {
+  if (!section) return false;
+  const beyond = (slug: string) => lakeWashingtonStops.has(slug) ||
+    (section === "sound-to-locks" && slug === "ballard_locks");
+  return beyond(edge.from) !== beyond(edge.to);
+}
+
 /**
  * Proximity alone is not enough, because the drawn line between two
  * distant ports sweeps past plenty of bridges it never goes under —
@@ -110,7 +124,8 @@ const obstructionsOnEdge = (
   const found = new Set<string>();
 
   for (const obstruction of geometry.obstructions) {
-    if (hasReviewedCrossing(obstruction, edge) ||
+    if (crossesShipCanalSection(obstruction.shipCanalSection, edge) ||
+        hasReviewedCrossing(obstruction, edge) ||
         (namesById.get(obstruction.id) ?? []).some((name) => viaNames.has(name))) {
       found.add(obstruction.id);
     }
@@ -139,6 +154,7 @@ const obstructionsOnEdge = (
 
   for (const obstruction of geometry.obstructions) {
     if (obstruction.alongside !== undefined || found.has(obstruction.id)) continue;
+    if (obstruction.shipCanalSection) continue;
     if (bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
     if (obstruction.lat < minLat || obstruction.lat > maxLat) continue;
     if (obstruction.lon < minLon || obstruction.lon > maxLon) continue;
@@ -234,10 +250,22 @@ const edgeIsPassable = (edge: AdjacencyEdge, mastHeightFeet: number | undefined)
   mastHeightFeet === undefined ||
   edge.lowestFixedClearanceFeet >= airDraftFor(mastHeightFeet);
 
-function straitCrossings(graph: RouteGraph, from: string, mast?: number) {
-  return (graph.adjacency.get(from) ?? []).filter(
-    (edge) => straitMileage(from, edge.to) !== undefined && edgeIsPassable(edge, mast)
-  );
+// Summing the local tables via Elliott Bay Marina saves a nominal 0.2–0.5 nm
+// but adds a marina approach. Use the published through leg in either direction.
+function prefersDirectLeg(from: string, to: string) {
+  if (straitMileage(from, to) !== undefined) return true;
+  if (from !== "bell_street_marina" && to !== "bell_street_marina") return false;
+  const other = from === "bell_street_marina" ? to : from;
+  return other === "edmonds" || other === "shilshole";
+}
+
+function preferredDirectLegs(graph: RouteGraph, from: string, mast?: number) {
+  const direct = new Map<string, AdjacencyEdge>();
+  for (const edge of graph.adjacency.get(from) ?? []) {
+    if (!prefersDirectLeg(from, edge.to) || !edgeIsPassable(edge, mast)) continue;
+    if (edge.nm < (direct.get(edge.to)?.nm ?? Infinity)) direct.set(edge.to, edge);
+  }
+  return direct;
 }
 
 export interface DestinationCandidate {
@@ -287,7 +315,7 @@ export const shortestDistancesFrom = (
   }
 
   // Match the direct passage selected by findRoute when ranking stops.
-  for (const edge of straitCrossings(graph, fromSlug, mastHeightFeet)) {
+  for (const edge of preferredDirectLegs(graph, fromSlug, mastHeightFeet).values()) {
     distances.set(edge.to, edge.nm);
   }
   return distances;
@@ -441,7 +469,7 @@ export const findRoute = (
     return { legs: [], totalNm: 0, totalHrMin: "0:00" };
   }
 
-  const direct = straitCrossings(graph, fromSlug, mastHeightFeet).find((edge) => edge.to === toSlug);
+  const direct = preferredDirectLegs(graph, fromSlug, mastHeightFeet).get(toSlug);
   if (direct) {
     const { to, nm, hrMin, via, obstructionIds } = direct;
     return { legs: [{ from: fromSlug, to, nm, hrMin, via, obstructionIds }], totalNm: nm, totalHrMin: hrMin };

@@ -1,0 +1,14 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"slug":"shilshole","name":"Shilshole","region":"US"},"geometry":{"type":"Point","coordinates":[-122.41116,47.67754]}},
+    {"type":"Feature","properties":{"slug":"edmonds","name":"Edmonds","region":"US"},"geometry":{"type":"Point","coordinates":[-122.39134,47.80926]}},
+    {"type":"Feature","properties":{"slug":"seattle","name":"Seattle","region":"US"},"geometry":{"type":"Point","coordinates":[-122.34647,47.60901]}},
+    {"type":"Feature","properties":{"slug":"bell_street_marina","name":"Bell Harbor Marina, Elliott Bay","region":"US"},"geometry":{"type":"Point","coordinates":[-122.34650,47.60907]}},
+    {"type":"Feature","properties":{"slug":"elliott_bay_marina","name":"Elliott Bay Marina","region":"US"},"geometry":{"type":"Point","coordinates":[-122.39134,47.62790]}},
+    {"type":"Feature","properties":{"slug":"manchester","name":"Manchester","region":"US"},"geometry":{"type":"Point","coordinates":[-122.54143,47.55551]}},
+    {"type":"Feature","properties":{"slug":"illahee","name":"Illahee","region":"US"},"geometry":{"type":"Point","coordinates":[-122.59414,47.60040]}},
+    {"type":"Feature","properties":{"slug":"ballard_locks","name":"Ballard Locks","region":"US"},"geometry":{"type":"Point","coordinates":[-122.40006,47.66644]}},
+    {"type":"Feature","properties":{"slug":"kirkland","name":"Kirkland","region":"US"},"geometry":{"type":"Point","coordinates":[-122.20933,47.67404]}}
+  ]
+}
