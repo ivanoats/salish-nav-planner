@@ -34,6 +34,10 @@ test("the phone layout opens on the map and both stop fields", async ({ page }) 
 });
 
 test("locations expand, set a start and hide together", async ({ page, pageErrors }) => {
+  const missingSymbols: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes('Image "planner-stop-')) missingSymbols.push(message.text());
+  });
   await page.goto("/");
   const toggle = page.getByRole("checkbox", { name: /Show all .* locations/ });
   await expect(toggle).toBeChecked();
@@ -76,5 +80,6 @@ test("locations expand, set a start and hide together", async ({ page, pageError
       ?.queryRenderedFeatures(undefined, { layers: ["all-locations-circles"] }).length
   )).toBe(0);
   await expect(page.locator(".maplibregl-marker")).toHaveCount(1);
+  expect(missingSymbols).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

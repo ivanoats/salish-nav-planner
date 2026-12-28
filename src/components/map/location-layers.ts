@@ -23,7 +23,7 @@ export const locationLayer: SymbolLayerSpecification = {
 export function registerLocationIcons(map: MapLibreMap) {
   const style = getComputedStyle(map.getContainer());
   const color = (name: string) => style.getPropertyValue("--marker-" + name).trim();
-  map.on("styleimagemissing", ({ id }) => {
+  map.setMissingStyleImageResolver((id) => {
     if (!id.startsWith(prefix)) return;
     const key = id.slice(prefix.length);
     const icon = key === "pin" || key === "anchor" ? key : null;
