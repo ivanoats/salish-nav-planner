@@ -6,6 +6,7 @@ import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import type { RouteEdge } from "@/domain/route";
 import type { WindZone } from "@/domain/wind-zone";
+import { resolveSeattleRoutes } from "../seattle-routes";
 
 const DATA_DIR = join(process.cwd(), "public", "data");
 
@@ -198,8 +199,7 @@ export const loadDataset = async (): Promise<Dataset> => {
     // With no scrape at all, the corrections have nothing to correct —
     // applying them would conjure three lone harbours with no routes
     // between them, which reads as a bug rather than as missing data.
-    locations: scraped.length === 0 ? [] : applyLocationFixes(scraped, fixes),
-    edges,
+    ...resolveSeattleRoutes(scraped.length === 0 ? [] : applyLocationFixes(scraped, fixes), edges),
     waypoints,
     passes,
     windZones,
