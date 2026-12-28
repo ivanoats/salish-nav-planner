@@ -3,7 +3,7 @@ import { buildDisplayedRouteLineCoordinates, type LonLat } from "./route-line";
 import { normalizeName } from "./slug";
 import type { Coordinates, Location, Waypoint } from "./location";
 import type { TidalPass } from "./pass";
-import type { PlannedRoute, RouteLeg } from "./route";
+import { isIllaheeViaAgate, type PlannedRoute, type RouteLeg } from "./route";
 import { passesPoint, SOUTH_ENTRANCE } from "./swinomish-channel";
 
 /**
@@ -109,6 +109,9 @@ export const passTransitsForDay = ({
     const drawnNm = polylineLengthNm(polyline);
 
     for (const pass of passes) {
+      // Illahee is within the proximity radius of Rich Passage, but the
+      // reviewed northern approach never goes through it.
+      if (pass.id === "rich-passage" && isIllaheeViaAgate(leg)) continue;
       const timingPoint = timingPointFor(leg, pass);
       const projection = projectOntoPolyline(timingPoint ?? pass, polyline);
       if (projection === null || drawnNm === 0) continue;

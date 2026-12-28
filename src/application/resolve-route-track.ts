@@ -4,7 +4,7 @@ import type { Coordinates, Location, Waypoint } from "@/domain/location";
 import { bypassesAdjacentSpan, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import { isNamedPass, NAMED_PASS_MAX_OFFSET_NM } from "@/domain/pass-transit";
-import type { PlannedRoute } from "@/domain/route";
+import { isIllaheeViaAgate, type PlannedRoute } from "@/domain/route";
 import { buildDisplayedRouteLineCoordinates, type LonLat } from "@/domain/route-line";
 import { normalizeName } from "@/domain/slug";
 import { strayFromSwinomishChannel } from "@/domain/swinomish-channel";
@@ -49,7 +49,11 @@ export const resolveRouteTrack = (
       const fallback = buildDisplayedRouteLineCoordinates(
         { legs: [leg], totalNm: leg.nm, totalHrMin: leg.hrMin }, locationsBySlug, waypoints
       );
-      const approximate = { ...leg, track: { source: "approximate" as const, coordinates: fallback } };
+      // Straight connectors to Agate Passage cut the breakwater and
+      // Bainbridge Island. Draw no line until the reviewed mesh is ready.
+      const approximate = {
+        ...leg, track: { source: "approximate" as const, coordinates: isIllaheeViaAgate(leg) ? [] : fallback },
+      };
       if (mesh === null || from === undefined || to === undefined) return approximate;
 
       // A stale raster edge can pass near the bridge while crossing land.

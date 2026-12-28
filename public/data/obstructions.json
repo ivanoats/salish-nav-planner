@@ -49,9 +49,11 @@
     "id": "agate-pass-bridge",
     "name": "Agate Pass Bridge",
     "aliases": ["Agate Passage", "Agate Pass"],
-    "lat": 47.7128,
-    "lon": -122.5464,
-    "clearanceFeet": 75,
+    "reviewedPairs": [["shilshole", "illahee", "Agate Passage"]],
+    "lat": 47.71238,
+    "lon": -122.56588,
+    "clearanceFeet": 74.8,
+    "note": "NOAA US5SEAHI gives 22.8 m over the middle 91.4 m of the bridge. Check tide, current, overhead cables and Puget Sound traffic before transit.",
     "opens": false
   },
   {
