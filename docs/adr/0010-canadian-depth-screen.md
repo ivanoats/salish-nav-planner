@@ -1,7 +1,8 @@
 # 0010. Screen Canadian routes against CHS NONNA depth grids
 
 **Date:** 2026-12-28
-**Status:** Proposed. The script has only run on synthetic grids.
+**Status:** Proposed. First results are in the
+[Canadian route review](../canadian-route-review.md).
 
 ## Context
 
@@ -44,12 +45,15 @@ run:
 
 ```sh
 python3 scripts/mesh/nonna_review_test.py
-python3 scripts/mesh/nonna-review.py --positive down --json /tmp/nonna-report.json data/nonna-canada-bc
+python3 scripts/mesh/nonna-review.py --positive up --json /tmp/nonna-report.json data/nonna-canada-bc
 ```
 
-Confirm the sign convention against a charted depth first, and pass
-`--positive up` if deeper water has lower values. The script stops if a file
-does not declare a nodata value or is not in EPSG:4326.
+In the NONNA-100 GeoTIFFs downloaded on 2026-12-28, values are heights, so
+use `--positive up`. The mid Strait of Georgia reads about -349, and the
+matching CHS text files list the same depths as positive. Check again if CHS
+changes the product. The script stops if a file does not declare a nodata
+value or is not in EPSG:4326. It reads one directory, not its subdirectories,
+and the `*_Intensity` rasters in a CHS download are not depths.
 
 ## Data terms
 

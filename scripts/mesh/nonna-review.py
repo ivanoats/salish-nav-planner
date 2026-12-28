@@ -219,8 +219,8 @@ def review(mesh, directory, positive, min_depth=MIN_DEPTH):
         metres = {"sampledMetres": known[part].sum() + unknown[part].sum(), "noDataMetres": unknown[part].sum(),
                   "shallowMetres": shoal[part].sum(), "dryingMetres": drying[part].sum()}
         is_shallow = best is not None and samples.depth[best] < min_depth
-        counts["shallow" if is_shallow else "noShallowButGaps" if metres["noDataMetres"] > 0
-               else "noShallowFullData"] += 1
+        clear = "noShallowButGaps" if metres["noDataMetres"] > 0 else "noShallowFullData"
+        counts["shallow" if is_shallow else clear] += 1
         nothing = dict.fromkeys(("leastDepth", "lon", "lat", "cellMetres"))
         features.append({key: props[key] for key in ("id", "kind", "name", "from", "to") if key in props}
                         | {key: round(float(value), 1) for key, value in metres.items()}
