@@ -13,7 +13,6 @@
   --marker-pin: #075588;
   --marker-anchor: #a54613;
   --marker-ink: #fff;
-  --map-control-shadow: 0 2px 8px #0a222a40;
 }
 
 @media (max-width: 48rem) {

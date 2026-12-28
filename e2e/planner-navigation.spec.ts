@@ -41,9 +41,9 @@ test("locations expand, set a start and hide together", async ({ page, pageError
   const point = async (kind: "cluster" | "pin") => {
     const handle = await page.waitForFunction((kind) => {
       const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
-      if (!map?.getLayer("location-icons") || map.isMoving()) return;
-      const layer = kind === "cluster" ? "location-counts" : "location-icons";
-      const feature = map.queryRenderedFeatures(undefined, { layers: [layer] })[0];
+      if (!map?.getLayer("all-locations-circles") || map.isMoving()) return;
+      const feature = map.queryRenderedFeatures(undefined, { layers: ["all-locations-circles"] })
+        .find((item) => Boolean(item.properties.cluster) === (kind === "cluster"));
       if (feature?.geometry.type !== "Point") return;
       const [lon, lat] = feature.geometry.coordinates;
       if (lon === undefined || lat === undefined) return;
@@ -57,7 +57,7 @@ test("locations expand, set a start and hide together", async ({ page, pageError
   // At regional scale the small test dataset also has nearby stops.
   await page.waitForFunction(() => {
     const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
-    if (!map?.getLayer("location-icons")) return false;
+    if (!map?.getLayer("all-locations-circles")) return false;
     map.jumpTo({ zoom: 6 });
     return true;
   });
@@ -73,7 +73,7 @@ test("locations expand, set a start and hide together", async ({ page, pageError
   await toggle.uncheck();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap
-      ?.queryRenderedFeatures(undefined, { layers: ["location-icons", "location-counts", "all-locations-circles"] }).length
+      ?.queryRenderedFeatures(undefined, { layers: ["all-locations-circles"] }).length
   )).toBe(0);
   await expect(page.locator(".maplibregl-marker")).toHaveCount(1);
   expect(pageErrors).toEqual([]);

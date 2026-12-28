@@ -359,7 +359,7 @@ Verify soundings, rocks, wrecks, obstructions, restrictions and traffic
 boundaries against current corrected Canadian charts before sign-off.
 
 Map checks used [© Open Waters: Seamap](https://openwaters.io/charts/seamap/)
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+tiles ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)),
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 and [© Open Waters: Seascape](https://openwaters.io/charts/seascape/).
 

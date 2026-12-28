@@ -122,22 +122,55 @@ footer a, .section-title a {
 .clearance input, .departure-fields input { width: 100%; }
 
 .map-region { min-width: 0; min-height: 0; }
-.planner-map { position: relative; width: 100%; height: 100%; }
-.map-toggle {
-  position: absolute;
-  inset-block-start: var(--space-md);
-  inset-inline-start: var(--space-md);
+.planner-map {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+}
+.map-tools, .chart-note, .map-tools label {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  padding-inline: var(--space-sm);
-  min-height: 44px;
-  background: var(--colors-surface-200);
-  box-shadow: var(--map-control-shadow);
+}
+.map-tools {
+  padding: .25rem var(--space-md);
+  flex-wrap: wrap;
+  justify-content: space-between;
   font-size: .875rem;
+  background: var(--colors-surface-100);
+  border-bottom: 1px solid var(--colors-border);
+}
+.map-tools label {
+  min-height: 44px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: .5rem;
+}
+.map-tools select {
+  cursor: pointer;
+  padding-inline: var(--space-xs);
+  border: 1px solid var(--colors-border-control);
+  border-radius: .375rem;
+  background: var(--colors-surface-200);
+  min-height: 40px;
+}
+.chart-note {
+  font-size: .8125rem;
+  flex-wrap: wrap;
+  line-height: 1.4;
+  padding-block-end: .25rem;
+}
+@media screen and (width < 56rem) {
+  .map-tools { padding-inline: var(--space-xs); }
+  .map-tools label span { display: none; }
+  .map-tools select { min-height: 44px; font-size: 1rem; }
+}
+@media screen and (width < 48rem) {
+  .planner-map { grid-template-rows: auto clamp(17rem, 36svh, 28rem); }
+  .planner-map { grid-template-rows: auto clamp(17rem, round(down, 36svh, 1px), 28rem); }
+}
+@media screen and (width < 23rem) {
+  .map-tools select { padding-inline: 0; font-size: .875rem; }
 }
 .planner-map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
 .planner-map .maplibregl-popup-content {
@@ -222,10 +255,6 @@ footer a, .section-title a {
 }
 @media screen and (width < 48rem) {
   .planner { display: flex; flex-direction: column-reverse; }
-  .map-region {
-    height: clamp(17rem, 39svh, 28rem);
-    height: clamp(17rem, round(down, 39svh, 1px), 28rem);
-  }
   .masthead nav { gap: var(--space-sm); font-size: .9375rem; }
   .brand { font-size: 1rem; gap: var(--space-xs); }
   .brand svg { width: 28px; }

@@ -526,9 +526,28 @@ not because anything has verified that it is. The tidal passes are the
 sharpest example — the line through Dodd Narrows is geometrically fine
 and still a bad idea at any state of tide but slack.
 
-## Optional: real chart tiles
+## Basemaps
 
-The map defaults to an OpenStreetMap raster basemap. If you've built
+OpenStreetMap is the default. Choose **Seamap (nautical)** in the map's
+**Basemap** menu to load the [Open Waters style](https://tiles.openwaters.io/seamap/style.json).
+This sends map requests to Open Waters and its tile providers. The choice
+applies to this page only. If the style fails to load, the planner returns
+to OpenStreetMap. Switching keeps the current view, route and stops.
+
+Seamap is for visual context only. Depths are approximate and seamarks
+can be incomplete. The planner does not use these tiles to route, verify
+clearance or enable GPX downloads. Consult current official charts.
+
+[© Open Waters: Seamap](https://openwaters.io/charts/seamap/) seamark
+tiles use the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+and credit [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+MapLibre displays the style's other source credits. See the
+[Open Waters terms](https://openwaters.io/terms/) for hosted service
+limits and commercial use.
+
+## Optional local chart overlay
+
+Either basemap supports the local overlay. If you've built
 the CHS chart layer in the sibling `bc-charts-pm` repo (licensed, not
 redistributable — see that repo's README), you can overlay it locally
 by pointing `NEXT_PUBLIC_CHART_PMTILES_URL` at wherever
