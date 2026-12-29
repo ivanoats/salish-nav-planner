@@ -11,3 +11,4 @@
 | [0007. Require the reviewed Swinomish crossing for La Conner to Oak Harbor](0007-swinomish-crossing.md) | Accepted for development |
 | [0008. Use the reviewed Deception Pass line and sampled currents](0008-deception-pass.md) | Accepted for development |
 | [0009. Draw Swinomish Channel from the charts](0009-swinomish-channel-from-charts.md) | Accepted for development |
+| [0010. Screen Canadian routes against CHS NONNA depth grids](0010-canadian-depth-screen.md) | Proposed |
