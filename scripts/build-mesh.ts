@@ -34,7 +34,7 @@ import {
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import { buildShoals, segmentPenalties, withShoals, type ShoalLayers } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { chartedExitFor, followsCorridors, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { chartedDeparture, chartedExitFor, followsCorridors, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { deceptionWestJoin } from "./mesh/deception-west";
 import { portTownsendCanal } from "./mesh/port-townsend-canal";
 import { laConnerExits, skagitBay } from "./mesh/swinomish";
@@ -332,7 +332,7 @@ const CHARTED: readonly ChartedChannel[] = [
     id: "port-townsend-canal",
     name: "Port Townsend Canal",
     zone: "admiralty",
-    note: "The short cut from Port Townsend Bay to Oak Bay and Hood Canal. Fixed 58 ft span — tall rigs go round Marrowstone instead.",
+    note: "The short cut from Port Townsend Bay to Oak Bay and Hood Canal. Fixed 57.7 ft span. Tall rigs go around Marrowstone Island.",
     obstructionIds: ["port-townsend-canal"],
     line: portTownsendCanal,
     joins: ["port-townsend-bay", "oak-bay"],
@@ -1112,7 +1112,8 @@ function traceNetwork(
   );
   for (const id of corridorLines.keys()) corridorLines.set(id, refined.lines.get(id) as LonLat[]);
   for (const spur of spurs) {
-    spur.line = refined.lines.get(`spur-${spur.location.slug}`) as LonLat[];
+    const line = refined.lines.get(`spur-${spur.location.slug}`) as LonLat[];
+    spur.line = chartedDeparture(spur.location.slug, line.reverse()).reverse();
     // The last leg is a straight hop only when the position is ashore.
     spur.harbourLegMetres = Math.round(metresBetween(spur.line.at(-2) as LonLat, spur.line.at(-1) as LonLat));
   }
@@ -1120,7 +1121,9 @@ function traceNetwork(
     const line = refined.lines.get(edgeId(edge));
     if (line === undefined) continue;
     const [start, end] = edge.charted ?? [0, 0];
-    edge.line = [...edge.line.slice(0, start), ...line, ...edge.line.slice(edge.line.length - end)];
+    const traced = [...edge.line.slice(0, start), ...line, ...edge.line.slice(edge.line.length - end)];
+    const leaving = chartedDeparture(edge.from, traced, edge.to);
+    edge.line = chartedDeparture(edge.to, leaving.reverse(), edge.from).reverse();
   }
   log(`\n${refined.refined} stretches re-traced at 10 m, ${refined.unresolved.length} lines not resolved`);
 
