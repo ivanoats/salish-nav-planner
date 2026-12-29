@@ -54,7 +54,8 @@ run:
 
 ```sh
 python3 scripts/mesh/nonna_review_test.py
-python3 scripts/mesh/nonna-review.py --positive up --json /tmp/nonna-report.json data/nonna-canada-bc
+python3 scripts/mesh/nonna-review.py --positive up --json /tmp/nonna-report.json \
+  data/nonna-canada-bc/Bathymetry
 ```
 
 In the NONNA-100 GeoTIFFs downloaded on 2026-12-28, values are heights, so
@@ -70,7 +71,7 @@ The build reads a list of shallow cells, made from NONNA-100 tiles:
 
 ```sh
 python3 scripts/mesh/nonna_shoals_test.py
-python3 scripts/mesh/nonna-shoals.py --positive up data/nonna-canada-bc
+python3 scripts/mesh/nonna-shoals.py --positive up data/nonna-canada-bc/Bathymetry
 npm run mesh
 ```
 
