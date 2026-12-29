@@ -103,6 +103,29 @@ export class Shoreline {
   }
 }
 
+/** Cells joined to `start` without crossing a blocked one, or null if it is blocked itself. */
+const flood = (blocked: Uint8Array, cols: number, start: number): Uint8Array | null => {
+  if (blocked[start] === 1) return null;
+  const water = new Uint8Array(blocked.length);
+  const stack = [start];
+  water[start] = 1;
+  while (stack.length > 0) {
+    const index = stack.pop() as number;
+    const x = index % cols;
+    for (const next of [
+      x > 0 ? index - 1 : -1,
+      x + 1 < cols ? index + 1 : -1,
+      index - cols,
+      index + cols < water.length ? index + cols : -1,
+    ]) {
+      if (next < 0 || water[next] === 1 || blocked[next] === 1) continue;
+      water[next] = 1;
+      stack.push(next);
+    }
+  }
+  return water;
+};
+
 /** The water connected to `sea` around some points, at 10 m, or null if that is too large. */
 export const fineGrid = (
   shoreline: Shoreline,
@@ -130,26 +153,8 @@ export const fineGrid = (
     drawLine(blocked, cols, rows, col(x0), row(y0), col(x1), row(y1));
   }
 
-  // Only water joined to a point known to be at sea counts.
-  const water = new Uint8Array(cols * rows);
-  const start = row(sea[1]) * cols + col(sea[0]);
-  if (blocked[start] === 1) return null;
-  const stack = [start];
-  water[start] = 1;
-  while (stack.length > 0) {
-    const index = stack.pop() as number;
-    const x = index % cols;
-    for (const next of [
-      x > 0 ? index - 1 : -1,
-      x + 1 < cols ? index + 1 : -1,
-      index - cols,
-      index + cols < water.length ? index + cols : -1,
-    ]) {
-      if (next < 0 || water[next] === 1 || blocked[next] === 1) continue;
-      water[next] = 1;
-      stack.push(next);
-    }
-  }
+  const water = flood(blocked, cols, row(sea[1]) * cols + col(sea[0]));
+  if (water === null) return null;
   const grid: WaterGrid = {
     cols,
     rows,
