@@ -9,6 +9,7 @@
  * build reports it.
  */
 import { routeThroughWater, snapToWater, stringPullThroughWater } from "./router";
+import { withShoals, type Shoals } from "./shoals";
 import type { LonLat } from "./types";
 import { drawLine, measureClearance, type WaterGrid } from "./water-grid";
 
@@ -103,7 +104,8 @@ export class Shoreline {
 export const fineGrid = (
   shoreline: Shoreline,
   points: readonly LonLat[],
-  sea: LonLat
+  sea: LonLat,
+  shoals: Shoals | null = null
 ): WaterGrid | null => {
   const lats = points.map((point) => point[1]);
   const lons = points.map((point) => point[0]);
@@ -145,7 +147,7 @@ export const fineGrid = (
       stack.push(next);
     }
   }
-  return {
+  return withShoals({
     cols,
     rows,
     minLon,
@@ -158,7 +160,7 @@ export const fineGrid = (
     row,
     lon: (c) => minLon + (c + 0.5) * dLon,
     lat: (r) => minLat + (r + 0.5) * dLat,
-  };
+  }, shoals);
 };
 
 export interface RefineLine {
@@ -171,6 +173,8 @@ export interface RefineLine {
   readonly joins: boolean;
   /** Leave the line's own course alone; only follow junctions that move. */
   readonly keep?: boolean;
+  /** Trace by the shoreline alone, as for legs the depths do not cover. */
+  readonly ignoreShoals?: boolean;
 }
 
 export interface RefineResult {
@@ -188,7 +192,8 @@ export interface RefineResult {
 export const refineLines = (
   shoreline: Shoreline,
   lines: readonly RefineLine[],
-  atSea: (point: LonLat) => boolean
+  atSea: (point: LonLat) => boolean,
+  shoals: Shoals | null = null
 ): RefineResult => {
   // A vertex used by two network lines is a junction and has to survive.
   const uses = new Map<string, number>();
@@ -226,7 +231,7 @@ export const refineLines = (
       let grid: WaterGrid | null | undefined;
       for (const point of span) {
         if (!isJunction(point) || atSea(point) || moved.has(keyOf(point))) continue;
-        grid ??= fineGrid(shoreline, span, sea);
+        grid ??= fineGrid(shoreline, span, sea, item.ignoreShoals === true ? null : shoals);
         if (grid === null) break;
         const cell = snapToWater(grid, point[0], point[1], { maxCells: SNAP_CELLS, wantClearance: 2 });
         if (cell !== null) moved.set(keyOf(point), [grid.lon(cell.col), grid.lat(cell.row)]);
@@ -236,10 +241,10 @@ export const refineLines = (
   const settle = (point: LonLat): LonLat => moved.get(keyOf(point)) ?? point;
 
   const searched = new Map<string, LonLat[] | null>();
-  const retrace = (span: readonly LonLat[], startAshore: boolean, endAshore: boolean) => {
+  const retrace = (span: readonly LonLat[], startAshore: boolean, endAshore: boolean, depths: Shoals | null) => {
     const sea = span.find(atSea);
     if (sea === undefined) return null;
-    const grid = fineGrid(shoreline, span, sea);
+    const grid = fineGrid(shoreline, span, sea, depths);
     if (grid === null) return null;
     // Only the ends and the junctions are fixed. The rest came from the raster.
     const stops = span.filter((point, i) => i === 0 || i === span.length - 1 || isJunction(point));
@@ -277,9 +282,12 @@ export const refineLines = (
       const span = item.line.slice(from, to + 1);
       const startAshore = from === 0 && item.harbourStart === true;
       const endAshore = to === item.line.length - 1 && item.harbourEnd === true;
-      const key = `${startAshore}|${endAshore}|${item.joins}|${span.map(keyOf).join("|")}`;
+      const key = `${startAshore}|${endAshore}|${item.joins}|${item.ignoreShoals === true}|${span.map(keyOf).join("|")}`;
       let leg = searched.get(key);
-      if (leg === undefined) searched.set(key, (leg = retrace(span, startAshore, endAshore)));
+      if (leg === undefined) {
+        leg = retrace(span, startAshore, endAshore, item.ignoreShoals === true ? null : shoals);
+        searched.set(key, leg);
+      }
       if (leg === null) unresolved.push(item.id);
       else refined++;
       out.push(...(leg ?? span.map(settle)));

@@ -31,6 +31,7 @@ import {
   type Cell,
 } from "./mesh/router";
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
+import { buildShoals, segmentPenalties, withShoals, type Shoals } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
@@ -42,6 +43,7 @@ import { NORTH_CORRIDORS } from "./mesh/skeleton-north";
 const DATA_DIR = join(process.cwd(), "public", "data");
 const CACHE_DIR = join(process.cwd(), "data", "coastline");
 const INLAND_DIR = join(CACHE_DIR, "inland");
+const SHOALS_PATH = join(process.cwd(), "data", "nonna-canada-bc", "shoals.json");
 const OUT_PATH = join(DATA_DIR, "salish-mesh.json");
 
 const SPECS: readonly CorridorSpec[] = [
@@ -594,6 +596,12 @@ interface BuiltEdge {
   readonly charted?: readonly [number, number];
 }
 
+const isUsOnly = (...ends: readonly LocationRecord[]) => ends.every(({ region }) => region === "US");
+
+/** The depths are Canadian. A line between US harbours keeps to the shoreline alone. */
+const waterFor = (grid: WaterGrid, ...ends: readonly LocationRecord[]): WaterGrid =>
+  isUsOnly(...ends) ? { ...grid, shoal: undefined } : grid;
+
 function harbourPairs(
   harbourCells: ReadonlyMap<string, Cell>,
   locations: ReadonlyMap<string, LocationRecord>
@@ -663,13 +671,14 @@ const traceHarbourEdges = (
         : (harbourCells.get(slug) as Cell);
     const start = cellFor(pair.from, leaving.at(-1) as LonLat);
     const finish = cellFor(pair.to, arriving.at(-1) as LonLat);
-    const path = start === null || finish === null ? null : routeThroughWater(grid, start, finish);
+    const water = waterFor(grid, from, to);
+    const path = start === null || finish === null ? null : routeThroughWater(water, start, finish);
     if (path === null) {
       failed++;
       warnings.push(`edge ${pair.from} -> ${pair.to}: no water route`);
       continue;
     }
-    const line = stringPullThroughWater(grid, path, MAX_DEVIATION_CELLS).map((cell) =>
+    const line = stringPullThroughWater(water, path, MAX_DEVIATION_CELLS).map((cell) =>
       cellToLonLat(grid, cell)
     );
     // Terminate on the published positions, which are the harbour nodes
@@ -693,16 +702,59 @@ const main = () => {
   const locations = loadLocations();
   log(`${locations.length} locations`);
 
-  const grid = buildWaterGrid({
-    cacheDir: CACHE_DIR,
-    inlandDir: INLAND_DIR,
-    seeds: SEEDS,
-    inland: INLAND,
-    patches: PATCHES,
-    mustBeDry: MUST_BE_DRY,
-    log,
+  const shoals = buildShoals(SHOALS_PATH, process.env.MESH_WITHOUT_DEPTHS === "1");
+  log(`${shoals?.cells.size ?? 0} shallow cells to route around`);
+  const base = buildWaterGrid({
+    cacheDir: CACHE_DIR, inlandDir: INLAND_DIR, seeds: SEEDS, inland: INLAND,
+    patches: PATCHES, mustBeDry: MUST_BE_DRY, log,
   });
+  const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
+  const trace = (depths: Shoals | null) =>
+    traceNetwork(withShoals(base, depths), depths, locations, shoreline, log);
 
+  const { collection, warnings } = trace(shoals);
+  const byId = new Map<string, readonly LonLat[]>();
+  for (const { properties, geometry } of collection.features) {
+    if (geometry.type !== "LineString") continue;
+    byId.set(properties.id, geometry.coordinates);
+    if (shoals && !properties.reviewed && properties.id !== SWINOMISH.id) {
+      properties.segmentPenalties = segmentPenalties(shoals, geometry.coordinates);
+    }
+  }
+  // A US trip must not shortcut via another country's harbour entrances.
+  // Keep the shoreline search's own junctions and order, referencing identical
+  // lines by ID. A depth-aware build can add or remove corridor links.
+  const canadian = new Set(locations.filter(l => l.region === "CA").map(l => l.slug));
+  const shorelineLines: (string | readonly LonLat[])[] = [];
+  const plain = shoals ? trace(null).collection : collection;
+  for (const { properties, geometry } of plain.features) {
+    if (geometry.type !== "LineString") continue;
+    if ([properties.slug, properties.from, properties.to].some(
+      slug => typeof slug === "string" && canadian.has(slug)
+    )) continue;
+    const same = JSON.stringify(byId.get(properties.id)) === JSON.stringify(geometry.coordinates);
+    shorelineLines.push(same ? properties.id : geometry.coordinates);
+  }
+  const encoded = JSON.stringify({ ...collection, shorelineLines });
+  writeFileSync(OUT_PATH, encoded);
+  writeFileSync(
+    join(process.cwd(), "scripts", "mesh", ".build-warnings.txt"),
+    `${warnings.join("\n")}\n`
+  );
+
+  log(`\n${warnings.length} warnings (scripts/mesh/.build-warnings.txt)`);
+  for (const warning of warnings.slice(0, 60)) log(`  ! ${warning}`);
+  const megabytes = (encoded.length / 1e6).toFixed(2);
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  log(
+    `\nwrote ${OUT_PATH} — ${collection.features.length} features, ${megabytes} MB, ${seconds}s`
+  );
+};
+
+function traceNetwork(
+  grid: WaterGrid, shoals: Shoals | null, locations: ReturnType<typeof loadLocations>,
+  shoreline: Shoreline, log: (message: string) => void
+) {
   const warnings: string[] = [];
   const built = new Map<string, BuiltCorridor>();
 
@@ -875,7 +927,8 @@ const main = () => {
         );
       }
 
-      const path = routeToNearestTarget(grid, harbour, (index) => owner.has(index));
+      const water = waterFor(grid, location);
+      const path = routeToNearestTarget(water, harbour, (index) => owner.has(index));
       if (path === null) {
         warnings.push(`${location.slug}: could not reach any corridor`);
         continue;
@@ -893,7 +946,7 @@ const main = () => {
 
       // Corridor first, harbour last, finishing at the published position
       // so the graph actually terminates at the harbour.
-      const line = stringPullThroughWater(grid, path, MAX_DEVIATION_CELLS).map((cell) =>
+      const line = stringPullThroughWater(water, path, MAX_DEVIATION_CELLS).map((cell) =>
         cellToLonLat(grid, cell)
       );
       const last = line.at(-1) as LonLat;
@@ -953,12 +1006,12 @@ const main = () => {
 
   // Everything so far was drawn on the 80 m raster. Test it against the
   // shoreline itself, and trace whatever crosses it again at 10 m.
-  const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
   const atSea = ([lon, lat]: LonLat) => {
     const index = grid.row(lat) * grid.cols + grid.col(lon);
     return (grid.clearance[index] ?? 0) >= 3 && grid.inland?.has(index) !== true;
   };
   const edgeId = (edge: BuiltEdge) => `edge-${edge.from}-${edge.to}`;
+  const usOnly = new Set(locations.filter((location) => isUsOnly(location)).map(({ slug }) => slug));
   const refined = refineLines(
     shoreline,
     [
@@ -969,6 +1022,7 @@ const main = () => {
         harbourEnd: spur.location.requireWaterCell !== true,
         joins: true,
         keep: BEHIND_COASTLINE.has(spur.location.slug),
+        ignoreShoals: isUsOnly(spur.location),
       })),
       ...harbourEdges
         .filter((edge) => edge.reviewed !== true)
@@ -981,10 +1035,12 @@ const main = () => {
             harbourEnd: end === 0,
             joins: false,
             keep: BEHIND_COASTLINE.has(edge.from) || BEHIND_COASTLINE.has(edge.to),
+            ignoreShoals: usOnly.has(edge.from) && usOnly.has(edge.to),
           };
         }),
     ],
-    atSea
+    atSea,
+    shoals
   );
   for (const id of corridorLines.keys()) corridorLines.set(id, refined.lines.get(id) as LonLat[]);
   for (const spur of spurs) {
@@ -1000,7 +1056,11 @@ const main = () => {
   }
   log(`\n${refined.refined} stretches re-traced at 10 m, ${refined.unresolved.length} lines not resolved`);
 
-  const features: unknown[] = [];
+  const features: {
+    type: "Feature";
+    properties: { id: string; [key: string]: unknown };
+    geometry: { type: "LineString"; coordinates: readonly LonLat[] } | { type: "Point"; coordinates: LonLat };
+  }[] = [];
   for (const corridor of corridorList) {
     const line = corridorLines.get(corridor.spec.id) as LonLat[];
     features.push({
@@ -1140,9 +1200,15 @@ const main = () => {
         "corridors, tidal passes, and an entrance spur for every harbour in the planner.",
       generatedBy: "scripts/build-mesh.ts",
       shorelineSource: "OpenStreetMap coastline (ODbL), rasterised at 80 m",
+      ...(shoals !== null && {
+        depthSource:
+          "Canadian lines avoid shallow cells in CHS NONNA-100. Contains information licensed under " +
+          "the Open Government Licence – Canada " +
+          "(https://open.canada.ca/en/open-government-licence-canada). Full CHS notice: /about#chs-notice",
+      }),
       caution:
         "A planning aid, not a chart. Corridors follow the middle of navigable water as OSM " +
-        "describes the shoreline; they carry no soundings and clear no rocks. Navigate from " +
+        "describes the shoreline; they carry no soundings, clear no rocks and may cross shoals. Navigate from " +
         "current charts.",
       corridorCount: corridorList.length + 1,
       spurCount: spurs.length,
@@ -1153,19 +1219,7 @@ const main = () => {
     features,
   };
 
-  writeFileSync(OUT_PATH, JSON.stringify(collection));
-  writeFileSync(
-    join(process.cwd(), "scripts", "mesh", ".build-warnings.txt"),
-    `${warnings.join("\n")}\n`
-  );
-
-  log(`\n${warnings.length} warnings (scripts/mesh/.build-warnings.txt)`);
-  for (const warning of warnings.slice(0, 60)) log(`  ! ${warning}`);
-  const megabytes = (JSON.stringify(collection).length / 1e6).toFixed(2);
-  const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  log(
-    `\nwrote ${OUT_PATH} — ${features.length} features, ${megabytes} MB, ${seconds}s`
-  );
-};
+  return { collection, warnings };
+}
 
 main();

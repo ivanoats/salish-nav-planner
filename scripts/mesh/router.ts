@@ -7,13 +7,13 @@
  * and relaxes automatically where there isn't — which is exactly how a
  * narrow pass should be drawn.
  */
+import { markedFraction, SHOAL_PENALTY } from "./shoals";
 import { CELL_METRES, type WaterGrid } from "./water-grid";
 
 /** How far off the shore a corridor tries to sit, in cells (~800 m). */
 const COMFORT_CELLS = 10;
 /** Cost multiplier at the water's edge relative to mid-channel. */
 const SHORE_PENALTY = 8;
-
 const DIAGONAL = Math.SQRT2;
 
 const stepWeight = (clearance: number): number => {
@@ -153,7 +153,9 @@ const relaxNeighbours = (
       if (state.closed[nextLocal] === 1) continue;
 
       const distance = (diagonal ? DIAGONAL : 1) * CELL_METRES;
-      const tentative = base + distance * stepWeight(grid.clearance[globalIndex] as number);
+      const tentative = base + distance *
+        (stepWeight(grid.clearance[globalIndex] as number) +
+          (grid.shoal?.[globalIndex] === 1 ? SHOAL_PENALTY : 0));
       if (tentative < (state.gScore[nextLocal] as number)) {
         state.gScore[nextLocal] = tentative;
         state.cameFrom[nextLocal] = current;
@@ -505,6 +507,22 @@ export const stringPullThroughWater = (
     return false;
   };
 
+  // A straight leg may cross no more shoal than the traced cells did, or
+  // straightening would undo the search's way round it.
+  const { shoal } = grid;
+  const marked = (col: number, row: number) => shoal?.[row * grid.cols + col] === 1;
+  const exposure = (a: Cell, b: Cell) =>
+    Math.hypot(b.col - a.col, b.row - a.row) * markedFraction(a.col, a.row, b.col, b.row, marked);
+  const shoalBefore = [0];
+  if (shoal) {
+    for (let i = 1; i < cells.length; i++) {
+      shoalBefore.push(shoalBefore[i - 1]! + exposure(cells[i - 1]!, cells[i]!));
+    }
+  }
+  const cutsShoal = (from: number, to: number): boolean =>
+    shoal !== undefined &&
+    exposure(cells[from]!, cells[to]!) > shoalBefore[to]! - shoalBefore[from]! + 1e-9;
+
   const out: Cell[] = [cells[0] as Cell];
   let anchor = 0;
   while (anchor < cells.length - 1) {
@@ -512,6 +530,7 @@ export const stringPullThroughWater = (
     for (let candidate = anchor + 2; candidate < cells.length; candidate++) {
       if (!clearOfLand(cells[anchor] as Cell, cells[candidate] as Cell)) break;
       if (strays(anchor, candidate)) break;
+      if (cutsShoal(anchor, candidate)) continue;
       reach = candidate;
     }
     out.push(cells[reach] as Cell);

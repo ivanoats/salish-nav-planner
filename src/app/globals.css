@@ -261,7 +261,7 @@ footer a, .section-title a {
   .brand { font-size: 1rem; gap: var(--space-xs); }
   .brand svg { width: 28px; }
   .day-options { gap: .25rem; }
-  footer.site-bar { padding-block: var(--space-sm); }
+  footer.site-bar { flex-wrap: wrap; gap: 0 var(--space-md); padding-block: var(--space-sm); }
   footer span { display: none; }
   .planner-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }

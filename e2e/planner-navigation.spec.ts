@@ -131,3 +131,15 @@ test("a phone on its side keeps a usable map", async ({ page }) => {
   await page.getByRole("combobox", { name: "Destination" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("combobox", { name: "Destination" })).toBeInViewport();
 });
+
+test("the footer credits CHS and links to the full notice", async ({ page, pageErrors }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Contains CHS data" }).click();
+  const notice = page.locator("#chs-notice");
+  await expect(notice).toBeInViewport();
+  await expect(notice).toContainText("does not meet the requirements of the Navigation Safety Regulations, 2020");
+  await expect(notice.getByRole("link", { name: /Open Government Licence/ })).toHaveAttribute(
+    "href", "https://open.canada.ca/en/open-government-licence-canada"
+  );
+  expect(pageErrors).toEqual([]);
+});

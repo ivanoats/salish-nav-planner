@@ -2,8 +2,8 @@
 
 Screen of the Canadian part of `public/data/salish-mesh.json`, run on
 2026-12-28. The first run found 87 Canadian lines drawn across land. **None
-crosses more than 50 m of land now.** The shallow-water results have not
-improved, and none of this is a chart review.
+crosses more than 50 m of land now.** Lines now also steer
+around shallow water where they can. None of this is a chart review.
 
 ## Land crossings
 
@@ -11,7 +11,7 @@ improved, and none of this is a chart review.
 the water polygons in OpenStreetMap vector tiles ([OpenFreeMap][ofm] build
 2026-12-20, zoom 14). It is independent of the raster that traced the lines.
 
-| Whole mesh | Before | After |
+| Whole mesh | Before | After the land fixes |
 | --- | ---: | ---: |
 | Lines crossing more than 50 m of land | 202 of 1,399 | 26 of 1,394 |
 | Published legs more than 25% too long | 291 | 216 |
@@ -19,7 +19,8 @@ the water polygons in OpenStreetMap vector tiles ([OpenFreeMap][ofm] build
 | Connected components | 1 | 1 |
 | Published legs with no water route | 0 | 0 |
 
-The line total changed because nine links between neighbouring corridors went
+The figures in this section are from before the depth routing below. The line
+total changed because nine links between neighbouring corridors went
 and four came. All corridors, spurs and published legs are still there.
 
 ### What was wrong
@@ -61,32 +62,89 @@ Sullivan Bay to Port Hardy is 68.6 against 29.1. They stay in the water.
 ## Shallow water
 
 [nonna-review.py](../scripts/mesh/nonna-review.py) compared the mesh with
-eight CHS NONNA-100 tiles at the 2.1336 m threshold.
+eight CHS NONNA-100 tiles at the 2.1336 m threshold. The build now steers
+around cells below that threshold where there is a deeper way
+([ADR 0010](adr/0010-canadian-depth-screen.md)).
 
-| Result | Before | After |
+| Result | Land fixes only | Steering around shoals |
 | --- | ---: | ---: |
-| Cross at least one cell below the threshold | 401 | 400 |
-| No shallow cell found, but with data gaps | 182 | 182 |
-| No shallow cell found, data throughout | 73 | 72 |
-| Outside the tiles, not checked | 743 | 740 |
+| Lines crossing at least one shallow cell | 400 | 370 |
+| No shallow cell found, but with data gaps | 182 | 196 |
+| No shallow cell found, data throughout | 72 | 92 |
+| Outside the tiles, not checked | 740 | 739 |
+| Distance over shallow cells, all lines | 200 km | 93 km |
+| Of that, within 1 km of a harbour | 104 km | 72 km |
+| Of that, within 2 km of a tidal pass | 3 km | 2 km |
+| Of that, elsewhere | 94 km | 19 km |
 
-The land fixes were not meant to change this. The total distance over shallow
-cells, counting shared water once per line, rose from 187 to 200 km. Most of
-the increase is on lines that used to cut across land and now follow the real
-inlet, and most of the rest is on legs that now go through Dodd Narrows.
+Water shared by several lines counts once for each. The line count barely
+moves because most lines end in a shallow harbour. The distance away from
+harbours and passes is the better measure, and it fell by more than three
+quarters. Land crossings are the same 26 lines.
 
-No NONNA depth has been used to move a line. Doing that would make the mesh a
-product derived from the grids, so the licence question in ADR 0010 comes
-first.
+### What moved
 
-Do not read 400 as the number of bad routes. The cells are about 111 m, so
-in a narrow pass or beside a harbour the cell often includes the bank. Edges
-also share water, so one shoal can count many times. NONNA-10 tiles would
-separate the banks from the channels.
+- The Steveston legs now stay outside Roberts Bank and Sturgeon Bank.
+- The Comox legs to Hornby Island, Savary Island, Lund and Tribune Bay, and
+  the Savary Island legs, go round the shoals between them.
+- Sidney Channel passes clear of the shoals off Sidney Island and reaches
+  Sidney from the north.
+- Legs from Cortes Island to Savary Island and Lund go round the shoals south
+  of Cortes Island.
+- The Strait of Georgia corridor no longer crosses a shallow cell.
 
-Long shallow stretches away from the harbours are the ones to check against
-a chart first: the Steveston legs over the banks off the Fraser, the
-approaches to Comox, the legs west of Savary Island, and Sidney Channel.
+The distance-only mesh diagnostic counts 222 published legs more than 25%
+longer than their published distances, against 216 before. The app also
+applies depth costs and checks named passages, so its track can differ.
+
+### Resolved tracks on PR #82
+
+The following checks used the planner's final coordinates in both directions
+with a 50 ft mast. The regression tests in
+[depth-routing.test.ts](../src/application/__tests__/depth-routing.test.ts)
+pin the checked geometry and compare it with the GPX export. Distances below
+measure the polyline. The itinerary still uses published distances.
+
+| Endpoints | Track (NM) | Depth screen |
+| --- | ---: | --- |
+| French Creek and Malibu Rapids via Pender Harbour | 64.26 | NONNA, 14.37 NM unknown |
+| Tsehum Harbour and Victoria | 26.49 | NONNA, full sampled coverage |
+| Friday Harbor and Port Angeles | 47.53 | NOAA ENC depth areas |
+| Friday Harbor and Sekiu | 76.94 | NOAA ENC depth areas |
+
+OpenFreeMap found no land intersection on the eight tracks at a zero-metre
+threshold. Intersecting each segment with the NONNA shallow grid found no
+marked cell. The US tracks were also checked against NOAA ENCs, using the
+most detailed available coverage first. No land, shoreline structure or
+depth area below 2.1336 m intersected them. Depth and dredged areas with
+a lower bound of at least 2.1336 m covered both US tracks. These checks
+do not address isolated hazards, tides or required under-keel clearance.
+
+The previous French Creek track missed the 1 NM Pender Harbour check,
+triggering a three-point fallback across 55.8 km of mapped land. The new
+line uses the outer approach to Pender Harbour. It starts offshore at
+French Creek and ends southwest of Malibu Rapids. Sekiu also ends offshore,
+before the shallow area in NOAA US4WA1ID. These endpoints apply to every
+trip using those stops and do not provide directions into the harbours.
+
+The Tsehum Harbour track previously cut through the Sidney approach,
+including 31.9 m of drying cells. Applying the depth cost when joining
+segments removes that shortcut. Both Friday Harbor tracks avoid a shortcut
+through Oak Bay. All 1,510 US-only single-leg tracks in the local comparison
+matched a separate build with depths disabled.
+
+### What is still shallow
+
+- **Harbours and passes.** Dodd Narrows, Telegraph Harbour, Bedwell Harbour,
+  Silva Bay and Pirates Cove have the most. The cells are about 111 m, so in
+  a narrow channel a cell is often mostly bank. The grid cannot place a line
+  there, and NONNA-10 tiles might.
+- **No deeper way in this grid.** The approach to Gorge Harbour is the longest
+  stretch, followed by Ladysmith Harbour and the last part of the Steveston
+  approach, which may be a dredged channel that the grid blurs.
+
+Check all of these against a current chart. A line without a finding is
+still unreviewed, and gaps in the data count as unknown, not deep.
 
 The grids and per-location depths are not published here. See the data terms
 in [ADR 0010](adr/0010-canadian-depth-screen.md#data-terms).
