@@ -509,15 +509,15 @@ also sets aside 30 rows whose published figure is shorter than a
 straight line between the two harbours, which are bad table rows rather
 than mesh faults.
 
-The current build traces 212 corridors, 970 published legs and spurs for all
-220 harbours, and comes out as a single connected network of 8,558 vertices.
+The current build traces 213 corridors, 970 published legs and spurs for all
+220 harbours, and comes out as a single connected network of 8,735 vertices.
 An independent check finds 18 lines over land, all in US waters; see the
 [route review](docs/canadian-route-review.md#what-remains). Against the tables:
 
 | Mesh longer than published by | Legs |
 | --- | --- |
-| more than 10% | 1,221 |
-| more than 25% | 207 |
+| more than 10% | 1,207 |
+| more than 25% | 203 |
 | more than 50% | 30 |
 | more than 100% | 9 |
 

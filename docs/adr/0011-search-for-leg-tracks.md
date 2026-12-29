@@ -44,7 +44,7 @@ The accepted track sets the bridges shown for the leg. Drop a guessed fixed
 bridge only when the track is within 15% of the published mileage. A longer
 track suggests that the tables did go under it. Port Ludlow to Port Townsend
 is published as 13 NM, and is 13.8 by the canal but 15.8 around Marrowstone
-Island. A 25% limit would recover 24 more legs, all 15 to 25% too long.
+Island. A 25% limit would recover 22 more legs, all 15 to 25% too long.
 
 Deception Pass and Canoe Pass lie either side of one island. A track counts
 only the nearer of the two.
@@ -76,8 +76,16 @@ NOAA's charts put under traced lines here: Colvos Rocks, and a dangerous wreck
 in Port Townsend Bay. Only reviewed waters have such entries, so other lines
 can still pass over charted rocks. Tests hold every line 120 m from the wreck
 and 250 m from the middle of the rocks. Port Ludlow to Sucia Island went close
-by the rocks. Clear of them it is 66.2 NM, just over its 66.0 NM limit, so it
-is dashed again.
+by the rocks and now stays clear of them.
+
+Join the lines west of Deception Pass in open water, 1.2 NM or more from the
+bridge. The lines south to Admiralty Inlet and north to Rosario Strait only met
+under the bridge, so trips between them went in and straight back out. US5SEAQH
+charts 36.5 m or more along the join, which uses points already on those lines.
+Rejecting the old tracks and adding the join leaves Port Townsend to Anacortes
+at 34.2 NM, against 30.7 NM published.
+
+Move the Lawrence Point marker 3 NM, to just off the point as NOAA charts it.
 
 Read "Port Townsend" as a passage off Point Wilson, not a call at the town.
 With the canal drawn, the town pulled legs such as Shilshole to Victoria
@@ -88,10 +96,8 @@ outside route.
 
 ## Consequences
 
-- Dashed legs fall from 1,406 to 252 at 50 ft. Eight legs lost a track, all
-  between Port Townsend and Anacortes, Bellingham or Squalicum. It went in
-  under Deception Pass Bridge and straight back out.
-- Two of the 1,162 recovered legs still cross more than 50 m of land. They
+- Dashed legs fall from 1,406 to 224 at 50 ft. No leg lost its track.
+- Two of the 1,182 recovered legs still cross more than 50 m of land. They
   use a network line in the Duwamish Waterway that already did.
 - With masts of 30, 50, 54, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
   track passes a fixed span that the mast does not clear. The canal bridge

@@ -35,6 +35,7 @@ import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import { buildShoals, segmentPenalties, withShoals, type Shoals } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { deceptionWestJoin } from "./mesh/deception-west";
 import { portTownsendCanal } from "./mesh/port-townsend-canal";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
@@ -339,6 +340,13 @@ const CHARTED_ENDS: readonly LocationRecord[] = CHARTED.flatMap(({ line, ends: [
     return { slug: slug as string, name: slug as string, region: "US", lon, lat, requireWaterCell: true };
   })
 );
+
+/** A join only works on exact vertices, so fail if a rebuild has moved one. */
+const requireSharedVertices = (id: string, join: readonly LonLat[], edges: readonly BuiltEdge[]) => {
+  const vertices = new Set(edges.flatMap(({ line }) => line.map(([lon, lat]) => `${round(lon)},${round(lat)}`)));
+  const missing = join.filter(([lon, lat]) => !vertices.has(`${lon},${lat}`));
+  if (missing.length > 0) throw new Error(`${id}: no line passes through ${missing.join(" or ")}`);
+};
 
 interface BuiltCorridor {
   readonly spec: CorridorSpec;
@@ -1154,6 +1162,22 @@ function traceNetwork(
       geometry: { type: "LineString", coordinates: line },
     });
   }
+  requireSharedVertices("deception-west", deceptionWestJoin, harbourEdges);
+  features.push({
+    type: "Feature",
+    properties: {
+      kind: "corridor",
+      id: "deception-west",
+      name: "Open water link",
+      corridorClass: "secondary",
+      zone: "north-sound",
+      passIds: [],
+      obstructionIds: [],
+      lengthNm: Math.round(lengthNm(deceptionWestJoin) * 10) / 10,
+      note: "Open water west of Deception Pass, joining the lines south and north.",
+    },
+    geometry: { type: "LineString", coordinates: deceptionWestJoin },
+  });
   for (const spur of spurs) {
     features.push({
       type: "Feature",
@@ -1238,6 +1262,7 @@ function traceNetwork(
   const components = countComponents([
     ...corridorLines.values(),
     ...CHARTED.map(({ line }) => line),
+    deceptionWestJoin,
     ...spurs.map((spur) => spur.line),
     ...harbourEdges.map((edge) => edge.line),
   ]);
@@ -1267,7 +1292,7 @@ function traceNetwork(
         "A planning aid, not a chart. Corridors follow the middle of navigable water as OSM " +
         "describes the shoreline; they carry no soundings, clear no rocks and may cross shoals. Navigate from " +
         "current charts.",
-      corridorCount: corridorList.length + 1,
+      corridorCount: features.filter(({ properties }) => properties.kind === "corridor").length,
       spurCount: spurs.length,
       edgeCount: harbourEdges.length,
       harbourCount: locations.length,
