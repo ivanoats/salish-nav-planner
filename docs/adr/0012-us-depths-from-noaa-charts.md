@@ -57,7 +57,7 @@ npm run mesh
 
 ## Consequences
 
-- Lines over ground that dries fall from 267 to 90. Most of what is left is in
+- Lines over ground that dries fall from 267 to 93. Most of what is left is in
   the Ship Canal, the Duwamish and the lakes, which the shoreline data closes
   and which are drawn straight across.
 - Some harbours are themselves charted under 1.8 m on the way in, so their

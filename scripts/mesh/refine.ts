@@ -263,16 +263,23 @@ export const refineLines = (
   }
   const settle = (point: LonLat): LonLat => moved.get(keyOf(point)) ?? point;
 
+  /**
+   * The points a new line must still pass: the ends, the junctions, and other
+   * meeting points if the stretch is ashore nowhere. The rest came from the raster.
+   */
+  const stopsOf = (span: readonly LonLat[]) => {
+    const ashore = crossesShore(span);
+    return span.filter((point, i) =>
+      i === 0 || i === span.length - 1 || isJunction(point) || (!ashore && isMeeting(point)));
+  };
+
   const searched = new Map<string, LonLat[] | null>();
   const retrace = (span: readonly LonLat[], startAshore: boolean, endAshore: boolean) => {
     const sea = span.find(atSea);
     if (sea === undefined) return null;
     const grid = fineGrid(shoreline, span, sea, shoals);
     if (grid === null) return null;
-    // Only the ends and the junctions are fixed, and other meeting points where
-    // the stretch is ashore nowhere. The rest came from the raster.
-    const fixed = crossesShore(span) ? isJunction : (point: LonLat) => isJunction(point) || isMeeting(point);
-    const stops = span.filter((point, i) => i === 0 || i === span.length - 1 || fixed(point));
+    const stops = stopsOf(span);
     const out: LonLat[] = [];
     for (let i = 0; i + 1 < stops.length; i++) {
       const ends = [stops[i], stops[i + 1]].map((stop) => {
