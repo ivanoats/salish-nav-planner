@@ -8,16 +8,18 @@ import type { LonLat } from "./types";
  * side by side here, but shared no vertex west of the bridge. Every point is
  * already a vertex of one of them, so none of those lines moves.
  *
- * US5SEAQH, edition 1. Charted at 36.5 m or more throughout, over 600 m from
- * land and 1.2 NM from the bridge.
+ * US5SEAQH, edition 1. Charted at 18.2 m or more throughout, 400 m or more from
+ * land and over 1 NM from the bridge.
  */
 export const deceptionWestJoin: readonly LonLat[] = [
-  // Orcas, Rosario and Thatcher Pass lines, north of Deception Island.
-  [-122.67485, 48.41383],
+  // Most lines out of the pass, north of Deception Island.
+  [-122.67031, 48.4124],
   // The reviewed line to Port Townsend.
   [-122.68, 48.411],
   // Anacortes and Blakely Island lines.
   [-122.68621, 48.41958],
-  // Skyline lines.
-  [-122.68621, 48.42174],
+  // Skyline and Spencer Spit lines.
+  [-122.68621, 48.4203],
+  // Orcas and West Sound lines.
+  [-122.68962, 48.42246],
 ];

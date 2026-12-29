@@ -277,6 +277,25 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     corridorClass: "secondary",
     zone: "south-sound",
     passId: "pickering-passage",
+    startsOn: "hammersley-inlet",
+    endsOn: "case-inlet-west",
+    note: "West of Harstine Island, from Hammersley Inlet to Case Inlet.",
+    path: [
+      [-122.929, 47.2085],
+      [-122.9335, 47.218],
+      [-122.9281, 47.2439],
+      [-122.9236, 47.2539],
+      [-122.9213, 47.2798],
+      [-122.9088, 47.287],
+      [-122.888, 47.2895],
+      [-122.84863, 47.3064],
+    ],
+  },
+  {
+    id: "case-inlet-west",
+    name: "Case Inlet, west side",
+    corridorClass: "secondary",
+    zone: "south-sound",
     startsOn: "squaxin-passage",
     path: [
       [-122.89293, 47.19501],
@@ -293,7 +312,7 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     corridorClass: "secondary",
     zone: "south-sound",
     startsOn: "south-sound-main",
-    endsOn: "pickering-passage",
+    endsOn: "case-inlet-west",
     path: [
       [-122.79, 47.155],
       [-122.8, 47.19],
@@ -334,7 +353,8 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
       [-122.708, 47.28],
       [-122.712, 47.31],
       [-122.706, 47.34],
-      [-122.69529, 47.36245],
+      // Dries at the head, past here (US4WA1FJ).
+      [-122.7042, 47.3465],
     ],
   },
   {
@@ -480,8 +500,8 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
       [-122.515, 48.15],
       [-122.532, 48.2],
       [-122.535, 48.25],
-      [-122.52, 48.29],
-      [-122.5, 48.33],
+      // Skagit Bay carries on from here on charted points, in swinomish.ts.
+      [-122.538, 48.262],
     ],
   },
   {
@@ -497,31 +517,15 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     ],
   },
   {
-    id: "skagit-bay",
-    name: "Skagit Bay",
-    corridorClass: "secondary",
-    zone: "north-sound",
-    startsOn: "saratoga-passage",
-    note: "Shoal and shifting off the Skagit flats; the marked channel along the Whidbey shore is the only reliable water.",
-    path: [
-      [-122.5, 48.33],
-      [-122.51, 48.36],
-      [-122.53741, 48.38221],
-      [-122.545, 48.398],
-      [-122.585, 48.401],
-    ],
-  },
-  {
     id: "deception-pass",
     name: "Deception Pass",
     corridorClass: "pass",
     zone: "north-sound",
     passId: "deception-pass",
     obstructionIds: ["deception-pass-bridge", "canoe-pass-bridge"],
-    startsOn: "skagit-bay",
     note: "Plan for slack water. Check the main span clearance and overhead cables.",
     path: [
-      [-122.6, 48.4],
+      [-122.598, 48.4157],
       [-122.6246, 48.4012],
       [-122.6428, 48.4064],
       [-122.6552, 48.4085],
