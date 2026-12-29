@@ -55,6 +55,20 @@ describe("the Port Townsend Canal line", () => {
   });
 });
 
+describe("charted dangers near the canal", () => {
+  const metresFrom = (lat: number, lon: number) =>
+    Math.min(...lines.map(({ line }) => 1852 *
+      (projectOntoPolyline({ lat, lon }, line.map(([x, y]) => ({ lon: x, lat: y })))?.offsetNm ?? Infinity)));
+
+  it("keeps every line 120 m from the wreck in Port Townsend Bay", () => {
+    expect(metresFrom(48.09167, -122.75835)).toBeGreaterThan(120);
+  });
+
+  it("keeps every line 250 m from the middle of Colvos Rocks", () => {
+    expect(metresFrom(47.9503, -122.669)).toBeGreaterThan(250);
+  });
+});
+
 describe.each([
   { from: "port_hadlock", to: "port_ludlow", nm: 9, via: ["Port Townsend Canal"] },
   { from: "port_townsend", to: "port_ludlow", nm: 13, via: [] },

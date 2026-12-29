@@ -554,7 +554,9 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     path: [
       // Meets Hood Canal off Foulweather Bluff, where harbour lines join too.
       [-122.63282, 47.93881],
-      [-122.66236, 47.94743],
+      // East of Colvos Rocks, and no further round them than it needs to be.
+      [-122.6575, 47.9445],
+      [-122.6615, 47.9540],
       [-122.69, 47.985],
       [-122.705, 48.0],
       [-122.717, 48.013],

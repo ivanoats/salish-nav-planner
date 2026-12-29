@@ -42,8 +42,8 @@ Passage.
 The accepted track sets the bridges shown for the leg. Drop a guessed fixed
 bridge only when the track is within 15% of the published mileage. A longer
 track suggests that the tables did go under it. Port Ludlow to Port Townsend
-is published as 13 NM, and is 13.6 by the canal but 15.6 around Marrowstone
-Island. A 25% limit would recover 20 more legs, all 15 to 24% too long.
+is published as 13 NM, and is 13.8 by the canal but 15.8 around Marrowstone
+Island. A 25% limit would recover 22 more legs, all 15 to 25% too long.
 
 Deception Pass and Canoe Pass lie either side of one island. A track counts
 only the nearer of the two.
@@ -73,7 +73,10 @@ naval restricted area off Walan Point (33 CFR 334.1270).
 Close the raster round two dangers that the coastline leaves out and that
 NOAA's charts put under traced lines here: Colvos Rocks, and a dangerous wreck
 in Port Townsend Bay. Only reviewed waters have such entries, so other lines
-can still pass over charted rocks.
+can still pass over charted rocks. Tests hold every line 120 m from the wreck
+and 250 m from the middle of the rocks. Port Ludlow to Sucia Island went close
+by the rocks. Clear of them it is 66.2 NM, just over its 66.0 NM limit, so it
+is dashed again.
 
 Read "Port Townsend" as a passage off Point Wilson, not a call at the town.
 With the canal drawn, the town pulled legs such as Shilshole to Victoria
