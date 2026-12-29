@@ -136,7 +136,7 @@ export const createComposition = ({
       const { days, graph: reachable } = trackedTrip(input, mesh);
       const current = days.find((day) => day.dayNumber === dayNumber)?.toSlug;
       const slugs = candidatesForDay({ ...input, graph: reachable }, dayNumber).map(({ slug }) => slug);
-      const at = slugs.findIndex((slug) => slug === current);
+      const at = slugs.indexOf(current ?? "");
       return [...slugs.slice(at + 1), ...slugs.slice(0, at + 1)]
         .find((slug) => reaches(input, dayNumber, slug, mesh)) ?? null;
     },
