@@ -585,3 +585,10 @@ NEXT_PUBLIC_CHART_PMTILES_URL="http://localhost:8080/../data/tiles/bc-charts-pm.
 
 Never bake this into a public deploy — the underlying CHS ENC data is
 licensed to the registrant only.
+
+## License
+
+The code is released under the [MIT License](LICENSE). Third-party route
+data, charts and map tiles keep their own terms. See [Data](#data),
+[Basemaps](#basemaps) and
+[Optional local chart overlay](#optional-local-chart-overlay).
