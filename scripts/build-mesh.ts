@@ -34,10 +34,10 @@ import {
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import { buildShoals, segmentPenalties, withShoals, type Shoals } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { chartedExitFor, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { deceptionWestJoin } from "./mesh/deception-west";
 import { portTownsendCanal } from "./mesh/port-townsend-canal";
-import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
+import { laConnerExits, skagitBay } from "./mesh/swinomish";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
 import { GEORGIA_CORRIDORS } from "./mesh/skeleton-georgia";
@@ -298,15 +298,21 @@ interface ChartedChannel {
   readonly line: readonly LonLat[];
   /** Corridors this channel joins, which then need no link of their own. */
   readonly joins?: readonly [first: string, last: string];
-  /** What the first and last points are called in the build's warnings. */
-  readonly ends: readonly [first: string, last: string];
+  /**
+   * What the first and last points are called in the build's warnings. Null
+   * when that end is already a point on another charted channel.
+   */
+  readonly ends: readonly [first: string | null, last: string];
+  /** Set when the channel is not itself a timed pass. */
+  readonly untimed?: true;
 }
 
 /**
- * Cuts too narrow for the raster. They are charted, not traced, so each is
+ * Channels the raster cannot follow, mostly cuts narrower than a cell. They are charted, not traced, so each is
  * emitted as it stands and its two ends are joined to the network like
- * harbours. Each id is also the id of its pass. La Conner is a vertex on
- * Swinomish Channel, so La Conner needs no spur of its own.
+ * harbours. Each id is also the id of its pass, unless untimed. La Conner is a
+ * vertex on Swinomish Channel, so La Conner needs no spur of its own. Skagit Bay
+ * is wide enough, but the raster sees the flats beside its channel as water.
  */
 const CHARTED: readonly ChartedChannel[] = [
   {
@@ -328,6 +334,17 @@ const CHARTED: readonly ChartedChannel[] = [
     joins: ["port-townsend-bay", "oak-bay"],
     ends: ["port-townsend-canal-north", "port-townsend-canal-south"],
   },
+  {
+    id: "skagit-bay",
+    name: "Skagit Bay",
+    zone: "north-sound",
+    note: "Shoal and shifting off the Skagit flats; the marked channel along the Whidbey shore is the only reliable water.",
+    obstructionIds: [],
+    line: skagitBay,
+    // The south end is the south end of the Swinomish line.
+    ends: [null, "skagit-bay-north"],
+    untimed: true,
+  },
 ];
 const CHARTED_IDS: ReadonlySet<string> = new Set(CHARTED.map(({ id }) => id));
 
@@ -335,9 +352,10 @@ const joinedByChart = (left: string, right: string): boolean =>
   CHARTED.some(({ joins }) => joins?.includes(left) && joins.includes(right));
 
 const CHARTED_ENDS: readonly LocationRecord[] = CHARTED.flatMap(({ line, ends: [first, last] }) =>
-  [[first, line[0]], [last, line.at(-1)]].map(([slug, end]) => {
+  [[first, line[0]], [last, line.at(-1)]].flatMap(([slug, end]) => {
+    if (slug === null) return [];
     const [lon, lat] = end as LonLat;
-    return { slug: slug as string, name: slug as string, region: "US", lon, lat, requireWaterCell: true };
+    return { slug: slug as string, name: slug as string, region: "US" as const, lon, lat, requireWaterCell: true };
   })
 );
 
@@ -715,16 +733,18 @@ const traceHarbourEdges = (
       edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed, reviewed: true });
       continue;
     }
-    // La Conner legs follow the charted channel to its end, and only the
-    // water beyond that is traced.
-    const leaving = laConnerExitFor(pair.from, pair.to) ?? [[from.lon, from.lat] as const];
-    const arriving = laConnerExitFor(pair.to, pair.from) ?? [[to.lon, to.lat] as const];
-    const cellFor = (slug: string, end: LonLat): Cell | null =>
-      slug === "la_conner"
-        ? snapToWater(grid, end[0], end[1], { maxCells: 0 })
-        : (harbourCells.get(slug) as Cell);
-    const start = cellFor(pair.from, leaving.at(-1) as LonLat);
-    const finish = cellFor(pair.to, arriving.at(-1) as LonLat);
+    // Some legs follow a charted channel to its end, and only the water
+    // beyond that is traced.
+    const leaving = chartedExitFor(pair.from, pair.to);
+    const arriving = chartedExitFor(pair.to, pair.from);
+    const cellFor = (slug: string, exit: readonly LonLat[] | null): Cell | null => {
+      const end = exit?.at(-1);
+      return end === undefined
+        ? (harbourCells.get(slug) as Cell)
+        : snapToWater(grid, end[0], end[1], { maxCells: 0 });
+    };
+    const start = cellFor(pair.from, leaving);
+    const finish = cellFor(pair.to, arriving);
     const water = waterFor(grid, from, to);
     const path = start === null || finish === null ? null : routeThroughWater(water, start, finish);
     if (path === null) {
@@ -741,8 +761,12 @@ const traceHarbourEdges = (
       from: pair.from,
       to: pair.to,
       publishedNm: pair.nm,
-      line: [...leaving, ...line, ...[...arriving].reverse()],
-      charted: [pair.from === "la_conner" ? leaving.length : 0, pair.to === "la_conner" ? arriving.length : 0],
+      line: [
+        ...(leaving ?? [[from.lon, from.lat] as const]),
+        ...line,
+        ...[...(arriving ?? [[to.lon, to.lat] as const])].reverse(),
+      ],
+      charted: [leaving?.length ?? 0, arriving?.length ?? 0],
     });
   }
   log(`  ${edges.length} traced, ${failed} with no water route`);
@@ -1041,7 +1065,7 @@ function traceNetwork(
   const passOwner = attachMarkers(grid, corridorList, elsewhere(passes), 2, (corridor, id) =>
     corridor.passIds.add(id)
   );
-  for (const id of CHARTED_IDS) passOwner.set(id, id);
+  for (const { id, untimed } of CHARTED) if (!untimed) passOwner.set(id, id);
   // A pass whose published position is a rounded-off degree can sit
   // further from the traced channel than the search allows — Swinomish
   // is named at 122°32'W and dredged at 122°30'W. Where a corridor has
@@ -1145,7 +1169,7 @@ function traceNetwork(
       },
     });
   }
-  for (const { id, name, zone, note, obstructionIds, line } of CHARTED) {
+  for (const { id, name, zone, note, obstructionIds, line, untimed } of CHARTED) {
     features.push({
       type: "Feature",
       properties: {
@@ -1154,7 +1178,7 @@ function traceNetwork(
         name,
         corridorClass: "secondary",
         zone,
-        passIds: [id],
+        passIds: untimed ? [] : [id],
         obstructionIds,
         lengthNm: Math.round(lengthNm(line) * 10) / 10,
         note,
