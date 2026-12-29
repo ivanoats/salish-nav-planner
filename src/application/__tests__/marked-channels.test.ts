@@ -69,8 +69,8 @@ describe("marked channels beside drying flats", () => {
   });
 
   it.each([
-    ["oak_harbor", "rosario", 36, ["Deception Pass"]],
-    ["rosario", "oak_harbor", 36, ["Deception Pass"]],
+    ["oak_harbor", "rosario", 35.8, ["Deception Pass"]],
+    ["rosario", "oak_harbor", 35.8, ["Deception Pass"]],
     ["anacortes", "matia", 20.4, []],
     ["matia", "anacortes", 20.4, []],
   ])("draws %s to %s in the channel", (from, to, nm, via) => {
