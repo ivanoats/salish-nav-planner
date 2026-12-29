@@ -194,6 +194,14 @@ export interface WaterPatch {
   readonly path: readonly (readonly [number, number])[];
 }
 
+/** A charted danger that the coastline leaves in open water. */
+export interface Hazard {
+  readonly name: string;
+  readonly at: readonly [number, number];
+  /** Cells whose centre is this close are closed. */
+  readonly radiusMetres: number;
+}
+
 /** A lake or tidal river the coastline layer does not cover. */
 export interface InlandWater {
   readonly name: string;
@@ -219,6 +227,7 @@ export const buildWaterGrid = (options: {
   readonly seeds: readonly (readonly [number, number])[];
   readonly inland: readonly InlandWater[];
   readonly patches: readonly WaterPatch[];
+  readonly hazards?: readonly Hazard[];
   /** Points that must come out dry, as a check that nothing leaked. */
   readonly mustBeDry: readonly (readonly [number, number])[];
   readonly log?: (message: string) => void;
@@ -723,6 +732,24 @@ export const buildWaterGrid = (options: {
     };
   keepOnlyReachable();
 
+
+  /** Closes the cells round charted dangers. Last, so no bay fill reopens them. */
+  const closeHazards = () => {
+    for (const { at: [hazardLon, hazardLat], radiusMetres } of options.hazards ?? []) {
+      const metresPerLon = METRES_PER_DEGREE_LAT * Math.cos(toRadians(hazardLat));
+      const reachCols = Math.ceil(radiusMetres / (dLon * metresPerLon));
+      const reachRows = Math.ceil(radiusMetres / (dLat * METRES_PER_DEGREE_LAT));
+      for (let r = row(hazardLat) - reachRows; r <= row(hazardLat) + reachRows; r++) {
+        for (let c = col(hazardLon) - reachCols; c <= col(hazardLon) + reachCols; c++) {
+          if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+          const east = (lon(c) - hazardLon) * metresPerLon;
+          const north = (lat(r) - hazardLat) * METRES_PER_DEGREE_LAT;
+          if (Math.hypot(east, north) <= radiusMetres) water[r * cols + c] = 0;
+        }
+      }
+    }
+  };
+  closeHazards();
 
   const clearance = measureClearance(water, cols, rows);
   log("clearance transform done");

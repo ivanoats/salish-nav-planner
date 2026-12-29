@@ -70,6 +70,11 @@ Bay and Oak Bay meet its ends, and one along the east side of Marrowstone
 Island serves taller rigs. The bay corridor stays 300 m or more west of the
 naval restricted area off Walan Point (33 CFR 334.1270).
 
+Close the raster round two dangers that the coastline leaves out and that
+NOAA's charts put under traced lines here: Colvos Rocks, and a dangerous wreck
+in Port Townsend Bay. Only reviewed waters have such entries, so other lines
+can still pass over charted rocks.
+
 Read "Port Townsend" as a passage off Point Wilson, not a call at the town.
 With the canal drawn, the town pulled legs such as Shilshole to Victoria
 through it, 4 NM longer than staying outside. The published mileages fit the

@@ -18,6 +18,7 @@ import {
   buildWaterGrid,
   CELL_METRES,
   loadCoastlineWays,
+  type Hazard,
   type InlandWater,
   type WaterGrid,
   type WaterPatch,
@@ -82,6 +83,17 @@ const MUST_BE_DRY: readonly LonLat[] = [
   [-122.3, 49.2], // Fraser Valley
   [-126.0, 53.0], // BC interior
   [-129.5, 54.0], // Coast Mountains behind Prince Rupert
+];
+
+/**
+ * Dangers in NOAA ENC cells that the coastline does not draw, so a traced line
+ * would run over them. Only those found by a chart review are listed.
+ */
+const HAZARDS: readonly Hazard[] = [
+  // US5SEAKH. Rocks, some drying, spread about 200 m each way from here.
+  { name: "Colvos Rocks", at: [-122.669, 47.9503], radiusMetres: 380 },
+  // US5SEAMG. Charted as dangerous, with no depth given.
+  { name: "Wreck in Port Townsend Bay", at: [-122.75835, 48.09167], radiusMetres: 200 },
 ];
 
 const INLAND: readonly InlandWater[] = [
@@ -740,7 +752,7 @@ const main = () => {
   log(`${shoals?.cells.size ?? 0} shallow cells to route around`);
   const base = buildWaterGrid({
     cacheDir: CACHE_DIR, inlandDir: INLAND_DIR, seeds: SEEDS, inland: INLAND,
-    patches: PATCHES, mustBeDry: MUST_BE_DRY, log,
+    patches: PATCHES, hazards: HAZARDS, mustBeDry: MUST_BE_DRY, log,
   });
   const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
   const trace = (depths: Shoals | null) =>
