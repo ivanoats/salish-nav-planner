@@ -117,7 +117,7 @@ describe("meshPathCoordinates", () => {
   });
 });
 
-it("keeps depth costs on shared segments and reconstructs the independent US network", () => {
+it("keeps depth costs in both networks and leaves Canadian lines out of the US one", () => {
   const graph = buildMeshGraph({
     features: [
       {
@@ -128,15 +128,18 @@ it("keeps depth costs on shared segments and reconstructs the independent US net
         properties: { id: "detour" },
         geometry: { type: "LineString", coordinates: [[0, 0], [1, 1], [2, 0]] },
       },
+      {
+        properties: { id: "canadian" },
+        geometry: { type: "LineString", coordinates: [[0, 0], [2, 0]] },
+      },
       // A pass point can have the same ID as a corridor.
       { properties: { id: "shortcut" }, geometry: { type: "Point", coordinates: [1, 0] } },
     ],
-    shorelineLines: ["shortcut", [[2, 0], [3, 0]]],
+    usLines: ["shortcut", "detour"],
   });
   const end = at("end", 2, 0);
   const canadian = { ...end, region: "CA" as const };
-  expect(meshPathCoordinates(graph, west, canadian)).toEqual([[0, 0], [1, 1], [2, 0]]);
-  expect(meshPathCoordinates(graph, canadian, west)).toEqual([[2, 0], [1, 1], [0, 0]]);
-  expect(meshPathCoordinates(graph, west, end)).toEqual([[0, 0], [1, 0], [2, 0]]);
-  expect(meshPathCoordinates(graph, at("other", 3, 0), west)).toEqual([[3, 0], [2, 0], [1, 0], [0, 0]]);
+  expect(meshPathCoordinates(graph, west, canadian)).toEqual([[0, 0], [2, 0]]);
+  expect(meshPathCoordinates(graph, west, end)).toEqual([[0, 0], [1, 1], [2, 0]]);
+  expect(meshPathCoordinates(graph, end, west)).toEqual([[2, 0], [1, 1], [0, 0]]);
 });

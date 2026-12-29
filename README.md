@@ -297,7 +297,7 @@ signals are combined:
 Both signals are replaced by better evidence once the water network has
 loaded: the bridges listed for a leg are then the ones its track passes. If
 the only water route goes under a fixed span too low for the mast, the
-planner drops that hop and plans again. A mast over 184 ft therefore has no
+planner drops that hop and plans again. A mast over 177 ft therefore has no
 route into Puget Sound south of the Tacoma Narrows. See
 [ADR 0011](docs/adr/0011-search-for-leg-tracks.md). **Verify
 clearances against current charts before you rely on one**; these are

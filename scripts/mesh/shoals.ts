@@ -1,8 +1,9 @@
 /**
  * Water too shallow to route through where there is a way round.
  *
- * The cells come from CHS NONNA-100 by way of `nonna-shoals.py`, and stay
- * in a directory Git ignores. No cell means deep enough *or* unknown.
+ * Canadian cells come from CHS NONNA-100 by way of `nonna-shoals.py`, and stay
+ * in a directory Git ignores. US cells come from NOAA charts by way of
+ * `enc-shoals.py`. No cell means deep enough *or* unknown.
  */
 import { existsSync, readFileSync } from "node:fs";
 import type { LonLat } from "./types";
@@ -28,6 +29,18 @@ export const loadShoals = (path: string): Shoals | null => {
   return makeShoals(file.step, file.cells);
 };
 
+/** `enc-shoals.py` stores runs of cells, [first x, last x], by y. */
+export const loadRuns = (path: string): Shoals => {
+  const { step, rows } = JSON.parse(readFileSync(path, "utf8")) as {
+    step: number; rows: Record<string, [number, number][]>;
+  };
+  const cells: [number, number][] = [];
+  for (const [y, runs] of Object.entries(rows)) {
+    for (const [first, last] of runs) for (let x = first; x <= last; x++) cells.push([x, Number(y)]);
+  }
+  return makeShoals(step, cells);
+};
+
 /** The grid with every cell that touches a shoal marked. */
 export const withShoals = (grid: WaterGrid, shoals: Shoals | null): WaterGrid => {
   if (shoals === null) return grid;
@@ -51,16 +64,18 @@ export const withShoals = (grid: WaterGrid, shoals: Shoals | null): WaterGrid =>
 };
 
 /** An explicit opt-out must also bypass a stale or malformed local file. */
-export function buildShoals(path: string, withoutDepths: boolean): Shoals | null {
+export function buildShoals(paths: { canada: string; us: string }, withoutDepths: boolean): Shoals | null {
   if (withoutDepths) return null;
-  const shoals = loadShoals(path);
+  const shoals = loadShoals(paths.canada);
   if (shoals === null) {
     throw new Error(
-      `${path} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
-        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores Canadian depths."
+      `${paths.canada} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
+        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores depths."
     );
   }
-  return shoals;
+  const us = loadRuns(paths.us);
+  if (us.step !== shoals.step) throw new Error("US and Canadian shoals need the same grid spacing");
+  return { step: shoals.step, cells: new Set([...shoals.cells, ...us.cells]) };
 }
 
 /**

@@ -18,8 +18,8 @@ import type { LonLat } from "./route-line";
 
 /** The subset of the mesh file this needs. */
 export interface MeshFeatureCollection {
-  /** US graph in search order. IDs reuse lines, coordinates replace changed links. */
-  readonly shorelineLines?: readonly (string | readonly LonLat[])[];
+  /** IDs of the lines a trip between US harbours may use. */
+  readonly usLines?: readonly string[];
   readonly features: readonly {
     readonly geometry:
       | { readonly type: "LineString"; readonly coordinates: readonly LonLat[] }
@@ -38,7 +38,8 @@ interface Node {
 
 export interface MeshGraph {
   readonly nodes: readonly Node[];
-  readonly shoreline?: () => MeshGraph;
+  /** The network for a trip between US harbours. */
+  readonly us?: () => MeshGraph;
   /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
   readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
   /** Node index by rounded "lon,lat", the form the mesh file stores. */
@@ -59,23 +60,18 @@ export const reviewedPathCoordinates = (graph: MeshGraph, from: Coordinates, to:
  */
 export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
   const graph = indexMesh(mesh);
-  const { shorelineLines } = mesh;
-  if (!shorelineLines) return graph;
+  const { usLines } = mesh;
+  if (!usLines) return graph;
   // Construct the second index only when a US-only trip needs it. Substituting
   // geometry after the search would leave the wrong junctions in the path.
-  let shoreline: MeshGraph | undefined;
-  const shorelineGraph = () => {
-    if (shoreline) return shoreline;
-    const byId = new Map(mesh.features.filter(f => f.geometry.type === "LineString").map(f => [f.properties.id, f.geometry]));
-    const features = shorelineLines.flatMap(line => {
-      const geometry = typeof line === "string" ? byId.get(line) :
-        { type: "LineString" as const, coordinates: line };
-      return geometry ? [{ properties: {}, geometry }] : [];
-    });
-    shoreline = indexMesh({ features });
-    return shoreline;
+  let us: MeshGraph | undefined;
+  const usGraph = () => {
+    if (us) return us;
+    const ids = new Set<unknown>(usLines);
+    us = indexMesh({ features: mesh.features.filter(({ properties }) => ids.has(properties.id)) });
+    return us;
   };
-  return { ...graph, shoreline: shorelineGraph };
+  return { ...graph, us: usGraph };
 };
 
 function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
@@ -253,7 +249,7 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
   search(graph.nodes.length, (at) => (graph.nodes[at] as Node).edges, start, goal);
 
 const graphFor = (mesh: MeshGraph, from: Endpoint, to: Endpoint): MeshGraph =>
-  from.region === "US" && to.region === "US" ? mesh.shoreline?.() ?? mesh : mesh;
+  from.region === "US" && to.region === "US" ? mesh.us?.() ?? mesh : mesh;
 
 const coordinatesOf = (graph: MeshGraph, path: readonly number[]): LonLat[] =>
   path.map((index) => {

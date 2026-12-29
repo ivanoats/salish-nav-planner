@@ -116,15 +116,17 @@ it("prices only the shallow fraction in either direction, including clipped cell
 it("requires shoals by default and skips even an existing file on explicit opt-out", () => {
   const dir = mkdtempSync(join(tmpdir(), "mesh-shoals-"));
   const path = join(dir, "shoals.json");
+  const paths = { canada: path, us: join(dir, "us.json") };
+  writeFileSync(paths.us, JSON.stringify({ step: 0.001, rows: { 7: [[1, 3], [9, 9]] } }));
   try {
-    expect(() => buildShoals(path, false)).toThrow("MESH_WITHOUT_DEPTHS");
-    expect(buildShoals(path, true)).toBeNull();
+    expect(() => buildShoals(paths, false)).toThrow("MESH_WITHOUT_DEPTHS");
+    expect(buildShoals(paths, true)).toBeNull();
     writeFileSync(path, JSON.stringify({ step: 0.001, cells: [[1, 2]] }));
-    expect(buildShoals(path, false)?.cells.size).toBe(1);
-    expect(buildShoals(path, true)).toBeNull();
+    expect(buildShoals(paths, false)?.cells.size).toBe(5);
+    expect(buildShoals(paths, true)).toBeNull();
     writeFileSync(path, JSON.stringify({ step: 0, cells: [] }));
-    expect(() => buildShoals(path, false)).toThrow("Invalid shoal grid spacing");
-    expect(buildShoals(path, true)).toBeNull();
+    expect(() => buildShoals(paths, false)).toThrow("Invalid shoal grid spacing");
+    expect(buildShoals(paths, true)).toBeNull();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

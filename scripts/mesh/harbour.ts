@@ -55,6 +55,16 @@ const anacortesToBellingham: readonly LonLat[] = [
   [-122.5085, 48.752],
 ];
 
+// The part of it that any leg north from Anacortes can share, to the deep water
+// west of William Point.
+const anacortesNorth = anacortesToBellingham.slice(0, 10);
+
+// US5SEARI and US5SEASI. The same gap, from the north end of Swinomish Channel.
+const laConnerPastSaddlebag: readonly LonLat[] = [
+  ...laConnerExits.north,
+  ...anacortesNorth.slice(6),
+];
+
 // NOAA ENC review and PUG1701 timing in docs/gpx-route-verification.md.
 const eastNarrows: readonly LonLat[] = [
   [-122.627, 48.406],
@@ -210,6 +220,10 @@ export const reviewedEdgeFor = (from: string, to: string) =>
     (item.from === to && item.to.includes(from))
   );
 
+// The raster sees the Padilla Bay flats as open water, and these legs crossed them.
+const northFromAnacortes: ReadonlySet<string> = new Set(["jones", "matia", "sandy_point", "sucia"]);
+const northFromLaConner: ReadonlySet<string> = new Set(["bellingham", "clark_island", "squalicum"]);
+
 /**
  * The charted start of a leg whose far end is traced, or null. Coupeville's
  * own approach is not reviewed, so only the water north of it is fixed.
@@ -217,6 +231,8 @@ export const reviewedEdgeFor = (from: string, to: string) =>
 export const chartedExitFor = (from: string, to: string): readonly LonLat[] | null => {
   if (to === "coupeville" && from === "cornet_bay") return [...skagitBayToCornetBay].reverse();
   if (to === "coupeville" && from === "deception_pass") return [...skagitBayToPass].reverse();
+  if (from === "anacortes" && northFromAnacortes.has(to)) return anacortesNorth;
+  if (from === "la_conner" && northFromLaConner.has(to)) return laConnerPastSaddlebag;
   return laConnerExitFor(from, to);
 };
 

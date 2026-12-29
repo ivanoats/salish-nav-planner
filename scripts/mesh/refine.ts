@@ -173,8 +173,6 @@ export interface RefineLine {
   readonly joins: boolean;
   /** Leave the line's own course alone; only follow junctions that move. */
   readonly keep?: boolean;
-  /** Trace by the shoreline alone, as for legs the depths do not cover. */
-  readonly ignoreShoals?: boolean;
 }
 
 export interface RefineResult {
@@ -231,7 +229,7 @@ export const refineLines = (
       let grid: WaterGrid | null | undefined;
       for (const point of span) {
         if (!isJunction(point) || atSea(point) || moved.has(keyOf(point))) continue;
-        grid ??= fineGrid(shoreline, span, sea, item.ignoreShoals === true ? null : shoals);
+        grid ??= fineGrid(shoreline, span, sea, shoals);
         if (grid === null) break;
         const cell = snapToWater(grid, point[0], point[1], { maxCells: SNAP_CELLS, wantClearance: 2 });
         if (cell !== null) moved.set(keyOf(point), [grid.lon(cell.col), grid.lat(cell.row)]);
@@ -282,10 +280,10 @@ export const refineLines = (
       const span = item.line.slice(from, to + 1);
       const startAshore = from === 0 && item.harbourStart === true;
       const endAshore = to === item.line.length - 1 && item.harbourEnd === true;
-      const key = `${startAshore}|${endAshore}|${item.joins}|${item.ignoreShoals === true}|${span.map(keyOf).join("|")}`;
+      const key = `${startAshore}|${endAshore}|${item.joins}|${span.map(keyOf).join("|")}`;
       let leg = searched.get(key);
       if (leg === undefined) {
-        leg = retrace(span, startAshore, endAshore, item.ignoreShoals === true ? null : shoals);
+        leg = retrace(span, startAshore, endAshore, shoals);
         searched.set(key, leg);
       }
       if (leg === null) unresolved.push(item.id);
