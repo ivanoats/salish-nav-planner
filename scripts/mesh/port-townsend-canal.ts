@@ -6,8 +6,8 @@ import type { LonLat } from "./types";
  * The dredged cut is 23 m wide and the raster's cells are 80 m, so the raster
  * closes it. Corridors in Port Townsend Bay and Oak Bay meet its two ends.
  *
- * US5SEALG. Down the middle of the dredged area, which is charted at 3.6 m or
- * more, then through water charted at 9.1 m or more to each end.
+ * US5SEALG. The middle half of the cut is charted at 4.0 m. Outside
+ * the cut the lowest depth area bound along the line is 3.6 m.
  */
 export const portTownsendCanal: readonly LonLat[] = [
   [-122.7425, 48.0405],

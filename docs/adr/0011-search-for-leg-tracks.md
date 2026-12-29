@@ -106,7 +106,7 @@ outside route.
 - With masts of 30, 50, 54, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
   track passes a fixed span that the mast does not clear. The canal bridge
   takes 54 ft and stops 55.
-- A mast too tall for the only way in now has no route. Above 177 ft that
+- A mast too tall for the only way in now has no route. Above 176 ft that
   closes Puget Sound south of the Tacoma Narrows. Above 197 ft it closes
   Vancouver Harbour. Planning can then take a few seconds.
 - A tall mast can still be sent round a guessed bridge that the water route

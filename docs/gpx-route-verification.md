@@ -263,6 +263,58 @@ The chart warns of strong tidal current anomalies in the canal, and reported
 shoaling beside it in 2005. This is a chart screen, not a survey. Water levels
 and currents at the time of transit still need checking.
 
+### GPX recheck after PR #83
+
+On 2026-12-29, after rebuilding the depth-aware mesh from #85, I checked
+both directions of each trip against the active
+[NOAA ENCs][noaa-enc] with updates applied. The check intersected complete
+exported lines with chart features, using the most detailed available
+`M_COVR` coverage and removing exclusions. The following tracks had no
+land or shoreline construction crossings and continuous `DEPARE` or
+`DRGARE` coverage with a lower bound of at least 7 ft (2.1336 m).
+
+| Trip | Mast (ft) | GPX (NM) | Result |
+| --- | ---: | ---: | --- |
+| Port Hadlock to Port Ludlow | 54 | 9.76 | Via the canal |
+| Port Hadlock to Port Ludlow | 55 | 38.92 | Around Marrowstone Island |
+| Port Townsend to Port Ludlow | 54 | 14.51 | Via Port Hadlock and the canal |
+| Port Townsend to Port Ludlow | 55 | 34.16 | Around Marrowstone Island |
+| Port Townsend to Orcas | 50 | 38.98 | No Deception Pass bridge crossing or reversal |
+| Edmonds to Shilshole | 185 | 9.28 | Day one of the destination change test |
+| Shilshole to Oak Harbor | 185 | 42.81 | Reachable replacement on day two |
+
+The canal routes cross the 17.6 m bridge and a 27.4 m cable in US5SEALG.
+The detours cross neither. US5WA1HL, US5SEAGK and US5SEAOH respectively
+showed shallow areas at Orcas, Shilshole and Oak Harbor. Before this
+change, the #85 tracks clipped 51.5 m of a 1.8 m area at Orcas, 14.4 to
+16.8 m of a 0.5 m dredged area at Shilshole, and 203.2 m of a 1.8 m
+area at Oak Harbor.
+
+All 47 changed approaches passed the same depth screen through their
+offshore junctions, including 24 at Orcas, 19 westbound departures at
+Shilshole and four at Oak Harbor. The Oak Harbor spur now follows the
+charted channel to the south before joining the Penn Cove corridor.
+The tests in `charted-trips.test.ts`
+pin the GPX points in both directions. Recheck changed tracks before
+updating those digests.
+
+**Longbranch remains open for depth review under #53.** US5SEABI gives
+54.8 m at both central Tacoma Narrows spans. With 3 ft for gear the
+planner permits a 176 ft mast and blocks 177 ft and taller on this trip.
+At 185 ft the day picker skips the apparently available route through
+Gig Harbor and offers Oak Harbor instead.
+
+The 176 ft Shilshole to Longbranch control failed the depth screen in
+both directions. The track crossed 14.8 m of a 0 m lower-bound area at
+Narrows Marina (US5OLMDH) and 335.6 m
+of a 1.8 m area at Longbranch (US5OLMDF), including two pontoon crossings.
+The track also intersects an obstruction charted at 9.1 m in US5OLMDH. Bridge
+clearance alone does not establish a usable approach.
+
+The checks above do not assess transit permissions, traffic, tide or
+current. Charted regulated areas intersect the tracks, including the
+Admiralty Inlet Entrance naval restricted area on the Orcas trip.
+
 ### Other La Conner legs
 
 **Land crossings corrected on 2026-12-24. Depth review remains open.** The
