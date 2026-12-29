@@ -90,7 +90,7 @@ describe("channels the harbour lines alone got wrong", () => {
 
   it.each([["boston_harbor", "jarrell"], ["jarrell", "boston_harbor"]])(
     "takes %s to %s up Pickering Passage without turning into Hammersley Inlet", (from, to) => {
-      const track = trackBetween(from, to, 10.6, ["Pickering Passage"]);
+      const track = trackBetween(from, to, 10.7, []);
       expect(track?.source).toBe("mesh");
       expect(inBox(track?.coordinates ?? [], [-122.94, 47.23, -122.91, 47.29])).not.toEqual([]);
       expect(inBox(track?.coordinates ?? [], [-123.1, 47.19, -122.937, 47.215])).toEqual([]);

@@ -507,22 +507,22 @@ every harbour pair the tables publish a distance for and reports the
 legs that come out far longer. Nothing in the build can tell you the
 network is the wrong *shape* — every line wet, every piece joined, and
 Port Ludlow still reachable only by running up Admiralty Inlet, through
-the Port Townsend Canal and back down. 4,074 published legs say
+the Port Townsend Canal and back down. 4,076 published legs say
 otherwise, and they are independent of anything the build believes. It
-also sets aside 30 rows whose published figure is shorter than a
+also sets aside 28 rows whose published figure is shorter than a
 straight line between the two harbours, which are bad table rows rather
 than mesh faults.
 
-The current build traces 213 corridors, 970 published legs and spurs for all
-220 harbours, and comes out as a single connected network of 8,735 vertices.
+The current build traces 215 corridors, 969 published legs and spurs for all
+220 harbours, and comes out as a single connected network of 9,364 vertices.
 An independent check finds 18 lines over land, all in US waters; see the
 [route review](docs/canadian-route-review.md#what-remains). Against the tables:
 
 | Mesh longer than published by | Legs |
 | --- | --- |
-| more than 10% | 1,207 |
-| more than 25% | 203 |
-| more than 50% | 30 |
+| more than 10% | 1,214 |
+| more than 25% | 207 |
+| more than 50% | 32 |
 | more than 100% | 9 |
 
 Some overhead is expected and wanted — a corridor runs down the middle

@@ -65,6 +65,13 @@ npm run mesh
 
 ## Consequences
 
+Figures are for all 4,982 published legs, both ways, with a 50 ft mast.
+
+- Water routes with over 200 m in charted US shallows fall from 1,380 to 548,
+  and those with over 1 km from 460 to 20.
+- Dashed legs fall from 224 to 190, and no leg loses its water route.
+- Eighteen legs, counting both ways, are longer by over 1 NM or 10%. Shilshole
+  to Skyline grows most, from 60.5 to 63.5 NM.
 - Lines over ground that dries fall from 267 to 93. Most of what is left is in
   the Ship Canal, the Duwamish and the lakes, which the shoreline data closes
   and which are drawn straight across.
