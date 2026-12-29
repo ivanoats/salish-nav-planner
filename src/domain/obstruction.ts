@@ -3,6 +3,9 @@ import type { Coordinates } from "./location";
 import type { RouteLeg } from "./route";
 import { normalizeName } from "./slug";
 
+/** What decides which spans a leg passes: its ends and the passages it names. */
+type LegPassages = Pick<RouteLeg, "from" | "to" | "via">;
+
 /**
  * Something you have to fit *under*. Bridges mostly, plus the occasional
  * overhead cable.
@@ -44,7 +47,7 @@ export interface Obstruction extends Coordinates {
 
 export const hasReviewedCrossing = (
   span: Obstruction,
-  leg: Pick<RouteLeg, "from" | "to" | "via">
+  leg: LegPassages
 ): boolean => span.reviewedPairs?.some(([a, b, via]) => {
   const matches = (leg.from === a && leg.to === b) || (leg.from === b && leg.to === a);
   return matches && (via === undefined || leg.via.some((name) => normalizeName(name) === normalizeName(via)));
@@ -52,7 +55,7 @@ export const hasReviewedCrossing = (
 
 export const bypassesAdjacentSpan = (
   span: Obstruction,
-  leg: Pick<RouteLeg, "from" | "to" | "via">,
+  leg: LegPassages,
   spans: readonly Obstruction[]
 ): boolean => span.adjacentTo !== undefined && spans.some(
   (other) => other.id === span.adjacentTo && hasReviewedCrossing(other, leg)
@@ -82,12 +85,12 @@ const crossesShipCanalSection = (
  */
 export const isKnownCrossing = (
   span: Obstruction,
-  leg: Pick<RouteLeg, "from" | "to" | "via">
+  leg: LegPassages
 ): boolean => {
-  const names = [span.name, ...(span.aliases ?? [])].map(normalizeName);
+  const names = new Set([span.name, ...(span.aliases ?? [])].map(normalizeName));
   return crossesShipCanalSection(span.shipCanalSection, leg) ||
     hasReviewedCrossing(span, leg) ||
-    leg.via.some((name) => names.includes(normalizeName(name)));
+    leg.via.some((name) => names.has(normalizeName(name)));
 };
 
 /** A track this close to a span counts as passing it. */
@@ -100,7 +103,7 @@ export const BRIDGE_TRACK_OFFSET_NM = 0.25;
  */
 export const spansOnTrack = (
   spans: readonly Obstruction[],
-  leg: Pick<RouteLeg, "from" | "to" | "via">,
+  leg: LegPassages,
   line: readonly Coordinates[]
 ): Obstruction[] => {
   const offsets = new Map(
