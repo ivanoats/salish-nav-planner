@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { routeThroughWater, stringPullThroughWater, type Cell } from "./router";
-import { buildShoals, loadShoals, makeShoals, segmentPenalties, withShoals } from "./shoals";
+import { buildShoals, coarsen, loadShoals, makeShoals, segmentPenalties, withShoals } from "./shoals";
 import { measureClearance, type WaterGrid } from "./water-grid";
 
 const COLS = 60;
@@ -86,6 +86,15 @@ it("marks every finer cell a shoal touches", () => {
   expect(marked[14 * COLS + 14]).toBe(0);
 });
 
+it("widens cells where most of the wide cell is shallow, west of Greenwich too", () => {
+  const cells: [number, number][] = [];
+  for (let x = -612_502; x <= -612_498; x++) for (let y = 240_000; y <= 240_002; y++) cells.push([x, y]);
+  const full = coarsen(makeShoals(0.0002, cells), 5);
+  expect(full.step).toBeCloseTo(0.001);
+  expect(full.cells).toEqual(makeShoals(0.001, [[-122_500, 48_000]]).cells);
+  expect(coarsen(makeShoals(0.0002, cells.slice(0, 10)), 5).cells.size).toBe(0);
+});
+
 it("says when there is no depth file", () => {
   expect(loadShoals("/nonexistent/shoals.json")).toBeNull();
 });
@@ -105,12 +114,12 @@ it("does not simplify a clear path across even a short shoal corner", () => {
 
 it("prices only the shallow fraction in either direction, including clipped cells", () => {
   const shoals = makeShoals(1, [[18, 20]]);
-  const penalties = segmentPenalties(shoals, [[10, 10], [23, 28], [10, 10], [10, 14]]);
+  const penalties = segmentPenalties([shoals], [[10, 10], [23, 28], [10, 10], [10, 14]]);
   expect(penalties?.[0]).toBeGreaterThan(0);
   expect(penalties?.[1]).toEqual(penalties?.[0]);
   expect(penalties?.[2]).toBeUndefined();
-  expect(segmentPenalties(shoals, [[18, 19], [18, 21]])).toEqual({ 0: 2.5 });
-  expect(segmentPenalties(shoals, [[17, 20], [18, 21]])).toBeUndefined();
+  expect(segmentPenalties([shoals], [[18, 19], [18, 21]])).toEqual({ 0: 2.5 });
+  expect(segmentPenalties([shoals], [[17, 20], [18, 21]])).toBeUndefined();
 });
 
 it("requires shoals by default and skips even an existing file on explicit opt-out", () => {
@@ -122,7 +131,7 @@ it("requires shoals by default and skips even an existing file on explicit opt-o
     expect(() => buildShoals(paths, false)).toThrow("MESH_WITHOUT_DEPTHS");
     expect(buildShoals(paths, true)).toBeNull();
     writeFileSync(path, JSON.stringify({ step: 0.001, cells: [[1, 2]] }));
-    expect(buildShoals(paths, false)?.cells.size).toBe(5);
+    expect(buildShoals(paths, false)?.raster.cells.size).toBe(5);
     expect(buildShoals(paths, true)).toBeNull();
     writeFileSync(path, JSON.stringify({ step: 0, cells: [] }));
     expect(() => buildShoals(paths, false)).toThrow("Invalid shoal grid spacing");

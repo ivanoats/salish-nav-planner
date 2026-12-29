@@ -32,7 +32,7 @@ import {
   type Cell,
 } from "./mesh/router";
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
-import { buildShoals, segmentPenalties, withShoals, type Shoals } from "./mesh/shoals";
+import { buildShoals, segmentPenalties, withShoals, type ShoalLayers } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { chartedExitFor, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { deceptionWestJoin } from "./mesh/deception-west";
@@ -778,20 +778,22 @@ const main = () => {
   log(`${locations.length} locations`);
 
   const shoals = buildShoals(SHOALS_PATHS, process.env.MESH_WITHOUT_DEPTHS === "1");
-  log(`${shoals?.cells.size ?? 0} shallow cells to route around`);
+  log(`${shoals?.raster.cells.size ?? 0} shallow cells to route around`);
   const base = buildWaterGrid({
     cacheDir: CACHE_DIR, inlandDir: INLAND_DIR, seeds: SEEDS, inland: INLAND,
     patches: PATCHES, hazards: HAZARDS, mustBeDry: MUST_BE_DRY, log,
   });
   const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
-  const { collection, warnings } = traceNetwork(withShoals(base, shoals), shoals, locations, shoreline, log);
+  const { collection, warnings } = traceNetwork(
+    withShoals(base, shoals?.raster ?? null), shoals, locations, shoreline, log
+  );
   // A US trip must not shortcut via another country's harbour entrances.
   const canadian = new Set(locations.filter(l => l.region === "CA").map(l => l.slug));
   const usLines: string[] = [];
   for (const { properties, geometry } of collection.features) {
     if (geometry.type !== "LineString") continue;
     if (shoals && !properties.reviewed && !CHARTED_IDS.has(properties.id)) {
-      properties.segmentPenalties = segmentPenalties(shoals, geometry.coordinates);
+      properties.segmentPenalties = segmentPenalties([shoals.canada, shoals.us], geometry.coordinates);
     }
     const ends = [properties.slug, properties.from, properties.to];
     if (!ends.some(slug => typeof slug === "string" && canadian.has(slug))) usLines.push(properties.id);
@@ -813,7 +815,7 @@ const main = () => {
 };
 
 function traceNetwork(
-  grid: WaterGrid, shoals: Shoals | null, locations: ReturnType<typeof loadLocations>,
+  grid: WaterGrid, shoals: ShoalLayers | null, locations: ReturnType<typeof loadLocations>,
   shoreline: Shoreline, log: (message: string) => void
 ) {
   const warnings: string[] = [];

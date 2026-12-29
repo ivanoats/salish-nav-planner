@@ -28,7 +28,7 @@ def chart(area, depth, **layers):
 
 class EncShoals(unittest.TestCase):
     def found(self, *charts):
-        return [(x + 123000, y - 48000) for x, y in enc.shoals(charts, bounds=BOUNDS)]
+        return [(x + round(123 / enc.STEP), y - round(48 / enc.STEP)) for x, y in enc.shoals(charts, bounds=BOUNDS)]
 
     def test_lists_water_under_the_contour(self):
         self.assertEqual(self.found((12000, chart(cell(2, 3), 0))), [(2, 3)])
@@ -55,8 +55,9 @@ class EncShoals(unittest.TestCase):
             ("OBSTRN", {"CATOBS": 6}, True), ("OBSTRN", {"CATOBS": 7}, False),
         ]:
             with self.subTest(layer=layer, values=values):
-                deep = chart(cell(0, 0, 9), 18.2, **{layer: [feature(middle, **values)]})
-                self.assertEqual(self.found((12000, deep)), [(4, 4)] if marked else [])
+                deep = chart(cell(0, 0, 40), 18.2, **{layer: [feature(middle, **values)]})
+                around = [(x, y) for x in range(18, 23) for y in range(18, 23)]
+                self.assertEqual(self.found((12000, deep)), around if marked else [])
 
 
 if __name__ == "__main__":

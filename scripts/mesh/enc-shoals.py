@@ -16,8 +16,9 @@ from rasterio.transform import from_origin
 from shapely.geometry import shape
 
 OUT = Path(__file__).resolve().parents[2] / "scripts/mesh/us-shoals.json"
-STEP = 0.001   # Degrees. Cells are centred on multiples, as in nonna-shoals.py.
-SPLIT = 10     # Samples along each side of a cell.
+STEP = 0.0002  # Degrees. Fine enough to leave a marked channel open beside its banks.
+SPLIT = 2      # Samples along each side of a cell.
+REACH = 2      # Cells marked each way around a danger, so lines pass about 40 m clear.
 MIN_DEPTH = 1.8  # Metres. The 6 ft contour, the nearest one NOAA draws to 7 ft.
 WEST, SOUTH, EAST, NORTH = -124.85, 47.0, -122.0, 49.05
 UNKNOWN, DEEP, SHALLOW = 0, 1, 2
@@ -97,7 +98,9 @@ def shoals(charts, min_depth=MIN_DEPTH, bounds=(WEST, SOUTH, EAST, NORTH)):
     found = set()
     for _, layers in sorted(charts, key=lambda chart: -chart[0]):
         paint(grid, layers, (west - 0.5) * STEP, (north + 0.5) * STEP, min_depth)
-        found.update((round(lon / STEP), round(lat / STEP)) for lon, lat in dangers(layers, min_depth))
+        near = range(-REACH, REACH + 1)
+        found.update((round(lon / STEP) + dx, round(lat / STEP) + dy)
+                     for lon, lat in dangers(layers, min_depth) for dx in near for dy in near)
     blocks = grid.reshape(rows, SPLIT, cols, SPLIT)
     shallow = (blocks == SHALLOW).sum(axis=(1, 3))
     deep = (blocks == DEEP).sum(axis=(1, 3))

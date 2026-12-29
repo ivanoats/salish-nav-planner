@@ -334,7 +334,8 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
       [-122.708, 47.28],
       [-122.712, 47.31],
       [-122.706, 47.34],
-      [-122.69529, 47.36245],
+      // Dries at the head, past here (US4WA1FJ).
+      [-122.7042, 47.3465],
     ],
   },
   {
