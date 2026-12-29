@@ -9,7 +9,7 @@ import { crossLanesSquarely, rememberLaneCrossings } from "@/application/cross-l
 import { candidatesForDay, type PlanTripInput } from "@/application/plan-trip";
 import { planTrackedTrip } from "@/application/plan-tracked-trip";
 import { rememberTracks } from "@/application/remember-tracks";
-import { resolveRouteTrack } from "@/application/resolve-route-track";
+import { buildPassageLookup, resolveRouteTrack } from "@/application/resolve-route-track";
 import {
   buildRouteGraph,
   findRoute,
@@ -100,10 +100,12 @@ export const createComposition = ({
   const resolve = rememberTracks((route, mesh, mastHeightFeet) => resolveRouteTrack(
     route, locationsBySlug, waypoints, passes, obstructions, mesh, mastHeightFeet
   ));
+  const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
   const crossLanes = rememberLaneCrossings((leg, network, mastHeightFeet) =>
     crossLanesSquarely(leg, network, {
       locationsBySlug,
       obstructions,
+      passagesOf,
       resolve: (candidate) => resolveRouteTrack(
         { legs: [candidate], totalNm: candidate.nm, totalHrMin: candidate.hrMin },
         locationsBySlug, waypoints, passes, obstructions, network.mesh, mastHeightFeet

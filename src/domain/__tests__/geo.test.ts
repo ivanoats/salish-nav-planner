@@ -6,6 +6,8 @@ import { alongTrackNm,
   haversineNm,
   polylineLengthNm,
   projectOntoPolyline,
+  runsBackNm,
+  withoutSpurs,
 } from "../geo";
 
 const SHILSHOLE = { lat: 47.6775, lon: -122.4112 };
@@ -154,5 +156,45 @@ describe("doubledBackNm", () => {
   it("ignores repeats away from the point, and lines too short to measure", () => {
     expect(measure(nm(0, 0), nm(0.5, 0), nm(0, 0))).toBe(0);
     expect(measure()).toBe(0);
+  });
+});
+
+describe("runsBackNm", () => {
+  const at = (north: number, east = 0) => ({ lat: 48 + north / 60, lon: -123 + east / (60 * Math.cos((48 * Math.PI) / 180)) });
+
+  it("finds a return along part of a longer segment", () => {
+    expect(runsBackNm([at(0), at(5), at(4.5), at(4.5, 3)])).toBeCloseTo(0.5, 2);
+  });
+
+  it("finds a short segment sailed again as part of a longer one", () => {
+    expect(runsBackNm([at(4), at(5), at(0)])).toBeCloseTo(1, 2);
+  });
+
+  it("ignores a line that repeats its heading, turns sharply or passes nearby", () => {
+    expect(runsBackNm([at(0), at(2), at(5)])).toBe(0);
+    expect(runsBackNm([at(0), at(5), at(3, 2)])).toBe(0);
+    expect(runsBackNm([at(0), at(5), at(5, 0.1), at(0, 0.1)])).toBe(0);
+  });
+
+  it("measures nothing on an empty line", () => {
+    expect(runsBackNm([])).toBe(0);
+  });
+});
+
+describe("withoutSpurs", () => {
+  const at = (north: number, east = 0) => ({ lat: 48 + north / 60, lon: -123 + east / 40 });
+  const trim = (...points: { lat: number; lon: number }[]) => withoutSpurs(points, (point) => point);
+
+  it("cuts a spur back to where the line branches off", () => {
+    expect(trim(at(0), at(5), at(4), at(4, 3))).toEqual([at(0), at(4), at(4, 3)]);
+  });
+
+  it("cuts a spur of several segments", () => {
+    expect(trim(at(0), at(2), at(3, 1), at(2), at(1), at(1, 3))).toEqual([at(0), at(1), at(1, 3)]);
+  });
+
+  it("keeps ordinary turns and both ends", () => {
+    const line = [at(0), at(5), at(3, 2), at(0, 4)];
+    expect(trim(...line)).toEqual(line);
   });
 });

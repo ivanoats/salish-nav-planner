@@ -23,7 +23,6 @@ export const SQUARE_WITHIN_DEGREES = 10;
  * enough that the search only does so where the network leaves no choice.
  */
 const OBLIQUE_PENALTY = 10;
-const SAMPLE_NM = 0.05;
 /** A crossing ends on a rail, give or take the rounding of both. */
 const RAIL_SNAP_NM = 0.03;
 
@@ -81,35 +80,6 @@ export interface LaneMiles {
   readonly obliqueNm: number;
 }
 
-/** Miles of one straight segment spent in the lanes, and at the wrong angle. */
-const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
-  const box = boxOf([from, to]);
-  const boxes = areaBoxes(lanes);
-  const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
-  if (near.length === 0) return { nm: 0, obliqueNm: 0 };
-  const nm = lengthNm(from, to);
-  const count = Math.max(1, Math.ceil(nm / SAMPLE_NM));
-  let inside = 0;
-  let oblique = 0;
-  for (let at = 0; at < count; at++) {
-    const point = between(from, to, (at + 0.5) / count);
-    const area = near.find(({ ring }) => isInside(point, ring));
-    if (area === undefined) continue;
-    inside++;
-    if (offSquare(from, to, area.flow) > SQUARE_WITHIN_DEGREES) oblique++;
-  }
-  return { nm: (nm * inside) / count, obliqueNm: (nm * oblique) / count };
-};
-
-/** Miles that each segment of a track spends in the lanes. */
-export const laneMilesBySegment = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles[] =>
-  line.slice(1).map((to, index) => inLanes(line[index] as LonLat, to, lanes));
-
-/** Miles that a whole track spends in the lanes. */
-export const laneMiles = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles =>
-  laneMilesBySegment(line, lanes).reduce((total, { nm, obliqueNm }) =>
-    ({ nm: total.nm + nm, obliqueNm: total.obliqueNm + obliqueNm }), { nm: 0, obliqueNm: 0 });
-
 /** Where two segments meet, as the fraction along each. */
 const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
   const [rx, ry] = [b[0] - a[0], b[1] - a[1]];
@@ -120,6 +90,43 @@ const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
   const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / cross;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [t, u] : null;
 };
+
+/** Miles of one straight segment spent in the lanes, and at the wrong angle. */
+const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
+  const box = boxOf([from, to]);
+  const boxes = areaBoxes(lanes);
+  const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
+  if (near.length === 0) return { nm: 0, obliqueNm: 0 };
+  // Cut the segment at every edge it meets. Each piece is then wholly in or out.
+  const cuts = near.flatMap(({ ring }) => ring.flatMap((end, index) => {
+    const start = ring[index - 1];
+    const met = start && meeting(from, to, start, end);
+    return met ? [met[0]] : [];
+  }));
+  const ends = [0, ...cuts.toSorted((a, b) => a - b), 1];
+  let inside = 0;
+  let oblique = 0;
+  for (const [index, end] of ends.entries()) {
+    const start = ends[index - 1];
+    if (start === undefined || start === end) continue;
+    const middle = between(from, to, (start + end) / 2);
+    const area = near.find(({ ring }) => isInside(middle, ring));
+    if (area === undefined) continue;
+    inside += end - start;
+    if (offSquare(from, to, area.flow) > SQUARE_WITHIN_DEGREES) oblique += end - start;
+  }
+  const nm = lengthNm(from, to);
+  return { nm: nm * inside, obliqueNm: nm * oblique };
+};
+
+/** Miles that each segment of a track spends in the lanes. */
+export const laneMilesBySegment = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles[] =>
+  line.slice(1).map((to, index) => inLanes(line[index] as LonLat, to, lanes));
+
+/** Miles that a whole track spends in the lanes. */
+export const laneMiles = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles =>
+  laneMilesBySegment(line, lanes).reduce((total, { nm, obliqueNm }) =>
+    ({ nm: total.nm + nm, obliqueNm: total.obliqueNm + obliqueNm }), { nm: 0, obliqueNm: 0 });
 
 /** A segment that gathers the points where others join it. */
 interface Link {

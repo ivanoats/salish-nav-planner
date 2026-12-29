@@ -5,6 +5,9 @@ import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset"
 import { createComposition, type TripRequest } from "@/composition-root";
 import { buildMeshGraph } from "@/domain/mesh-route";
 import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@/domain/traffic-lanes";
+import { polylineLengthNm, runsBackNm } from "@/domain/geo";
+import type { Location } from "@/domain/location";
+import type { LonLat } from "@/domain/route-line";
 import { buildGpxExport } from "../gpx-export";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));
@@ -65,3 +68,43 @@ it("says so when no square track fits, and keeps the usual one", () => {
   expect(leg.track).toEqual(usual.track);
   expect(leg.laneCrossing).toEqual({ square: false, extraNm: 0 });
 });
+
+const port = (slug: string, region: "US" | "CA", lat: number, lon: number): Location =>
+  ({ slug, name: slug, region, lat, lon });
+const ports = [
+  port("kingston", "US", 47.79326, -122.49887),
+  port("blake_island", "US", 47.53633, -122.48348),
+  port("anacortes", "US", 48.512, -122.593),
+  port("false_creek", "CA", 49.27216, -123.13251),
+  port("blaine", "US", 48.99203, -122.76516),
+  port("active_pass", "CA", 48.86038, -123.31128),
+  port("sekiu", "US", 48.26436, -124.28887),
+  port("everett", "US", 47.99762, -122.22352),
+];
+
+/** Miles here are about the length of the usual track, not published ones. */
+const pairs: [string, string, number][] = [
+  ["kingston", "blake_island", 17],
+  ["anacortes", "false_creek", 75],
+  ["blaine", "active_pass", 25],
+  ["sekiu", "everett", 100],
+];
+
+it.each(pairs.flatMap(([from, to, nm]) => [[from, to, nm], [to, from, nm]] as const))(
+  "crosses squarely from %s to %s without turning back", (from, to, nm) => {
+    const planner = createComposition({
+      ...data, locations: ports, edges: [{ from, to, nm, via: [], hrMin: "1:00", routeUrl: "" }],
+    });
+    const trip = { ...request(from, to), range: { minNm: 0, maxNm: 200 } };
+    const usual = legOf(planner.planTrip(trip, mesh));
+    const square = legOf(planner.planTrip(trip, mesh, network));
+    assert(usual.track !== undefined && square.track !== undefined);
+    const points = (line: readonly LonLat[]) => line.map(([lon, lat]) => ({ lon, lat }));
+    const [before, after] = [points(usual.track.coordinates), points(square.track.coordinates)];
+
+    expect(square.laneCrossing?.square).toBe(true);
+    expect(laneMiles(square.track.coordinates, lanes).obliqueNm).toBeLessThan(0.05);
+    expect(runsBackNm(after)).toBeLessThanOrEqual(runsBackNm(before) + 0.05);
+    // A repair pinned to where the usual track enters a lane loops back for miles.
+    expect(polylineLengthNm(after)).toBeLessThan(polylineLengthNm(before) * 1.05);
+  });

@@ -93,9 +93,6 @@ const retracedSteps = (line: readonly LonLat[]): Step[] => {
 const stepsNm = (steps: readonly Step[]): number =>
   steps.reduce((total, step) => total + polylineLengthNm(asPoints(step)), 0);
 
-export const retracesItself = (coordinates: readonly LonLat[]): boolean =>
-  stepsNm(retracedSteps(coordinates)) > MAX_RETRACED_NM;
-
 /**
  * Whether the track goes under a span and comes back out. Lines traced
  * separately to a point just past a bridge share no segment, so comparing
@@ -122,7 +119,7 @@ const matchesPublished = (
 const dropsFixedSpan = ({ leg, spans }: LegToTrack, onTrack: readonly Obstruction[]): boolean =>
   spansOnLeg(leg, spans).some((span) => !span.opens && !has(onTrack, span.id));
 
-export const missesPassage = ({ passages }: LegToTrack, line: readonly Coordinates[]): boolean =>
+export const missesPassage = ({ passages }: Pick<LegToTrack, "passages">, line: readonly Coordinates[]): boolean =>
   passages.flat().some((point) =>
     (projectOntoPolyline(point, line)?.offsetNm ?? Infinity) > NAMED_TRACK_OFFSET_NM);
 
@@ -143,7 +140,7 @@ const checked = (request: LegToTrack, coordinates: readonly LonLat[] | null): Fo
     knownSpans(request).every((span) => has(spans, span.id)) &&
     matchesPublished(nm, request.leg.nm,
       dropsFixedSpan(request, spans) ? MAX_EXCESS_WITHOUT_SPAN : MAX_LENGTH_DIFFERENCE) &&
-    !retracesItself(coordinates) && !returnsUnderSpan(line, spans);
+    stepsNm(retracedSteps(coordinates)) <= MAX_RETRACED_NM && !returnsUnderSpan(line, spans);
   return honest ? { coordinates, spans, nm } : null;
 };
 

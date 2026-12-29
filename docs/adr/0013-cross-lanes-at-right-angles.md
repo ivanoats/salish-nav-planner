@@ -7,7 +7,7 @@
 
 The navigation mesh follows the middle of open water, which is where the
 shipping lanes run. Of 4,104 published route rows, each checked in one
-direction with a 50 ft mast, 1,215 have a track that spends more than
+direction with a 50 ft mast, 1,217 have a track that spends more than
 0.05 nautical miles in a lane or separation zone at an angle more than 10
 degrees from square. Many follow a lane for miles.
 
@@ -43,9 +43,12 @@ Plan the trip first, then redraw. The option never changes the stops, the
 published distances or the bridges. For each leg:
 
 1. Leave a track alone if it is already square or out of the lanes.
-2. Otherwise replace only the stretches in the lanes, and keep the rest.
+2. Otherwise replace only the stretches in the lanes, and keep the rest. Where
+   that means going back to reach a crossing, replace up to 10 nautical miles
+   more at each end, but only to save at least half a mile. Then trim any spur
+   where the new line turns straight back along the old one.
 3. Search the whole leg again if that fails, or if it would save more than a
-   tenth of the leg's length.
+   tenth of the usual track.
 4. If neither gives a square track that passes the usual checks, keep the
    usual track and say so in the itinerary.
 
@@ -55,13 +58,17 @@ with more charted land under them, against 16 with this order.
 
 ## Consequences
 
-- All 1,215 rows now cross squarely.
-- Half the redrawn tracks grow by less than 0.8 nautical miles, 95% by less
-  than 2.6, and none by more than 4.2. Some get shorter, because the rails are
+- All 1,217 rows now cross squarely. A track may still spend up to 0.05
+  nautical miles at an angle, measured against the exact lane edges.
+- None runs back along itself for more than 0.05 nautical miles beyond what its
+  usual track does, and none misses a passage that its leg names.
+- Half the redrawn tracks grow by less than 0.3 nautical miles, 95% by less
+  than 1.7, and none by more than 5.3. Some get shorter, because the rails are
   more direct than the traced lines.
-- No rail or crossing passes over charted land or shallows. One redrawn row,
-  Olympia to Vancouver, crosses at least 50 m more of it than before, on a line
-  already in the mesh. Ninety-seven cross at least 50 m less.
+- No rail or crossing passes over water that NOAA charts as land or shallow.
+  Thirty-six redrawn rows cross at least 50 m less of it than before. Five
+  cross more, on lines already in the mesh east of Victoria, where NOAA's only
+  chart is a small-scale one that shows a broad area from 0 m.
 - The itinerary says how much longer or shorter the track became, because the
   distance shown is still the published one.
 - Precautionary areas have no direction of flow, so a track may cross them on

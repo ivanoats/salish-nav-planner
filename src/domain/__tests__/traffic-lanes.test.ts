@@ -45,6 +45,20 @@ describe("laneMiles", () => {
   });
 });
 
+describe("laneMiles on a split segment", () => {
+  it("measures the same however the segment is split", () => {
+    // Clips a corner of the lane, for less than the length of either piece.
+    const [from, to]: LonLat[] = [[-122.53, 48.09], [-122.49, 48.11]] as LonLat[];
+    assert(from !== undefined && to !== undefined);
+    const whole = laneMiles([from, to], lane);
+    expect(whole.obliqueNm).toBeGreaterThan(0);
+    for (const t of [0.1, 0.37, 0.5, 0.52, 0.9]) {
+      const split: LonLat = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+      expect(laneMiles([from, split, to], lane).obliqueNm).toBeCloseTo(whole.obliqueNm, 4);
+    }
+  });
+});
+
 describe("withLaneCrossings", () => {
   const mesh = buildMeshGraph({ features: [line(west, east)] });
 
@@ -89,6 +103,7 @@ describe("the charted lanes", () => {
   });
 
   it("has rails that stay out of the lanes", () => {
-    for (const rail of charted.rails) expect(laneMiles(rail, charted).nm).toBe(0);
+    // Stored positions are rounded to about a metre, so a rail end can touch an edge.
+    for (const rail of charted.rails) expect(laneMiles(rail, charted).nm).toBeLessThan(0.001);
   });
 });

@@ -194,6 +194,74 @@ export const doubledBackNm = (
   return doubled.reduce((total, { nm }) => total + nm, 0) / 2;
 };
 
+/** Within about 10 metres and 10 degrees, two passes run along one line. */
+const SAME_LINE_NM = 0.005;
+const RUNS_BACK = -Math.cos(Math.PI / 18);
+
+/**
+ * How much of a polyline runs back along a line it has already followed. The
+ * two passes can share only part of a segment, and need not share a vertex.
+ */
+export const runsBackNm = (polyline: readonly Coordinates[]): number => {
+  const origin = polyline[0];
+  if (origin === undefined) return 0;
+  const flat = polyline.map((point) => project(point, origin));
+  const segments = flat.slice(1).flatMap(([bx, by], index) => {
+    const [ax, ay] = flat[index] as readonly [number, number];
+    const nm = Math.hypot(bx - ax, by - ay);
+    return nm === 0 ? [] : [{ ax, ay, bx, by, nm, east: (bx - ax) / nm, north: (by - ay) / nm }];
+  });
+  let total = 0;
+  segments.forEach((back, index) => {
+    for (const out of segments.slice(0, index)) {
+      if (back.east * out.east + back.north * out.north > RUNS_BACK) continue;
+      // Along and off the outbound segment, at each end of the return.
+      const along = [back.ax, back.bx].map((x, end) =>
+        (x - out.ax) * out.east + ((end === 0 ? back.ay : back.by) - out.ay) * out.north);
+      const off = [back.ax, back.bx].map((x, end) =>
+        (x - out.ax) * out.north - ((end === 0 ? back.ay : back.by) - out.ay) * out.east);
+      total += overlapOf(along as [number, number], off as [number, number], out.nm);
+    }
+  });
+  return total;
+};
+
+/** Miles of a segment that lie beside another `length` long, given its ends along and off that one. */
+const overlapOf = (
+  [alongA, alongB]: readonly [number, number],
+  [offA, offB]: readonly [number, number],
+  length: number
+): number => {
+  // Fractions of the segment that satisfy both limits.
+  const within = (a: number, b: number, low: number, high: number): readonly [number, number] => {
+    if (a === b) return a >= low && a <= high ? [0, 1] : [1, 0];
+    const [t, u] = [(low - a) / (b - a), (high - a) / (b - a)];
+    return [Math.min(t, u), Math.max(t, u)];
+  };
+  const [first, last] = within(alongA, alongB, 0, length);
+  const [near, far] = within(offA, offB, -SAME_LINE_NM, SAME_LINE_NM);
+  const share = Math.min(1, last, far) - Math.max(0, first, near);
+  return Math.max(0, share) * Math.hypot(alongB - alongA, offB - offA);
+};
+
+/**
+ * The polyline without the spurs where it turns straight back along itself.
+ * Joining a new stretch into a track leaves one where the new line branches
+ * off part of the way along a segment that the track already followed.
+ */
+export const withoutSpurs = <T>(points: readonly T[], at: (point: T) => Coordinates): T[] => {
+  const kept: T[] = [];
+  const isSpur = (from: T, tip: T, to: T): boolean =>
+    runsBackNm([from, tip, to].map(at)) >=
+      Math.min(haversineNm(at(from), at(tip)), haversineNm(at(tip), at(to))) * 0.99;
+  for (const point of points) {
+    while (kept.length > 1 && isSpur(kept.at(-2) as T, kept.at(-1) as T, point)) kept.pop();
+    const last = kept.at(-1);
+    if (last === undefined || haversineNm(at(last), at(point)) > 0) kept.push(point);
+  }
+  return kept;
+};
+
 /** Total length of a polyline in nautical miles. */
 export const polylineLengthNm = (polyline: readonly Coordinates[]): number => {
   let total = 0;
