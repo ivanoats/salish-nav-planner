@@ -85,6 +85,17 @@ def is_unsafe(layer, properties):
     return depth is None or float(depth) < MIN_DEPTH_M
 
 
+def unsafe_parts(layers, fresh):
+    """One cell's shallow or dangerous areas, within the water it is best for."""
+    for layer in (*DANGERS, *SHALLOW):
+        for properties, geometry in layers[layer]:
+            if not geometry.intersects(fresh) or not is_unsafe(layer, properties):
+                continue
+            if layer in DANGERS:
+                geometry = geometry.buffer(DANGER_CLEARANCE_M)
+            yield geometry.intersection(fresh)
+
+
 def unsafe_water(cells, near):
     """Shallow or dangerous water near the rails, each from the best-scale cell."""
     unsafe, covered = [], None
@@ -95,13 +106,7 @@ def unsafe_water(cells, near):
             fresh = fresh.difference(covered)
         if fresh.is_empty:
             continue
-        for layer in (*DANGERS, *SHALLOW):
-            for properties, geometry in layers[layer]:
-                if not geometry.intersects(fresh) or not is_unsafe(layer, properties):
-                    continue
-                if layer in DANGERS:
-                    geometry = geometry.buffer(DANGER_CLEARANCE_M)
-                unsafe.append(geometry.intersection(fresh))
+        unsafe += unsafe_parts(layers, fresh)
         covered = fresh if covered is None else covered.union(fresh)
     # Water no cell covers has no depths to rely on.
     return unary_union([*unsafe, near.difference(covered)])
@@ -176,6 +181,20 @@ def across(flow, middle, outside):
     return next((part for part in lines(ray.intersection(outside)) if part.distance(middle) < 1), None)
 
 
+def points_along(lane, grid):
+    """The middle of the lane at each step of its length."""
+    centre = lane.centroid
+    # Turn the lane to lie along x, then step along it.
+    level = rotate(lane, grid - 90, origin=centre)
+    west, south, east, north = level.bounds
+    count = int((east - west) // CROSSING_SPACING_M)
+    for step in range(count + 1):
+        x = (west + east) / 2 + (step - count / 2) * CROSSING_SPACING_M
+        in_lane = LineString([(x, south - 1), (x, north + 1)]).intersection(level)
+        if not in_lane.is_empty:
+            yield rotate(in_lane.centroid, 90 - grid, origin=centre)
+
+
 def crossings(lanes, areas, outside, unsafe):
     """Lines square to the traffic, right across the scheme each lane belongs to.
 
@@ -188,26 +207,20 @@ def crossings(lanes, areas, outside, unsafe):
         return [areas[i][0] for i in tree.query(line, predicate="intersects")
                 if line.intersection(areas[i][1]).length > least]
 
+    def is_square(line):
+        course = line_bearing(line)
+        return all(abs(angle_apart(course, other) - 90) <= SQUARE_WITHIN_DEGREES
+                   for other in flows_met(line, 1))
+
+    def crossing_at(flow, middle):
+        line = across(flow, middle, outside)
+        return line and across(mean_flow(flows_met(line) or [flow]), middle, outside)
+
     for flow, lane in lanes:
-        centre = lane.centroid
-        grid = true_to_grid(flow, centre)
-        # Turn the lane to lie along x, then step along it.
-        level = rotate(lane, grid - 90, origin=centre)
-        west, south, east, north = level.bounds
-        count = int((east - west) // CROSSING_SPACING_M)
-        for step in range(count + 1):
-            x = (west + east) / 2 + (step - count / 2) * CROSSING_SPACING_M
-            in_lane = LineString([(x, south - 1), (x, north + 1)]).intersection(level)
-            if in_lane.is_empty:
-                continue
-            middle = rotate(in_lane.centroid, 90 - grid, origin=centre)
-            line = across(flow, middle, outside)
-            if line is not None:
-                line = across(mean_flow(flows_met(line) or [flow]), middle, outside)
-            if line is None or not flows_met(line) or line.length > MAX_CROSSING_M or line.intersects(unsafe):
-                continue
-            course = line_bearing(line)
-            if all(abs(angle_apart(course, other) - 90) <= SQUARE_WITHIN_DEGREES for other in flows_met(line, 1)):
+        for middle in points_along(lane, true_to_grid(flow, lane.centroid)):
+            line = crossing_at(flow, middle)
+            if (line and flows_met(line) and line.length <= MAX_CROSSING_M
+                    and not line.intersects(unsafe) and is_square(line)):
                 yield line
 
 
@@ -216,23 +229,25 @@ def line_bearing(line):
     return math.degrees(math.atan2((east - west) * math.cos(math.radians((south + north) / 2)), north - south))
 
 
+def rays(x, y):
+    """Lines of feeler length from a point, every 45 degrees."""
+    for turn in range(0, 360, 45):
+        yield LineString([(x, y), (x + FEELER_M * math.sin(math.radians(turn)),
+                                   y + FEELER_M * math.cos(math.radians(turn)))])
+
+
 def feelers(rails, areas, unsafe):
     """Short lines from each loose rail end, to meet a traced line close by.
 
     They keep to water as deep as the rails and stay out of the lanes.
     """
-    blocked = unary_union([unsafe, *(geometry for _, geometry in areas)])
-    for rail in rails:
-        if rail.is_ring:
-            continue
-        for x, y in (rail.coords[0], rail.coords[-1]):
-            for turn in range(0, 360, 45):
-                ray = LineString([(x, y), (x + FEELER_M * math.sin(math.radians(turn)),
-                                           y + FEELER_M * math.cos(math.radians(turn)))])
-                clear = ray.difference(blocked.buffer(-0.5))
-                for part in lines(clear):
-                    if part.distance(Point(x, y)) < 1 and part.length > 50:
-                        yield LineString([(x, y), part.coords[-1]])
+    blocked = unary_union([unsafe, *(geometry for _, geometry in areas)]).buffer(-0.5)
+    loose = [end for rail in rails if not rail.is_ring for end in (rail.coords[0], rail.coords[-1])]
+    for x, y in loose:
+        for ray in rays(x, y):
+            for part in lines(ray.difference(blocked)):
+                if part.distance(Point(x, y)) < 1 and part.length > 50:
+                    yield LineString([(x, y), part.coords[-1]])
 
 
 def without_repeats(found):

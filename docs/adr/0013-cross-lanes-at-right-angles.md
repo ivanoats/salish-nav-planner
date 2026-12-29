@@ -7,7 +7,7 @@
 
 The navigation mesh follows the middle of open water, which is where the
 shipping lanes run. Of 4,104 published route rows, each checked in one
-direction with a 50 ft mast, 1,205 have a track that spends more than
+direction with a 50 ft mast, 1,215 have a track that spends more than
 0.05 nautical miles in a lane or separation zone at an angle more than 10
 degrees from square. Many follow a lane for miles.
 
@@ -49,19 +49,19 @@ published distances or the bridges. For each leg:
 4. If neither gives a square track that passes the usual checks, keep the
    usual track and say so in the itinerary.
 
-A new search alone moved water far from any lane. It put 84 rows on traced
-lines with more charted land under them, against 16 with this order.
+A new search alone moved water far from any lane. On the network before
+[ADR 0012](0012-us-depths-from-noaa-charts.md), it put 84 rows on traced lines
+with more charted land under them, against 16 with this order.
 
 ## Consequences
 
-- 1,203 of the 1,205 rows now cross squarely. The two left are Blakely Island
-  to Sequim, once each way.
+- All 1,215 rows now cross squarely.
 - Half the redrawn tracks grow by less than 0.8 nautical miles, 95% by less
-  than 2.7, and none by more than 4.2. Some get shorter, because the rails are
+  than 2.6, and none by more than 4.2. Some get shorter, because the rails are
   more direct than the traced lines.
-- No rail or crossing passes over charted land or shallows. Sixteen redrawn
-  rows cross at least 50 m more of it than before and 40 at least 50 m less,
-  all on lines already in the mesh, mostly near White Rock and Blaine.
+- No rail or crossing passes over charted land or shallows. One redrawn row,
+  Olympia to Vancouver, crosses at least 50 m more of it than before, on a line
+  already in the mesh. Ninety-seven cross at least 50 m less.
 - The itinerary says how much longer or shorter the track became, because the
   distance shown is still the published one.
 - Precautionary areas have no direction of flow, so a track may cross them on

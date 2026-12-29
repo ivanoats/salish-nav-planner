@@ -278,11 +278,10 @@ export const useTripPlan = (
     ]
   );
 
+  const lanesToCross = squareLanes ? laneNetwork : null;
   const tripDays = useMemo(
-    () => tripRequest === null
-      ? []
-      : composition.planTrip(tripRequest, mesh, squareLanes ? laneNetwork : null),
-    [composition, tripRequest, mesh, squareLanes, laneNetwork]
+    () => tripRequest === null ? [] : composition.planTrip(tripRequest, mesh, lanesToCross),
+    [composition, tripRequest, mesh, lanesToCross]
   );
 
   const scheduleRequest = useMemo(

@@ -75,6 +75,7 @@ function LegObstructions({
 function LaneCrossingNote({ crossing }: { readonly crossing: NonNullable<RouteLeg["laneCrossing"]> }) {
   const { square, extraNm } = crossing;
   const miles = Math.abs(extraNm).toFixed(1);
+  const change = extraNm > 0 ? "longer" : "shorter";
   return (
     <p className={css({ fontSize: "label", lineHeight: "label", color: square ? "ink.muted" : "warning" })}>
       {square
@@ -82,7 +83,7 @@ function LaneCrossingNote({ crossing }: { readonly crossing: NonNullable<RouteLe
         : "No right-angle crossing fits this leg. Its track still cuts shipping lanes at an angle."}
       {miles === "0.0"
         ? ""
-        : ` It is ${miles} nm ${extraNm > 0 ? "longer" : "shorter"} than the usual track, which the distance above does not include.`}
+        : ` It is ${miles} nm ${change} than the usual track, which the distance above does not include.`}
     </p>
   );
 }

@@ -133,6 +133,9 @@ export function PlannerShell({
   }, [wantsLanes, mesh]);
   const lanesLoading = wantsLanes && !lanesFailed;
 
+  const settledStatus = wantsLanes ? "error" : "idle";
+  const lanesStatus = lanesLoading ? "loading" : settledStatus;
+
   const selectableStops = useMemo(
     () => locations.filter((location) => isTripStop(location.slug)),
     [locations]
@@ -145,7 +148,8 @@ export function PlannerShell({
   const gpx = useMemo(() => {
     if (!gpxExportEnabled) return null;
     const ready = mesh !== null && !lanesLoading;
-    const geometry = ready ? "ready" : meshFailed ? "unavailable" : "loading";
+    const waiting = meshFailed ? "unavailable" : "loading";
+    const geometry = ready ? "ready" : waiting;
     return buildGpxExport(trip.tripDays, locationsBySlug, geometry);
   }, [gpxExportEnabled, trip.tripDays, locationsBySlug, mesh, meshFailed, lanesLoading]);
 
@@ -214,7 +218,7 @@ export function PlannerShell({
             hasWind={trip.hasWind}
             windStatus={trip.windStatus}
             squareLanes={trip.squareLanes}
-            lanesStatus={lanesLoading ? "loading" : wantsLanes ? "error" : "idle"}
+            lanesStatus={lanesStatus}
             onDaysChange={trip.setDays}
             onMinHoursChange={trip.setMinHours}
             onMaxHoursChange={trip.setMaxHours}

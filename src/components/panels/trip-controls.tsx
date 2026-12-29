@@ -281,7 +281,7 @@ export function TripControls({
             checked={squareLanes}
             onChange={(e) => onSquareLanesChange(e.target.checked)}
             className={css({ cursor: "pointer", accentColor: "accent" })}
-          />
+          />{" "}
           Cross shipping lanes at right angles
         </label>
         <p
