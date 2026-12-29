@@ -32,21 +32,25 @@ def read_cell(path):
     return layers["DSID"][0]["properties"]["DSPM_CSCL"], layers
 
 
-def dangers(layers, min_depth):
-    """Yield (lon, lat) of rocks, wrecks and obstructions a keel could touch.
+def is_danger(layer, values, min_depth):
+    """Whether a keel could touch this rock, wreck or obstruction.
 
     One without a charted depth counts, unless the chart says it is a wreck
     that is not dangerous, or an obstruction other than foul ground.
     """
+    depth = values.get("VALSOU")
+    if depth is not None:
+        return depth < min_depth
+    if layer == "WRECKS":
+        return values.get("CATWRK") != 1
+    return layer != "OBSTRN" or values.get("CATOBS") not in (7, 8, 9, 10)
+
+
+def dangers(layers, min_depth):
+    """Yield (lon, lat) of each danger on one chart."""
     for layer in ("UWTROC", "WRECKS", "OBSTRN"):
         for item in layers.get(layer, []):
-            values, depth = item["properties"], item["properties"].get("VALSOU")
-            if depth is None:
-                harmless = (layer == "WRECKS" and values.get("CATWRK") == 1) or (
-                    layer == "OBSTRN" and values.get("CATOBS") in (7, 8, 9, 10))
-            else:
-                harmless = depth >= min_depth
-            if not harmless and item["geometry"]:
+            if item["geometry"] and is_danger(layer, item["properties"], min_depth):
                 geometry = shape(item["geometry"])
                 for part in getattr(geometry, "geoms", [geometry]):
                     yield part.representative_point().coords[0]
