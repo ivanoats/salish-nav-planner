@@ -182,6 +182,44 @@ describe("a bridge the graph put on the leg", () => {
   });
 });
 
+describe("a named pass that the leg does not go through", () => {
+  // Both arms run west of the bridge and meet just past it, about 30 m apart
+  // and with no shared segment, as separately traced lines do.
+  const [south, tip, north] = [at(9, 0.98), at(10.05, 1), at(9, 1.02)];
+  const mesh = water([a, south, tip], [tip, north, at(9, 6), at(20, 6), b]);
+
+  it.each([["a", "b"], ["b", "a"]])("does not go under its bridge and back from %s to %s", (from, to) => {
+    const planner = createComposition({
+      locations: [harbour("a", a), harbour("b", b)], passes: [], windZones: [],
+      edges: [hop(from, to, 36, ["Tip"])], waypoints: [{ name: "Tip", ...place(tip) }],
+      obstructions: [span("tip", at(10, 1))],
+    });
+    const [day] = planner.planTrip({
+      startSlug: from, firstDestinationSlug: to, endSlug: null, days: 1,
+      range: { minNm: 0, maxNm: 100 }, overrides: new Map(), mastHeightFeet: 40,
+    }, mesh);
+    expect(day?.route?.legs[0]?.track?.source).toBe("approximate");
+  });
+});
+
+it("offers only stops the mast can reach when changing a day", () => {
+  // "low" looks reachable on the graph. On the water a bridge stands in the way.
+  const [low, high, bend] = [at(20, 20), at(0, 20), at(30, 10)];
+  const planner = createComposition({
+    locations: [harbour("a", a), harbour("b", b), harbour("low", low), harbour("high", high)],
+    edges: [hop("a", "b", 20), hop("b", "low", 28), hop("b", "high", 28), hop("b", "a", 20)],
+    waypoints: [], passes: [], windZones: [], obstructions: [span("inner", bend)],
+  });
+  const mesh = water([a, b], [b, bend, low], [b, high]);
+  const next = (slug: string, mastHeightFeet: number) => planner.nextDestination({
+    startSlug: "a", firstDestinationSlug: "b", endSlug: null, days: 2,
+    range: { minNm: 0, maxNm: 100 }, overrides: new Map([[2, slug]]), mastHeightFeet,
+  }, 2, mesh);
+  expect(next("high", 40)).toBe("low");
+  expect(next("low", 40)).toBe("high");
+  expect(next("high", 70)).toBe("high");
+});
+
 it("finds nothing when a closed segment is the only way", () => {
   const middle = { ...place(at(10, 0)), withinNm: 0.25 };
   const search = (avoid: (typeof middle)[]) => constrainedPathCoordinates(

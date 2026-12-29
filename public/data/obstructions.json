@@ -5,9 +5,9 @@
     "aliases": ["Port Townsend Canal", "Hadlock Bridge"],
     "lat": 48.0325,
     "lon": -122.7326,
-    "clearanceFeet": 58,
+    "clearanceFeet": 57.7,
     "opens": false,
-    "note": "SR 116 to Indian Island. Fixed span — the shortcut between Port Townsend and Hood Canal is closed to tall rigs, which must go around Marrowstone Island."
+    "note": "SR 116 to Indian Island. Fixed span — the shortcut between Port Townsend and Hood Canal is closed to tall rigs, which must go around Marrowstone Island. NOAA US5SEALG gives 17.6 m."
   },
   {
     "id": "hood-canal-bridge",

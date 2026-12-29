@@ -12,7 +12,6 @@ import { resolveRouteTrack } from "@/application/resolve-route-track";
 import {
   buildRouteGraph,
   findRoute,
-  type DestinationCandidate,
   type RouteGraph,
 } from "@/application/route-graph";
 import type { LocationRepository } from "@/application/ports/location-repository";
@@ -47,11 +46,12 @@ export interface Composition {
   obstructionsFor(ids: readonly string[]): Obstruction[];
   planRoute(fromSlug: string, toSlug: string): PlannedRoute | null;
   planTrip(input: TripRequest, mesh?: MeshGraph | null): TripDay[];
-  candidatesForDay(
-    input: TripRequest,
-    dayNumber: number,
-    mesh?: MeshGraph | null
-  ): DestinationCandidate[];
+  /**
+   * The next stop to offer for a day after its current one, wrapping round.
+   * Skips stops whose only water runs under a span the mast does not clear,
+   * which shows up only once a leg is put on the water.
+   */
+  nextDestination(input: TripRequest, dayNumber: number, mesh?: MeshGraph | null): string | null;
   /** Which passes a plan crosses — ask this before fetching predictions. */
   passTransits(request: TripScheduleRequest): DayPassTransits[];
   dayConditions(
@@ -112,6 +112,14 @@ export const createComposition = ({
     passes,
   });
 
+  const reaches = (input: TripRequest, dayNumber: number, slug: string, mesh: MeshGraph | null) => {
+    // Pins on later days go when this one changes.
+    const earlier = [...input.overrides].filter(([day]) => day < dayNumber);
+    const overrides = new Map([...earlier, [dayNumber, slug] as const]);
+    const day = trackedTrip({ ...input, overrides }, mesh).days.find((d) => d.dayNumber === dayNumber);
+    return day?.toSlug === slug && day.route !== null;
+  };
+
   return {
     locationRepository,
     waypoints,
@@ -124,8 +132,14 @@ export const createComposition = ({
         .filter((o): o is Obstruction => o !== undefined),
     planRoute: (fromSlug, toSlug) => findRoute(graph, fromSlug, toSlug),
     planTrip: (input, mesh = null) => trackedTrip(input, mesh).days,
-    candidatesForDay: (input, dayNumber, mesh = null) =>
-      candidatesForDay({ ...input, graph: trackedTrip(input, mesh).graph }, dayNumber),
+    nextDestination: (input, dayNumber, mesh = null) => {
+      const { days, graph: reachable } = trackedTrip(input, mesh);
+      const current = days.find((day) => day.dayNumber === dayNumber)?.toSlug;
+      const slugs = candidatesForDay({ ...input, graph: reachable }, dayNumber).map(({ slug }) => slug);
+      const at = slugs.findIndex((slug) => slug === current);
+      return [...slugs.slice(at + 1), ...slugs.slice(0, at + 1)]
+        .find((slug) => reaches(input, dayNumber, slug, mesh)) ?? null;
+    },
     passTransits: (request) => passTransitsForTrip(scheduleInput(request)),
     dayConditions: (request, windField, currentsByPassId) =>
       buildDayConditions({ ...scheduleInput(request), windField, currentsByPassId }),

@@ -142,6 +142,58 @@ export const projectOntoPolyline = (
   return best;
 };
 
+interface Step {
+  readonly x: number;
+  readonly y: number;
+  /** Unit heading. */
+  readonly east: number;
+  readonly north: number;
+  readonly nm: number;
+}
+
+/** The middles of equal short steps along a polyline. */
+const stepsAlong = (polyline: readonly Coordinates[], maxStepNm: number): Step[] => {
+  const origin = polyline[0];
+  if (origin === undefined) return [];
+  const flat = polyline.map((point) => project(point, origin));
+  return flat.slice(1).flatMap(([endX, endY], index) => {
+    const [x, y] = flat[index] as readonly [number, number];
+    const nm = Math.hypot(endX - x, endY - y);
+    const count = Math.ceil(nm / maxStepNm);
+    return Array.from({ length: count }, (_, at) => {
+      const t = (at + 0.5) / count;
+      return {
+        x: x + (endX - x) * t, y: y + (endY - y) * t,
+        east: (endX - x) / nm, north: (endY - y) / nm, nm: nm / count,
+      };
+    });
+  });
+};
+
+/** Cosine of 135 degrees. A pair of headings beyond it counts as opposite. */
+const OPPOSITE = -Math.SQRT1_2;
+
+/**
+ * How much of a polyline is sailed again in the opposite direction, within
+ * `withinNm` of itself and `nearNm` of a point. The two passes need not
+ * share any vertex: lines traced separately through one channel lie a few
+ * metres apart.
+ */
+export const doubledBackNm = (
+  polyline: readonly Coordinates[],
+  point: Coordinates,
+  { withinNm, nearNm }: { readonly withinNm: number; readonly nearNm: number }
+): number => {
+  const [px, py] = project(point, polyline[0] ?? point);
+  const steps = stepsAlong(polyline, withinNm / 2)
+    .filter(({ x, y }) => Math.hypot(x - px, y - py) <= nearNm);
+  const doubled = steps.filter((step) => steps.some((other) =>
+    other.east * step.east + other.north * step.north < OPPOSITE &&
+    Math.hypot(other.x - step.x, other.y - step.y) <= withinNm));
+  // Both passes are counted, so halve the total.
+  return doubled.reduce((total, { nm }) => total + nm, 0) / 2;
+};
+
 /** Total length of a polyline in nautical miles. */
 export const polylineLengthNm = (polyline: readonly Coordinates[]): number => {
   let total = 0;

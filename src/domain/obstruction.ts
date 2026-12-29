@@ -12,7 +12,7 @@ type LegPassages = Pick<RouteLeg, "from" | "to" | "via">;
  *
  * The distance tables know nothing about air draft, so without this a
  * plan will happily send a 60-foot rig through the Port Townsend Canal
- * and under its 58-foot fixed span. Height is the one constraint where
+ * and under its 57.7-foot fixed span. Height is the one constraint where
  * being slightly wrong is not a matter of a longer day.
  */
 export interface Obstruction extends Coordinates {

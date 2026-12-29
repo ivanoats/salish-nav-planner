@@ -31,7 +31,8 @@ Accept a searched track only if all of these hold:
   chart review or the Ship Canal rule puts on the leg.
 - It goes under no fixed span that the mast does not clear.
 - Its length is within 25% of the published mileage, or 1 nautical mile.
-- It does not retrace its own path to touch a point.
+- It does not retrace its own path to touch a point, or go under a bridge and
+  back out along a second line close to the first.
 
 Look for one track that avoids bridges not on the leg and one that may pass
 them. Use the first unless the second fits the published mileage better by
@@ -92,7 +93,7 @@ outside route.
   use a network line in the Duwamish Waterway that already did.
 - With masts of 30, 50, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
   track passes a fixed span that the mast does not clear. The canal bridge
-  takes 55 ft and stops 56.
+  takes 54 ft and stops 55.
 - A mast too tall for the only way in now has no route. Above 184 ft that
   closes Puget Sound south of the Tacoma Narrows. Above 197 ft it closes
   Vancouver Harbour. Planning can then take a few seconds.

@@ -1,5 +1,6 @@
 import {
   missesPassage,
+  returnsUnderSpan,
   searchTrack,
   spansBlocking,
   spansOnLeg,
@@ -62,7 +63,7 @@ const spansIfAgreed = (
   const onTrack = spansOnTrack(request.spans, request.leg, line);
   const onLeg = spansOnLeg(request.leg, request.spans);
   const sameSpans = onTrack.length === onLeg.length && onTrack.every((span) => onLeg.includes(span));
-  return sameSpans && !missesPassage(request, line) ? onTrack : null;
+  return sameSpans && !missesPassage(request, line) && !returnsUnderSpan(line, onTrack) ? onTrack : null;
 };
 
 const trackOnMesh = (request: LegToTrack, mesh: MeshGraph, approximate: RouteLeg): RouteLeg => {

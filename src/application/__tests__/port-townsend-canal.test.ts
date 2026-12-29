@@ -28,6 +28,7 @@ const locations = [
   port("port_ludlow", 47.92162, -122.68616),
   port("sequim", 48.06439, -123.03863),
   port("shilshole", 47.6815, -122.4075),
+  port("orcas", 48.59697, -122.94464),
   port("victoria", 48.4225, -123.3705),
 ];
 
@@ -71,16 +72,18 @@ describe("charted dangers near the canal", () => {
 
 describe.each([
   { from: "port_hadlock", to: "port_ludlow", nm: 9, via: ["Port Townsend Canal"] },
+  { from: "port_ludlow", to: "port_hadlock", nm: 9, via: ["Port Townsend Canal"] },
   { from: "port_townsend", to: "port_ludlow", nm: 13, via: [] },
+  { from: "port_ludlow", to: "port_townsend", nm: 13, via: [] },
 ])("$from to $to", (edge) => {
-  it.each([50, 55])("goes through the canal with a %s ft mast", (mast) => {
+  it.each([50, 54])("goes through the canal with a %s ft mast", (mast) => {
     const leg = legFor(edge, mast);
     expect(leg?.track?.source).toBe("mesh");
     expect(leg?.obstructionIds).toEqual(["port-townsend-canal"]);
     expect(offBridge(leg?.track?.coordinates ?? [])).toBeLessThan(0.25);
   });
 
-  it.each([56, 60])("never goes under the bridge with a %s ft mast", (mast) => {
+  it.each([55, 60])("never goes under the bridge with a %s ft mast", (mast) => {
     const leg = legFor(edge, mast);
     expect(leg?.obstructionIds ?? []).not.toContain("port-townsend-canal");
     expect(offBridge(leg?.track?.coordinates ?? [])).toBeGreaterThan(0.25);
@@ -101,3 +104,11 @@ it("reads Port Townsend as a passage off Point Wilson, not a trip down the canal
   expect(leg?.track?.source).toBe("mesh");
   expect(leg?.obstructionIds).toEqual([]);
 });
+
+it.each([["port_townsend", "orcas"], ["orcas", "port_townsend"]])(
+  "does not go under Deception Pass Bridge and back from %s to %s",
+  (from, to) => {
+    const leg = legFor({ from, to, nm: 34.1, via: ["Deception Pass"] }, 50);
+    expect(leg?.track?.source).toBe("approximate");
+  }
+);

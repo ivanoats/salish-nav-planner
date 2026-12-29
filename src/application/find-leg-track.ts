@@ -1,4 +1,4 @@
-import { haversineNm, polylineLengthNm, projectOntoPolyline } from "@/domain/geo";
+import { doubledBackNm, haversineNm, polylineLengthNm, projectOntoPolyline } from "@/domain/geo";
 import type { Coordinates, Location } from "@/domain/location";
 import {
   constrainedPathCoordinates,
@@ -35,6 +35,8 @@ const MAX_EXCESS_WITHOUT_SPAN = 0.15;
 const LENGTH_TOLERANCE_NM = 1;
 /** Retracing more than this is a spur to a named point, not a passage. */
 const MAX_RETRACED_NM = 0.1;
+/** Two passes this close are in the same water, even on separately traced lines. */
+const SAME_WATER_NM = 0.05;
 
 /**
  * Search a little inside the tolerance for points to reach and a little
@@ -84,6 +86,19 @@ const retracedNm = (line: readonly Coordinates[]): number => {
   return total;
 };
 
+/**
+ * Whether the track goes under a span and comes back out. Lines traced
+ * separately to a point just past a bridge share no segment, so comparing
+ * segments misses this. Away from bridges two close, opposite passes can be
+ * right, because a boat may have to round a narrow spit to leave harbour.
+ */
+export const returnsUnderSpan = (
+  line: readonly Coordinates[],
+  onTrack: readonly Obstruction[]
+): boolean => onTrack.some((span) => doubledBackNm(line, span, {
+  withinNm: SAME_WATER_NM, nearNm: BRIDGE_TRACK_OFFSET_NM,
+}) > MAX_RETRACED_NM);
+
 const matchesPublished = (
   nm: number,
   publishedNm: number,
@@ -115,7 +130,7 @@ const checked = (request: LegToTrack, coordinates: readonly LonLat[] | null): Fo
     knownSpans(request).every((span) => has(spans, span.id)) &&
     matchesPublished(nm, request.leg.nm,
       dropsFixedSpan(request, spans) ? MAX_EXCESS_WITHOUT_SPAN : MAX_LENGTH_DIFFERENCE) &&
-    retracedNm(line) <= MAX_RETRACED_NM;
+    retracedNm(line) <= MAX_RETRACED_NM && !returnsUnderSpan(line, spans);
   return honest ? { coordinates, spans, nm } : null;
 };
 
