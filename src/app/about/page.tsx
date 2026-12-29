@@ -58,6 +58,37 @@ export default function About() {
           the United States and the <a href="https://www.tides.gc.ca/en">Canadian Hydrographic Service</a> in Canada.
           The planner estimates arrival times from your departure and cruising speed.
         </p>
+        <p>
+          In Canadian waters, many of the drawn routes steer around shallow areas found in{" "}
+          <a href="https://open.canada.ca/data/en/dataset/d3881c4c-650d-4070-bf9b-1e00aabf0a1d">CHS NONNA bathymetric data</a>.
+          Those depths are coarse, have gaps and are not for navigation. Routes still cross
+          shoals, mostly near harbours and in narrow passes.
+        </p>
+      </section>
+      <section id="chs-notice">
+        <h2>Canadian Hydrographic Service notice</h2>
+        <p>
+          This product was made by Ivan Storck and contains intellectual property of the Canadian
+          Hydrographic Service (CHS) of the Department of Fisheries and Oceans.
+        </p>
+        <p>
+          This product does not meet the requirements of the Navigation Safety Regulations, 2020 under
+          the Canada Shipping Act, 2001. Charts and publications issued by or on the authority of CHS
+          must be used to meet the requirements of those regulations.
+        </p>
+        <p>
+          The copyright in the data are and remain the property of His Majesty the King in Right of
+          Canada and shall not be sold, licensed, leased, assigned or given to a third party.
+        </p>
+        <p>
+          The incorporation of CHS data in this product does not constitute an endorsement or an
+          approval of this product by the Canadian Hydrographic Service, the Department of Fisheries and
+          Oceans or His Majesty the King in Right of Canada.
+        </p>
+        <p>
+          Contains information licensed under
+          the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.
+        </p>
       </section>
     </article>
   );

@@ -1,7 +1,7 @@
-# 0010. Screen Canadian routes against CHS NONNA depth grids
+# 0010. Route and screen Canadian legs with CHS NONNA depth grids
 
 **Date:** 2026-12-28
-**Status:** Proposed. First results are in the
+**Status:** Accepted for development. Results are in the
 [Canadian route review](../canadian-route-review.md).
 
 ## Context
@@ -28,8 +28,17 @@ convert them.
 Screen the mesh with [nonna-review.py](../../scripts/mesh/nonna-review.py),
 using the 2.1336 m threshold from
 [ADR 0006](0006-anacortes-bellingham-edge.md). Treat a shallow result as a
-reason to check that line against a current chart. Correct lines in separate
-changes, because each one rebuilds the mesh.
+reason to check that line against a current chart.
+
+Use the same threshold when tracing. A step into a shallow cell costs as much
+as five extra cells of deep, open water, so a line goes round a shoal when the
+way round is short and crosses it when there is no other way in. The cost is
+finite because many harbours are shallow, and because a 111 m cell in a narrow
+pass is often mostly bank. The shoreline stays a hard limit. A cell without
+data counts as unknown and costs nothing extra.
+
+Legs between two US harbours, reviewed legs and the charted Swinomish line
+ignore these depths.
 
 A line without a finding is still unreviewed. NONNA has gaps, may omit
 hazards, and is not a navigational product. The script reports missing data
@@ -55,15 +64,35 @@ changes the product. The script stops if a file does not declare a nodata
 value or is not in EPSG:4326. It reads one directory, not its subdirectories,
 and the `*_Intensity` rasters in a CHS download are not depths.
 
+## Building with the depths
+
+The build reads a list of shallow cells, made from NONNA-100 tiles:
+
+```sh
+python3 scripts/mesh/nonna_shoals_test.py
+python3 scripts/mesh/nonna-shoals.py --positive up data/nonna-canada-bc
+npm run mesh
+```
+
+The list, `data/nonna-canada-bc/shoals.json`, is NONNA data and stays out of
+Git. Without it `npm run mesh` stops, because the shallow routes would come
+back. Set `MESH_WITHOUT_DEPTHS=1` to build without it on purpose.
+
 ## Data terms
 
+The [catalogue record][nonna] releases NONNA under the
+[Open Government Licence – Canada][ogl], which allows adapted works if the
+source is credited. The record also points to the CHS licence below. We follow
+both: the About page carries the full CHS notice and the licence link, the
+footer links to it, and the mesh file names the source in its metadata.
+
 The [NONNA licence][licence] says the data shall not be used for navigation
-and that CHS copyright may not be passed to a third party. We have no
-licence to redistribute the grids, so keep them out of this repository. Any
-published product derived from them needs the notice in clause 7 of that
-licence.
+and that CHS copyright may not be passed to a third party. Do not redistribute
+the grids: keep them out of this repository. The notice comes from its clause
+7. Keep it on the site for as long as the mesh uses these depths.
 
 [nonna]: https://open.canada.ca/data/en/dataset/d3881c4c-650d-4070-bf9b-1e00aabf0a1d
 [navcore]: https://crates.io/crates/navcore-route-find
 [portal]: https://data.chs-shc.ca/
+[ogl]: https://open.canada.ca/en/open-government-licence-canada
 [licence]: https://api-proxy.edh-cde.dfo-mpo.gc.ca/catalogue/records/d3881c4c-650d-4070-bf9b-1e00aabf0a1d/attachments/CHS_NONNA_LICENCE-LICENCE_NONNA_DU_SHC.pdf

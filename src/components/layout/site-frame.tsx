@@ -35,6 +35,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-bar">
         <p><strong>Not for navigation.</strong> <span>Trip-planning aid, sourced from nwcruising.net distance tables.</span></p>
+        <Link href="/about#chs-notice">Contains CHS data</Link>
         <Link href="/about#sources" data-print-hide>
           Data sources
         </Link>

@@ -256,8 +256,6 @@ export const GEORGIA_CORRIDORS: readonly CorridorSpec[] = [
     path: [
       [-123.33, 48.63],
       [-123.36, 48.645],
-      [-123.385, 48.658],
-      [-123.398, 48.672],
       [-123.402, 48.684],
     ],
   },

@@ -31,6 +31,7 @@ import {
   type Cell,
 } from "./mesh/router";
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
+import { loadShoals, withShoals } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
@@ -42,6 +43,7 @@ import { NORTH_CORRIDORS } from "./mesh/skeleton-north";
 const DATA_DIR = join(process.cwd(), "public", "data");
 const CACHE_DIR = join(process.cwd(), "data", "coastline");
 const INLAND_DIR = join(CACHE_DIR, "inland");
+const SHOALS_PATH = join(process.cwd(), "data", "nonna-canada-bc", "shoals.json");
 const OUT_PATH = join(DATA_DIR, "salish-mesh.json");
 
 const SPECS: readonly CorridorSpec[] = [
@@ -594,6 +596,8 @@ interface BuiltEdge {
   readonly charted?: readonly [number, number];
 }
 
+const isUsOnly = (...ends: readonly LocationRecord[]) => ends.every(({ region }) => region === "US");
+
 function harbourPairs(
   harbourCells: ReadonlyMap<string, Cell>,
   locations: ReadonlyMap<string, LocationRecord>
@@ -663,13 +667,15 @@ const traceHarbourEdges = (
         : (harbourCells.get(slug) as Cell);
     const start = cellFor(pair.from, leaving.at(-1) as LonLat);
     const finish = cellFor(pair.to, arriving.at(-1) as LonLat);
-    const path = start === null || finish === null ? null : routeThroughWater(grid, start, finish);
+    // The depths are Canadian. A leg between two US harbours keeps to the shoreline alone.
+    const water = isUsOnly(from, to) ? { ...grid, shoal: undefined } : grid;
+    const path = start === null || finish === null ? null : routeThroughWater(water, start, finish);
     if (path === null) {
       failed++;
       warnings.push(`edge ${pair.from} -> ${pair.to}: no water route`);
       continue;
     }
-    const line = stringPullThroughWater(grid, path, MAX_DEVIATION_CELLS).map((cell) =>
+    const line = stringPullThroughWater(water, path, MAX_DEVIATION_CELLS).map((cell) =>
       cellToLonLat(grid, cell)
     );
     // Terminate on the published positions, which are the harbour nodes
@@ -693,7 +699,18 @@ const main = () => {
   const locations = loadLocations();
   log(`${locations.length} locations`);
 
-  const grid = buildWaterGrid({
+  // Without the depths the build still works and draws lines over shoals, so
+  // leaving them out has to be asked for.
+  const shoals = loadShoals(SHOALS_PATH);
+  if (shoals === null && process.env.MESH_WITHOUT_DEPTHS !== "1") {
+    throw new Error(
+      `${SHOALS_PATH} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
+        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores Canadian depths."
+    );
+  }
+  log(`${shoals?.cells.size ?? 0} shallow cells to route around`);
+
+  const grid = withShoals(buildWaterGrid({
     cacheDir: CACHE_DIR,
     inlandDir: INLAND_DIR,
     seeds: SEEDS,
@@ -701,7 +718,7 @@ const main = () => {
     patches: PATCHES,
     mustBeDry: MUST_BE_DRY,
     log,
-  });
+  }), shoals);
 
   const warnings: string[] = [];
   const built = new Map<string, BuiltCorridor>();
@@ -875,7 +892,8 @@ const main = () => {
         );
       }
 
-      const path = routeToNearestTarget(grid, harbour, (index) => owner.has(index));
+      const water = isUsOnly(location) ? { ...grid, shoal: undefined } : grid;
+      const path = routeToNearestTarget(water, harbour, (index) => owner.has(index));
       if (path === null) {
         warnings.push(`${location.slug}: could not reach any corridor`);
         continue;
@@ -893,7 +911,7 @@ const main = () => {
 
       // Corridor first, harbour last, finishing at the published position
       // so the graph actually terminates at the harbour.
-      const line = stringPullThroughWater(grid, path, MAX_DEVIATION_CELLS).map((cell) =>
+      const line = stringPullThroughWater(water, path, MAX_DEVIATION_CELLS).map((cell) =>
         cellToLonLat(grid, cell)
       );
       const last = line.at(-1) as LonLat;
@@ -959,6 +977,7 @@ const main = () => {
     return (grid.clearance[index] ?? 0) >= 3 && grid.inland?.has(index) !== true;
   };
   const edgeId = (edge: BuiltEdge) => `edge-${edge.from}-${edge.to}`;
+  const usOnly = new Set(locations.filter((location) => isUsOnly(location)).map(({ slug }) => slug));
   const refined = refineLines(
     shoreline,
     [
@@ -969,6 +988,7 @@ const main = () => {
         harbourEnd: spur.location.requireWaterCell !== true,
         joins: true,
         keep: BEHIND_COASTLINE.has(spur.location.slug),
+        ignoreShoals: isUsOnly(spur.location),
       })),
       ...harbourEdges
         .filter((edge) => edge.reviewed !== true)
@@ -981,10 +1001,12 @@ const main = () => {
             harbourEnd: end === 0,
             joins: false,
             keep: BEHIND_COASTLINE.has(edge.from) || BEHIND_COASTLINE.has(edge.to),
+            ignoreShoals: usOnly.has(edge.from) && usOnly.has(edge.to),
           };
         }),
     ],
-    atSea
+    atSea,
+    shoals
   );
   for (const id of corridorLines.keys()) corridorLines.set(id, refined.lines.get(id) as LonLat[]);
   for (const spur of spurs) {
@@ -1140,9 +1162,15 @@ const main = () => {
         "corridors, tidal passes, and an entrance spur for every harbour in the planner.",
       generatedBy: "scripts/build-mesh.ts",
       shorelineSource: "OpenStreetMap coastline (ODbL), rasterised at 80 m",
+      ...(shoals !== null && {
+        depthSource:
+          "Canadian lines avoid shallow cells in CHS NONNA-100. Contains information licensed under " +
+          "the Open Government Licence – Canada " +
+          "(https://open.canada.ca/en/open-government-licence-canada). Full CHS notice: /about#chs-notice",
+      }),
       caution:
         "A planning aid, not a chart. Corridors follow the middle of navigable water as OSM " +
-        "describes the shoreline; they carry no soundings and clear no rocks. Navigate from " +
+        "describes the shoreline; they carry no soundings, clear no rocks and may cross shoals. Navigate from " +
         "current charts.",
       corridorCount: corridorList.length + 1,
       spurCount: spurs.length,

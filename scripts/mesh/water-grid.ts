@@ -77,6 +77,8 @@ export interface WaterGrid {
   readonly clearance: Uint8Array;
   /** Cells filled from a lake or river polygon, which the coastline does not bound. */
   readonly inland?: ReadonlySet<number>;
+  /** 1 where the water is known to be too shallow. Costly, not closed. */
+  readonly shoal?: Uint8Array;
   col(lon: number): number;
   row(lat: number): number;
   lon(col: number): number;

@@ -476,6 +476,13 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    crosses it is traced again on a 10 m grid, which is how an entrance
    narrower than a cell gets its real shape (`scripts/mesh/refine.ts`).
 
+In Canadian waters the search also pays extra to cross cells that CHS NONNA
+depth grids show as shallow, so lines go round shoals where there is a deeper
+way. The grids are not in the repository, and the build stops without them.
+See [ADR 0010](docs/adr/0010-canadian-depth-screen.md#building-with-the-depths).
+Contains information licensed under the
+[Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
 Three checks run on every build and are the reason to trust the output.
 A set of points well inland must come out dry, which catches a hole in
 the shoreline barrier — usually a coastline tile that never downloaded,
@@ -498,16 +505,16 @@ also sets aside 30 rows whose published figure is shorter than a
 straight line between the two harbours, which are bad table rows rather
 than mesh faults.
 
-The current build traces 203 corridors, 970 published legs and spurs for all
-220 harbours, and comes out as a single connected network of 8,549 vertices.
+The current build traces 206 corridors, 970 published legs and spurs for all
+220 harbours, and comes out as a single connected network of 8,788 vertices.
 An independent check finds 26 lines over land, all in US waters; see the
 [route review](docs/canadian-route-review.md#what-remains). Against the tables:
 
 | Mesh longer than published by | Legs |
 | --- | --- |
-| more than 10% | 1,275 |
-| more than 25% | 216 |
-| more than 50% | 30 |
+| more than 10% | 1,255 |
+| more than 25% | 224 |
+| more than 50% | 32 |
 | more than 100% | 11 |
 
 Some overhead is expected and wanted — a corridor runs down the middle
@@ -529,7 +536,8 @@ it has to be the file.)
 
 Not a chart, and not a route to steer. The shoreline behind it is
 OpenStreetMap's mean-high-water coastline, so the mesh knows where the
-water is and nothing whatsoever about how deep it is: no soundings, no
+water is and almost nothing about how deep it is. Canadian lines avoid the
+shoals a coarse grid shows; otherwise there are no soundings, no
 rocks, no aids to navigation, no seasonal closures. Corridors follow the
 middle of navigable water because that is usually the safe place to be,
 not because anything has verified that it is. The tidal passes are the

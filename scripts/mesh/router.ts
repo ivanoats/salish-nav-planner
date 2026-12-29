@@ -13,6 +13,11 @@ import { CELL_METRES, type WaterGrid } from "./water-grid";
 const COMFORT_CELLS = 10;
 /** Cost multiplier at the water's edge relative to mid-channel. */
 const SHORE_PENALTY = 8;
+/**
+ * Extra cost of a shallow cell, in deep mid-channel cells: how far to go
+ * round rather than cross it. Finite, because many harbours are shallow.
+ */
+const SHOAL_PENALTY = 5;
 
 const DIAGONAL = Math.SQRT2;
 
@@ -153,7 +158,9 @@ const relaxNeighbours = (
       if (state.closed[nextLocal] === 1) continue;
 
       const distance = (diagonal ? DIAGONAL : 1) * CELL_METRES;
-      const tentative = base + distance * stepWeight(grid.clearance[globalIndex] as number);
+      const tentative = base + distance *
+        (stepWeight(grid.clearance[globalIndex] as number) +
+          (grid.shoal?.[globalIndex] === 1 ? SHOAL_PENALTY : 0));
       if (tentative < (state.gScore[nextLocal] as number)) {
         state.gScore[nextLocal] = tentative;
         state.cameFrom[nextLocal] = current;
@@ -505,6 +512,28 @@ export const stringPullThroughWater = (
     return false;
   };
 
+  // A straight leg may cross no more shoal than the traced cells did, or
+  // straightening would undo the search's way round it.
+  const { shoal } = grid;
+  const shoalBefore = [0];
+  for (const cell of cells) {
+    shoalBefore.push((shoalBefore.at(-1) as number) + (shoal?.[cell.row * grid.cols + cell.col] ?? 0));
+  }
+  const cutsShoal = (from: number, to: number): boolean => {
+    if (shoal === undefined) return false;
+    const a = cells[from] as Cell;
+    const b = cells[to] as Cell;
+    // Four samples a cell, so that a leg cannot clip a shoal's corner unseen.
+    const steps = 4 * Math.max(Math.abs(b.col - a.col), Math.abs(b.row - a.row));
+    let crossed = 0;
+    for (let step = 0; step <= steps; step++) {
+      const col = Math.round(a.col + (step / steps) * (b.col - a.col));
+      const row = Math.round(a.row + (step / steps) * (b.row - a.row));
+      crossed += shoal[row * grid.cols + col] as number;
+    }
+    return crossed > 4 * ((shoalBefore[to + 1] as number) - (shoalBefore[from] as number));
+  };
+
   const out: Cell[] = [cells[0] as Cell];
   let anchor = 0;
   while (anchor < cells.length - 1) {
@@ -512,6 +541,7 @@ export const stringPullThroughWater = (
     for (let candidate = anchor + 2; candidate < cells.length; candidate++) {
       if (!clearOfLand(cells[anchor] as Cell, cells[candidate] as Cell)) break;
       if (strays(anchor, candidate)) break;
+      if (cutsShoal(anchor, candidate)) continue;
       reach = candidate;
     }
     out.push(cells[reach] as Cell);
