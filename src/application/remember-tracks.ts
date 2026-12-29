@@ -8,7 +8,7 @@ export type ResolveTrack = (
 ) => PlannedRoute;
 
 /**
- * Remembers each leg\x27s track. Planning for a tall mast repeats the plan
+ * Remembers each leg's track. Planning for a tall mast repeats the plan
  * once per hop it has to drop, and most legs recur in every round.
  */
 export const rememberTracks = (resolve: ResolveTrack): ResolveTrack => {

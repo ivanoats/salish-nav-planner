@@ -92,7 +92,7 @@ describe("a leg that names a passage off the shortest line", () => {
 });
 
 describe("a bridge the graph did not put on the leg", () => {
-  // The bridge sits 3 NM north of the straight line, beyond the graph\x27s guess.
+  // The bridge sits 3 NM north of the straight line, beyond the graph's guess.
   const bend = at(10, 3);
   const bridge = span("inner", bend);
 
