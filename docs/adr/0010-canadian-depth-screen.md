@@ -9,7 +9,8 @@
 The mesh comes from an 80 m shoreline raster and carries no soundings
 ([ADR 0002](0002-salish-mesh-from-rasterised-shoreline.md)). NOAA's vector
 charts exposed shallow crossings on several US legs. The Canadian legs have
-had no depth check.
+had no depth check. US waters are covered by
+[ADR 0012](0012-us-depths-from-noaa-charts.md).
 
 Two sources were considered:
 
