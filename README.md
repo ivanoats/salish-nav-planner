@@ -405,9 +405,9 @@ Three kinds of feature, all in one `FeatureCollection`:
   tagged with that harbour's `slug` and the `corridorId` it hangs off.
   `harbourLegMetres` is the final straight run from the last cell the
   search could prove was water to the harbour's published position.
-  Usually a few metres. For eleven harbours it is 0.6–3 km, because the
-  entrance is finer than the raster (Von Donop, Gorge Harbour, Squirrel
-  Cove) or the published position is simply inland of its own shoreline.
+  Usually a few metres. For Pleasant Harbor, Wollochet Bay and Ballet Bay
+  it is 0.6–0.9 km, because the published position is inland of its own
+  shoreline.
   That last leg is drawn, not traced — treat it as a pointer at the
   harbour rather than as water.
 - **`kind: "edge"`** — a `LineString` for one leg nwcruising.net
@@ -437,17 +437,21 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
 2. The shoreline is rasterised as a barrier at 80 m and flood-filled
    from the open Pacific. Whatever the flood reaches is water connected
    to the sea. A few named patches reopen channels narrower than a cell
-   (the lock chambers, the Fremont and Montlake cuts, Malibu Rapids),
+   (the lock chambers, the Fremont and Montlake cuts, Malibu Rapids,
+   Dodd Narrows),
    and Lake Washington is filled separately from its own polygon since
    it carries no coastline at all.
 3. Bays whose entrance is narrower than a cell — Gorge Harbour, Von
    Donop, Princess Louisa behind Malibu Rapids — are never reached by
-   that flood, so each is filled separately, seeded from the coastline's
-   own orientation (OSM draws land on the left, water on the right) and
-   capped, then joined to the sea across the two or three cells its
-   entrance was lost in. A final pass discards any water that is still
-   unreachable, because water a boat cannot get to is worse than none:
-   a control point snaps into it and the search then has nowhere to go.
+   that flood, so each is filled separately, seeded from the
+   coastline's own orientation (OSM draws land on the left, water on
+   the right) and capped. A seed can cross a narrow inlet and land on
+   an island, so the whole coastline around a basin votes, and it
+   opens only when more of it says sea than land. It is then joined
+   to the sea across the two or three cells its entrance was lost in.
+   A final pass discards any water that is still unreachable, because
+   water a boat cannot get to is worse than none: a control point
+   snaps into it and the search then has nowhere to go.
 4. Published legs up to 25 nm connect nearby harbours. The Anacortes
    leg to Bellingham or Squalicum uses the same fixed, chart-reviewed
    bends in either direction. See the [depth checks](docs/gpx-route-verification.md#anacortes-to-bellingham-depth-recheck).
@@ -468,12 +472,17 @@ the right body of water. `scripts/build-mesh.ts` does the rest:
    is only accepted if every point along it is wet, and the allowance
    for straightening shrinks with the channel, so a dredged cut keeps
    its shape while open water gets a course to steer.
+7. Every line is then tested against the shoreline itself. A stretch that
+   crosses it is traced again on a 10 m grid, which is how an entrance
+   narrower than a cell gets its real shape (`scripts/mesh/refine.ts`).
 
 Three checks run on every build and are the reason to trust the output.
 A set of points well inland must come out dry, which catches a hole in
 the shoreline barrier — usually a coastline tile that never downloaded,
 and otherwise a run that succeeds at everything except being true. No
-emitted line may cross land. And the whole mesh must come out as one
+emitted line should cross the shoreline; those that do are listed as
+warnings, because the lakes, the Duwamish and some published positions lie
+behind it. And the whole mesh must come out as one
 connected component. Anything else lands in
 `scripts/mesh/.build-warnings.txt`.
 
@@ -483,22 +492,23 @@ every harbour pair the tables publish a distance for and reports the
 legs that come out far longer. Nothing in the build can tell you the
 network is the wrong *shape* — every line wet, every piece joined, and
 Port Ludlow still reachable only by running up Admiralty Inlet, through
-the Port Townsend Canal and back down. 4,073 published legs say
+the Port Townsend Canal and back down. 4,074 published legs say
 otherwise, and they are independent of anything the build believes. It
-also sets aside 31 rows whose published figure is shorter than a
+also sets aside 30 rows whose published figure is shorter than a
 straight line between the two harbours, which are bad table rows rather
 than mesh faults.
 
-The current build traces 211 corridors, 968 published legs and all 220
-spurs, crosses no land, and comes out as a single connected network of
-8,189 vertices. Against the tables:
+The current build traces 203 corridors, 970 published legs and spurs for all
+220 harbours, and comes out as a single connected network of 8,549 vertices.
+An independent check finds 26 lines over land, all in US waters; see the
+[route review](docs/canadian-route-review.md#what-remains). Against the tables:
 
 | Mesh longer than published by | Legs |
 | --- | --- |
-| more than 10% | 1,514 |
-| more than 25% | 311 |
-| more than 50% | 69 |
-| more than 100% | 21 |
+| more than 10% | 1,275 |
+| more than 25% | 216 |
+| more than 50% | 30 |
+| more than 100% | 11 |
 
 Some overhead is expected and wanted — a corridor runs down the middle
 of the channel, and a distance table gives the rhumb line. The tail

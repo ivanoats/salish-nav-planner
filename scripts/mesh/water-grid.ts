@@ -75,6 +75,8 @@ export interface WaterGrid {
   readonly water: Uint8Array;
   /** Cells to the nearest non-water cell, saturating at 255. */
   readonly clearance: Uint8Array;
+  /** Cells filled from a lake or river polygon, which the coastline does not bound. */
+  readonly inland?: ReadonlySet<number>;
   col(lon: number): number;
   row(lat: number): number;
   lon(col: number): number;
@@ -90,7 +92,7 @@ const buildGeometry = (region: Region) => {
   return { dLat, dLon, cols, rows };
 };
 
-const loadCoastlineWays = (cacheDir: string): number[][] => {
+export const loadCoastlineWays = (cacheDir: string): number[][] => {
   const files = readdirSync(cacheDir).filter((name) => name.endsWith(".json"));
   if (files.length === 0) {
     throw new Error(
@@ -109,7 +111,7 @@ const loadCoastlineWays = (cacheDir: string): number[][] => {
 };
 
 /** 8-connected line, so it blocks any 4-connected flood trying to cross it. */
-const drawLine = (
+export const drawLine = (
   blocked: Uint8Array,
   cols: number,
   rows: number,
@@ -139,6 +141,39 @@ const drawLine = (
       y += sy;
     }
   }
+};
+
+export const measureClearance = (water: Uint8Array, cols: number, rows: number): Uint8Array => {
+  // Chamfer distance to the nearest non-water cell, in cells. Drives the
+  // mid-channel preference in the search below.
+  const clearance = new Uint8Array(cols * rows);
+  const CAP = 255;
+  for (let i = 0; i < clearance.length; i++) clearance[i] = water[i] === 1 ? CAP : 0;
+  const relax = (index: number, from: number, cost: number) => {
+    const candidate = (clearance[from] as number) + cost;
+    if (candidate < (clearance[index] as number)) clearance[index] = candidate;
+  };
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = y * cols + x;
+      if (clearance[i] === 0) continue;
+      if (x > 0) relax(i, i - 1, 1);
+      if (y > 0) relax(i, i - cols, 1);
+      if (y > 0 && x > 0) relax(i, i - cols - 1, 1);
+      if (y > 0 && x + 1 < cols) relax(i, i - cols + 1, 1);
+    }
+  }
+  for (let y = rows - 1; y >= 0; y--) {
+    for (let x = cols - 1; x >= 0; x--) {
+      const i = y * cols + x;
+      if (clearance[i] === 0) continue;
+      if (x + 1 < cols) relax(i, i + 1, 1);
+      if (y + 1 < rows) relax(i, i + cols, 1);
+      if (y + 1 < rows && x + 1 < cols) relax(i, i + cols + 1, 1);
+      if (y + 1 < rows && x > 0) relax(i, i + cols - 1, 1);
+    }
+  }
+  return clearance;
 };
 
 /**
@@ -228,7 +263,7 @@ export const buildWaterGrid = (options: {
   rasteriseShoreline();
 
 
-  const collectSeaSideSeeds = (): number[] => {
+  const collectSeaSideSeeds = () => {
     // Flood seeds taken from the coastline's own orientation. OSM draws a
     // coastline with the land on its left and the water on its right, so a
     // point a couple of hundred metres to starboard of the way's direction
@@ -243,6 +278,7 @@ export const buildWaterGrid = (options: {
     const SEED_BASELINE_M = 400;
     const SEED_OFFSET_M = 200;
     const seaSide: number[] = [];
+    const landSide: number[] = [];
 
     for (const flat of ways) {
       const points = flat.length / 2;
@@ -281,17 +317,23 @@ export const buildWaterGrid = (options: {
           if (seedCol >= 0 && seedCol < cols && seedRow >= 0 && seedRow < rows) {
             seaSide.push(seedRow * cols + seedCol);
           }
+          const landCol = col(midLon - offsetLon);
+          const landRow = row(midLat - offsetLat);
+          if (landCol >= 0 && landCol < cols && landRow >= 0 && landRow < rows) {
+            landSide.push(landRow * cols + landCol);
+          }
         }
         i = j;
       }
     }
     log(`  ${seaSide.length} sea-side seeds from coastline orientation`);
-    return seaSide;
+    return { seaSide, landSide };
   };
-  const seaSide = collectSeaSideSeeds();
+  const { seaSide, landSide } = collectSeaSideSeeds();
 
 
   const water = new Uint8Array(cols * rows);
+  const inland = new Set<number>();
 
   /**
    * Proves the flood stayed at sea. A gap anywhere in the shoreline
@@ -440,7 +482,10 @@ export const buildWaterGrid = (options: {
           log(`  ${body.name}: fill exceeded ${cap} cells and was discarded`);
           continue;
         }
-        for (const index of seen) water[index] = 1;
+        for (const index of seen) {
+          water[index] = 1;
+          inland.add(index);
+        }
         log(`  ${body.name}: ${seen.size} cells`);
       }
     };
@@ -506,6 +551,20 @@ export const buildWaterGrid = (options: {
     let baysOpened = 0;
     let baysRejected = 0;
     let baysLandlocked = 0;
+    let islandsRejected = 0;
+
+    // A seed 200 m to starboard can cross a narrow inlet and come down
+    // inside the island beyond it. One stray seed used to be enough to
+    // flood that island, so the whole coastline around a basin now votes:
+    // it is a bay only when more of it says sea than says land.
+    const votes = new Map<number, number>();
+    for (const index of seaSide) votes.set(index, (votes.get(index) ?? 0) + 1);
+    for (const index of landSide) votes.set(index, (votes.get(index) ?? 0) - 1);
+    const isSea = (basin: ReadonlySet<number>): boolean => {
+      let balance = 0;
+      for (const index of basin) balance += votes.get(index) ?? 0;
+      return balance > 0;
+    };
 
     /**
      * The dry, unblocked region around a seed. `overflowed` means it ran
@@ -593,13 +652,19 @@ export const buildWaterGrid = (options: {
         continue;
       }
 
+      if (!isSea(basin.cells)) {
+        islandsRejected++;
+        for (const index of basin.cells) rejected[index] = 1;
+        continue;
+      }
+
       for (const index of basin.cells) water[index] = 1;
       baysOpened++;
       if (!openLostEntrance(basin.cells)) baysLandlocked++;
     }
     log(
       `${baysOpened} enclosed bays opened (${baysLandlocked} with no reachable entrance), ` +
-        `${baysRejected} seeds rejected as land`
+        `${islandsRejected} rejected as land, ${baysRejected} larger than the cap`
     );
   };
   openEnclosedBays();
@@ -657,41 +722,9 @@ export const buildWaterGrid = (options: {
   keepOnlyReachable();
 
 
-  const buildClearance = (): Uint8Array => {
-    // Chamfer distance to the nearest non-water cell, in cells. Drives the
-    // mid-channel preference in the search below.
-    const clearance = new Uint8Array(cols * rows);
-    const CAP = 255;
-    for (let i = 0; i < clearance.length; i++) clearance[i] = water[i] === 1 ? CAP : 0;
-    const relax = (index: number, from: number, cost: number) => {
-      const candidate = (clearance[from] as number) + cost;
-      if (candidate < (clearance[index] as number)) clearance[index] = candidate;
-    };
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const i = y * cols + x;
-        if (clearance[i] === 0) continue;
-        if (x > 0) relax(i, i - 1, 1);
-        if (y > 0) relax(i, i - cols, 1);
-        if (y > 0 && x > 0) relax(i, i - cols - 1, 1);
-        if (y > 0 && x + 1 < cols) relax(i, i - cols + 1, 1);
-      }
-    }
-    for (let y = rows - 1; y >= 0; y--) {
-      for (let x = cols - 1; x >= 0; x--) {
-        const i = y * cols + x;
-        if (clearance[i] === 0) continue;
-        if (x + 1 < cols) relax(i, i + 1, 1);
-        if (y + 1 < rows) relax(i, i + cols, 1);
-        if (y + 1 < rows && x + 1 < cols) relax(i, i + cols + 1, 1);
-        if (y + 1 < rows && x > 0) relax(i, i + cols - 1, 1);
-      }
-    }
-    log("clearance transform done");
-    return clearance;
-  };
-  const clearance = buildClearance();
+  const clearance = measureClearance(water, cols, rows);
+  log("clearance transform done");
 
 
-  return { cols, rows, minLon: REGION.minLon, minLat: REGION.minLat, dLon, dLat, water, clearance, col, row, lon, lat };
+  return { cols, rows, minLon: REGION.minLon, minLat: REGION.minLat, dLon, dLat, water, clearance, inland, col, row, lon, lat };
 };

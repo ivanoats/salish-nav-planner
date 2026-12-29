@@ -17,6 +17,7 @@ import { join } from "node:path";
 import {
   buildWaterGrid,
   CELL_METRES,
+  loadCoastlineWays,
   type InlandWater,
   type WaterGrid,
   type WaterPatch,
@@ -29,6 +30,7 @@ import {
   stringPullThroughWater,
   type Cell,
 } from "./mesh/router";
+import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
@@ -89,6 +91,13 @@ const INLAND: readonly InlandWater[] = [
 ];
 
 /**
+ * Harbours in water the coastline leaves out. It closes across the mouth of
+ * the Fraser, so Steveston's Cannery Channel reads as land at 10 m and the
+ * search would end in a dock basin on the wrong side of the wharves.
+ */
+const BEHIND_COASTLINE: ReadonlySet<string> = new Set(["steveston"]);
+
+/**
  * Channels narrower than one 80 m cell, which the shoreline raster
  * closes. Each is a real, marked, navigable cut — the raster simply
  * cannot resolve it.
@@ -132,6 +141,60 @@ const PATCHES: readonly WaterPatch[] = [
       [-122.3372, 47.5555],
       [-122.3335, 47.5465],
       [-122.3295, 47.538],
+    ],
+  },
+  {
+    // This and the three entrances below were searched at 10 m through
+    // the OSM coastline.
+    name: "Dodd Narrows",
+    widthCells: 1,
+    path: [
+      [-123.806, 49.1279],
+      [-123.8122, 49.1317],
+      [-123.81728, 49.13484],
+      [-123.81893, 49.13709],
+      [-123.824, 49.1402],
+    ],
+  },
+  {
+    // Opens west to Sutil Channel. Without it the inlet was entered over the
+    // neck from Squirrel Cove.
+    name: "Von Donop Inlet",
+    widthCells: 1,
+    path: [
+      [-124.94569, 50.14161],
+      [-124.95032, 50.14565],
+      [-124.95509, 50.15104],
+      [-124.95593, 50.15697],
+      [-124.95691, 50.16227],
+      [-124.95901, 50.16757],
+      [-124.96462, 50.17278],
+      [-124.97023, 50.17619],
+      [-124.98145, 50.18311],
+    ],
+  },
+  {
+    name: "Squirrel Cove entrance",
+    widthCells: 1,
+    path: [
+      [-124.91918, 50.14113],
+      [-124.92268, 50.13646],
+      [-124.9238, 50.13197],
+      [-124.92072, 50.13089],
+      [-124.91596, 50.12604],
+    ],
+  },
+  {
+    name: "Grace Harbour entrance",
+    widthCells: 1,
+    path: [
+      [-124.74562, 50.05347],
+      [-124.74576, 50.0496],
+      [-124.74995, 50.04781],
+      [-124.75289, 50.04547],
+      [-124.75709, 50.04251],
+      [-124.75961, 50.04035],
+      [-124.76619, 50.04116],
     ],
   },
   {
@@ -343,9 +406,9 @@ const dressCorridor = (
 interface BuiltSpur {
   readonly location: LocationRecord;
   readonly corridorId: string;
-  readonly line: LonLat[];
+  line: LonLat[];
   /** Length of the final straight run to the published position. */
-  readonly harbourLegMetres: number;
+  harbourLegMetres: number;
 }
 
 interface Marker {
@@ -526,7 +589,9 @@ interface BuiltEdge {
   readonly from: string;
   readonly to: string;
   readonly publishedNm: number;
-  readonly line: LonLat[];
+  line: LonLat[];
+  /** Vertices at each end that follow a charted channel and must not move. */
+  readonly charted?: readonly [number, number];
 }
 
 function harbourPairs(
@@ -614,6 +679,7 @@ const traceHarbourEdges = (
       to: pair.to,
       publishedNm: pair.nm,
       line: [...leaving, ...line, ...[...arriving].reverse()],
+      charted: [pair.from === "la_conner" ? leaving.length : 0, pair.to === "la_conner" ? arriving.length : 0],
     });
   }
   log(`  ${edges.length} traced, ${failed} with no water route`);
@@ -885,6 +951,55 @@ const main = () => {
     corridorLines.set(corridor.spec.id, dressCorridor(grid, corridor.cells, corridor.junctions));
   }
 
+  // Everything so far was drawn on the 80 m raster. Test it against the
+  // shoreline itself, and trace whatever crosses it again at 10 m.
+  const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
+  const atSea = ([lon, lat]: LonLat) => {
+    const index = grid.row(lat) * grid.cols + grid.col(lon);
+    return (grid.clearance[index] ?? 0) >= 3 && grid.inland?.has(index) !== true;
+  };
+  const edgeId = (edge: BuiltEdge) => `edge-${edge.from}-${edge.to}`;
+  const refined = refineLines(
+    shoreline,
+    [
+      ...[...corridorLines].map(([id, line]) => ({ id, line, joins: true })),
+      ...spurs.map((spur) => ({
+        id: `spur-${spur.location.slug}`,
+        line: spur.line,
+        harbourEnd: spur.location.requireWaterCell !== true,
+        joins: true,
+        keep: BEHIND_COASTLINE.has(spur.location.slug),
+      })),
+      ...harbourEdges
+        .filter((edge) => edge.reviewed !== true)
+        .map((edge) => {
+          const [start, end] = edge.charted ?? [0, 0];
+          return {
+            id: edgeId(edge),
+            line: edge.line.slice(start, edge.line.length - end),
+            harbourStart: start === 0,
+            harbourEnd: end === 0,
+            joins: false,
+            keep: BEHIND_COASTLINE.has(edge.from) || BEHIND_COASTLINE.has(edge.to),
+          };
+        }),
+    ],
+    atSea
+  );
+  for (const id of corridorLines.keys()) corridorLines.set(id, refined.lines.get(id) as LonLat[]);
+  for (const spur of spurs) {
+    spur.line = refined.lines.get(`spur-${spur.location.slug}`) as LonLat[];
+    // The last leg is a straight hop only when the position is ashore.
+    spur.harbourLegMetres = Math.round(metresBetween(spur.line.at(-2) as LonLat, spur.line.at(-1) as LonLat));
+  }
+  for (const edge of harbourEdges) {
+    const line = refined.lines.get(edgeId(edge));
+    if (line === undefined) continue;
+    const [start, end] = edge.charted ?? [0, 0];
+    edge.line = [...edge.line.slice(0, start), ...line, ...edge.line.slice(edge.line.length - end)];
+  }
+  log(`\n${refined.refined} stretches re-traced at 10 m, ${refined.unresolved.length} lines not resolved`);
+
   const features: unknown[] = [];
   for (const corridor of corridorList) {
     const line = corridorLines.get(corridor.spec.id) as LonLat[];
@@ -985,48 +1100,23 @@ const main = () => {
     });
   }
 
-  // The one check that matters: does any emitted line cross land? The
-  // string pull only ever accepts legs it has proved wet, so a hit here
-  // means a bug or a bad water patch, not a rounding artefact.
-  const dryRun = (line: readonly LonLat[], skipLastSegment: boolean): number => {
-    let dry = 0;
-    const limit = skipLastSegment ? line.length - 2 : line.length - 1;
-    for (let index = 0; index < limit; index++) {
-      const start = line[index] as LonLat;
-      const finish = line[index + 1] as LonLat;
-      const steps = Math.max(
-        1,
-        Math.ceil((haversineNm(start, finish) * 1852) / (CELL_METRES / 2))
-      );
-      for (let step = 0; step <= steps; step++) {
-        const along = step / steps;
-        const col = grid.col(start[0] + along * (finish[0] - start[0]));
-        const row = grid.row(start[1] + along * (finish[1] - start[1]));
-        if (col < 0 || col >= grid.cols || row < 0 || row >= grid.rows) continue;
-        if (grid.water[row * grid.cols + col] !== 1) dry++;
-      }
-    }
-    return dry;
-  };
-
+  // The one check that matters: does any emitted line cross the shoreline?
+  // This tests the coastline itself, not the raster the lines were traced
+  // on. Published positions are often ashore, and the lakes, the Duwamish
+  // and Steveston lie behind the coastline, so a hit needs looking at.
+  const crossings = (line: readonly LonLat[]) =>
+    line.slice(1).filter((point, index) => shoreline.crosses(line[index] as LonLat, point)).length;
   let dryFeatures = 0;
-  for (const corridor of corridorList) {
-    const dry = dryRun(corridorLines.get(corridor.spec.id) as LonLat[], false);
-    if (dry > 0) {
-      dryFeatures++;
-      warnings.push(`${corridor.spec.id}: ${dry} sampled points fall on land`);
-    }
-  }
-  for (const spur of spurs) {
-    // The last leg runs to the harbour's published position, which is
-    // often a berth inside a breakwater and so "land" to the raster.
-    const dry = dryRun(spur.line, true);
-    if (dry > 0) {
-      dryFeatures++;
-      warnings.push(`spur-${spur.location.slug}: ${dry} sampled points fall on land`);
-    }
-  }
-  log(`land check: ${dryFeatures} feature(s) cross land`);
+  const checkLand = (id: string, line: readonly LonLat[]) => {
+    const count = crossings(line);
+    if (count === 0) return;
+    dryFeatures++;
+    warnings.push(`${id}: ${count} segment(s) cross the shoreline`);
+  };
+  for (const [id, line] of corridorLines) checkLand(id, line);
+  for (const spur of spurs) checkLand(`spur-${spur.location.slug}`, spur.line);
+  for (const edge of harbourEdges) checkLand(edgeId(edge), edge.line);
+  log(`land check: ${dryFeatures} feature(s) cross the shoreline`);
 
   const components = countComponents([
     ...corridorLines.values(),
