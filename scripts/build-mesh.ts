@@ -283,6 +283,8 @@ interface ChartedChannel {
   readonly note: string;
   readonly obstructionIds: readonly string[];
   readonly line: readonly LonLat[];
+  /** Corridors this channel joins, which then need no link of their own. */
+  readonly joins?: readonly [first: string, last: string];
   /** What the first and last points are called in the build's warnings. */
   readonly ends: readonly [first: string, last: string];
 }
@@ -310,10 +312,14 @@ const CHARTED: readonly ChartedChannel[] = [
     note: "The short cut from Port Townsend Bay to Oak Bay and Hood Canal. Fixed 58 ft span — tall rigs go round Marrowstone instead.",
     obstructionIds: ["port-townsend-canal"],
     line: portTownsendCanal,
+    joins: ["port-townsend-bay", "oak-bay"],
     ends: ["port-townsend-canal-north", "port-townsend-canal-south"],
   },
 ];
 const CHARTED_IDS: ReadonlySet<string> = new Set(CHARTED.map(({ id }) => id));
+
+const joinedByChart = (left: string, right: string): boolean =>
+  CHARTED.some(({ joins }) => joins?.includes(left) && joins.includes(right));
 
 const CHARTED_ENDS: readonly LocationRecord[] = CHARTED.flatMap(({ line, ends: [first, last] }) =>
   [[first, line[0]], [last, line.at(-1)]].map(([slug, end]) => {
@@ -575,7 +581,7 @@ const linkNearbyCorridors = (
       const left = sampled[first] as Sampled;
       const right = sampled[second] as Sampled;
       // Bounding boxes settle almost every pair without touching a cell.
-      if (apart(left, right)) continue;
+      if (apart(left, right) || joinedByChart(left.id, right.id)) continue;
       considered++;
 
       let bestGap = Number.POSITIVE_INFINITY;

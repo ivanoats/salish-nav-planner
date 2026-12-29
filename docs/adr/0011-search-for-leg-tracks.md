@@ -41,8 +41,9 @@ Passage.
 
 The accepted track sets the bridges shown for the leg. Drop a guessed fixed
 bridge only when the track is within 15% of the published mileage. A longer
-track suggests that the tables did go under it, as they do from Port Ludlow
-to Port Townsend.
+track suggests that the tables did go under it. Port Ludlow to Port Townsend
+is published as 13 NM, and is 13.6 by the canal but 15.6 around Marrowstone
+Island. A 25% limit would recover 20 more legs, all 15 to 24% too long.
 
 Deception Pass and Canoe Pass lie either side of one island. A track counts
 only the nearer of the two.
@@ -63,18 +64,31 @@ correction was ashore on the Narrows side, so routes reached it without
 passing the Tacoma Narrows Bridge. The bay lies behind the bridge, and the
 published mileages from Gig Harbor, Dockton and Tacoma now match.
 
+Draw the Port Townsend Canal from the chart, as [ADR 0009][adr9] does for
+Swinomish Channel, because the raster closes it. Corridors in Port Townsend
+Bay and Oak Bay meet its ends, and one along the east side of Marrowstone
+Island serves taller rigs. The bay corridor stays 300 m or more west of the
+naval restricted area off Walan Point (33 CFR 334.1270).
+
+Read "Port Townsend" as a passage off Point Wilson, not a call at the town.
+With the canal drawn, the town pulled legs such as Shilshole to Victoria
+through it, 4 NM longer than staying outside. The published mileages fit the
+outside route.
+
+[adr9]: 0009-swinomish-channel-from-charts.md
+
 ## Consequences
 
-- Dashed legs fall from 1,406 to 290 at 50 ft. No leg lost its track.
-- Two of the 1,116 recovered legs still cross more than 50 m of land. They
+- Dashed legs fall from 1,406 to 214 at 50 ft. No leg lost its track.
+- Two of the 1,192 recovered legs still cross more than 50 m of land. They
   use a network line in the Duwamish Waterway that already did.
-- With masts of 30, 50, 60, 68, 72, 140, 160 and 200 ft, no drawn track
-  passes a fixed span that the mast does not clear.
+- With masts of 30, 50, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
+  track passes a fixed span that the mast does not clear. The canal bridge
+  takes 55 ft and stops 56.
 - A mast too tall for the only way in now has no route. Above 184 ft that
   closes Puget Sound south of the Tacoma Narrows. Above 197 ft it closes
   Vancouver Harbour. Planning can then take a few seconds.
 - A tall mast can still be sent round a guessed bridge that the water route
   avoids, because the graph filters on its guesses first.
 - The remaining dashed legs need new network lines or a chart review, or
-  name points that only an out-and-back detour reaches. The network has no
-  line through the Port Townsend Canal.
+  name points that only an out-and-back detour reaches.

@@ -537,8 +537,10 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     note: "Leads to the north end of the Port Townsend Canal.",
     path: [
       [-122.735, 48.125],
-      [-122.755, 48.09],
-      [-122.75, 48.055],
+      // West of the naval restricted area off Walan Point (33 CFR 334.1270).
+      [-122.764, 48.09],
+      [-122.764, 48.066],
+      [-122.75, 48.05],
       [-122.7435, 48.0415],
     ],
   },
@@ -547,13 +549,31 @@ export const PUGET_CORRIDORS: readonly CorridorSpec[] = [
     name: "Oak Bay",
     corridorClass: "secondary",
     zone: "admiralty",
-    startsOn: "admiralty-inlet",
+    startsOn: "hood-canal",
     note: "Leads to the south end of the Port Townsend Canal.",
     path: [
-      [-122.66803, 47.94671],
+      // Meets Hood Canal off Foulweather Bluff, where harbour lines join too.
+      [-122.63282, 47.93881],
+      [-122.66236, 47.94743],
       [-122.69, 47.985],
       [-122.705, 48.0],
       [-122.717, 48.013],
+    ],
+  },
+  {
+    id: "marrowstone-island",
+    name: "Marrowstone Island east side",
+    corridorClass: "secondary",
+    zone: "admiralty",
+    startsOn: "oak-bay",
+    endsOn: "admiralty-inlet",
+    note: "The way between Oak Bay and Port Townsend for rigs too tall for the canal bridge.",
+    path: [
+      [-122.6624, 48.0092],
+      [-122.6578, 48.0358],
+      [-122.668, 48.0459],
+      [-122.672, 48.08],
+      [-122.67, 48.115],
     ],
   },
 ];

@@ -27,7 +27,8 @@ const MAX_LENGTH_DIFFERENCE = 0.25;
 /**
  * A guessed fixed span is only dropped on closer evidence. A track this much
  * longer than published suggests the tables did go under it: Port Ludlow to
- * Port Townsend is 20% shorter by the canal than around Marrowstone Island.
+ * Port Townsend is published as 13 NM, and is 13.6 NM by the canal but
+ * 15.6 NM around Marrowstone Island.
  */
 const MAX_EXCESS_WITHOUT_SPAN = 0.15;
 /** Short hops round badly, so allow this much whatever the percentage. */
