@@ -244,6 +244,25 @@ in both directions. Run the chart check before changing its digest.
 [datum]: https://tidesandcurrents.noaa.gov/datums.html?id=9448558
 [tide]: https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=salishnavplanner&begin_date=20261112&end_date=20261112&datum=MLLW&station=9448558&time_zone=lst_ldt&units=english&interval=hilo&format=json
 
+### Port Townsend Canal
+
+The mesh line follows the middle of the dredged area in NOAA ENC US5SEALG
+(edition file SHA-256 `f9263b28…6a87`), then runs to deeper water in Port
+Townsend Bay and Oak Bay. GDAL and Shapely (UTM zone 10N) intersected its
+1.9 NM with the chart features on 2026-12-29:
+
+- The canal part stays inside the middle half of the dredged area, charted at
+  4.0 m. The outside quarters are charted at 3.6 m. Beyond the canal the lowest
+  area depth bound is 3.6 m, and most of the line is in 9.1 m or more.
+- It keeps 45.7 m from charted land. The nearest shoreline construction is
+  40.6 m away and the nearest rock 52.9 m.
+- It passes under the SR 116 bridge, charted at 17.6 m (57.7 ft), and an
+  overhead cable charted at 27.4 m (89.9 ft).
+
+The chart warns of strong tidal current anomalies in the canal, and reported
+shoaling beside it in 2005. This is a chart screen, not a survey. Water levels
+and currents at the time of transit still need checking.
+
 ### Other La Conner legs
 
 **Land crossings corrected on 2026-12-24. Depth review remains open.** The
