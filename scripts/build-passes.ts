@@ -37,40 +37,41 @@ interface PassSeed {
 /**
  * Coordinates are the middle of the navigable channel, not the station —
  * they decide whether a route passes through, so they want to sit where
- * a boat actually goes.
+ * a boat actually goes. Where NOAA has a station in the passage itself,
+ * its position is used, because it is known to be in the water.
  */
 const SEEDS: readonly PassSeed[] = [
   // Puget Sound and the approaches
   { id: "deception-pass", name: "Deception Pass", lat: 48.406189, lon: -122.64312, station: "PUG1701", source: "noaa" },
   { id: "admiralty-inlet", name: "Admiralty Inlet", lat: 48.15, lon: -122.7167, aliases: ["Point Wilson"], station: "PUG1624", source: "noaa" },
   { id: "tacoma-narrows", name: "Tacoma Narrows", lat: 47.2743, lon: -122.5453, aliases: ["The Narrows"], station: "PUG1527", source: "noaa" },
-  { id: "colvos-passage", name: "Colvos Passage", lat: 47.4167, lon: -122.55, station: "PUG1518", source: "noaa" },
+  { id: "colvos-passage", name: "Colvos Passage", lat: 47.43943, lon: -122.52578, station: "PUG1518", source: "noaa" },
   { id: "agate-passage", name: "Agate Passage", lat: 47.71102, lon: -122.56715, aliases: ["Agate Pass"], station: "PUG1501", source: "noaa" },
   { id: "rich-passage", name: "Rich Passage", lat: 47.585, lon: -122.555, station: "PUG1513", source: "noaa" },
   { id: "port-townsend-canal", name: "Port Townsend Canal", lat: 48.0325, lon: -122.7326, station: "PUG1614", source: "noaa" },
   { id: "dana-passage", name: "Dana Passage", lat: 47.165, lon: -122.87, station: "PUG1539", source: "noaa" },
-  { id: "balch-passage", name: "Balch Passage", lat: 47.2, lon: -122.69, station: "PUG1535", source: "noaa" },
-  { id: "drayton-passage", name: "Drayton Passage", lat: 47.2167, lon: -122.7833, station: "PUG1537", source: "noaa" },
-  { id: "pickering-passage", name: "Pickering Passage", lat: 47.26, lon: -122.88, station: "PUG1546", source: "noaa" },
-  { id: "hale-passage-south", name: "Hale Passage", lat: 47.31, lon: -122.66, station: "PUG1529", source: "noaa" },
+  { id: "balch-passage", name: "Balch Passage", lat: 47.19062, lon: -122.69155, station: "PUG1535", source: "noaa" },
+  { id: "drayton-passage", name: "Drayton Passage", lat: 47.17258, lon: -122.74148, station: "PUG1537", source: "noaa" },
+  { id: "pickering-passage", name: "Pickering Passage", lat: 47.24725, lon: -122.92592, station: "PUG1546", source: "noaa" },
+  { id: "hale-passage-south", name: "Hale Passage", lat: 47.27406, lon: -122.64077, station: "PUG1529", source: "noaa" },
 
   // San Juans, Rosario and the Strait of Georgia approaches
   { id: "cattle-pass", name: "Cattle Pass", lat: 48.4506, lon: -122.9522, aliases: ["Cattle Point", "San Juan Channel"], station: "PUG1703", source: "noaa" },
   { id: "rosario-strait", name: "Rosario Strait", lat: 48.5667, lon: -122.75, station: "PUG1702", source: "noaa" },
   { id: "guemes-channel", name: "Guemes Channel", lat: 48.5167, lon: -122.6333, station: "PUG1734", source: "noaa" },
-  { id: "thatcher-pass", name: "Thatcher Pass", lat: 48.5167, lon: -122.7167, station: "PUG1733", source: "noaa" },
+  { id: "thatcher-pass", name: "Thatcher Pass", lat: 48.52743, lon: -122.80397, station: "PUG1733", source: "noaa" },
   { id: "burrows-pass", name: "Burrows Pass", lat: 48.49, lon: -122.68, station: "PUG1738", source: "noaa" },
   { id: "lopez-pass", name: "Lopez Pass", lat: 48.4797, lon: -122.8189, station: "PUG1730", source: "noaa" },
   { id: "obstruction-pass", name: "Obstruction Pass", lat: 48.5983, lon: -122.8264, station: "PUG1705", source: "noaa" },
   { id: "peavine-pass", name: "Peavine Pass", lat: 48.595, lon: -122.81, station: "PUG1704", source: "noaa" },
   { id: "wasp-passage", name: "Wasp Passage", lat: 48.5925, lon: -122.9896, station: "PUG1721", source: "noaa" },
   { id: "upright-channel", name: "Upright Channel", lat: 48.5538, lon: -122.9226, station: "PUG1723", source: "noaa" },
-  { id: "harney-channel", name: "Harney Channel", lat: 48.61, lon: -122.92, station: "PUG1722", source: "noaa" },
+  { id: "harney-channel", name: "Harney Channel", lat: 48.58972, lon: -122.92173, station: "PUG1722", source: "noaa" },
   { id: "spieden-channel", name: "Spieden Channel", lat: 48.64, lon: -123.12, station: "PUG1719", source: "noaa" },
-  { id: "president-channel", name: "President Channel", lat: 48.6667, lon: -122.9333, station: "PUG1715", source: "noaa" },
+  { id: "president-channel", name: "President Channel", lat: 48.67335, lon: -123.00599, station: "PUG1715", source: "noaa" },
   { id: "haro-strait", name: "Haro Strait", lat: 48.5833, lon: -123.1833, station: "PUG1718", source: "noaa" },
   { id: "boundary-pass", name: "Boundary Pass", lat: 48.7333, lon: -123.0833, aliases: ["Turn Point"], station: "PUG1717", source: "noaa" },
-  { id: "swinomish-channel", name: "Swinomish Channel", lat: 48.42, lon: -122.5378, station: "PUG1628", source: "noaa" },
+  { id: "swinomish-channel", name: "Swinomish Channel", lat: 48.4198, lon: -122.506, station: "PUG1628", source: "noaa" },
 
   // Gulf Islands and the British Columbia coast
   { id: "active-pass", name: "Active Pass", lat: 48.8664, lon: -123.2894, station: "07527", source: "chs" },

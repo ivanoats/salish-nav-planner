@@ -53,8 +53,8 @@
   {
     "id": "colvos-passage",
     "name": "Colvos Passage",
-    "lat": 47.4167,
-    "lon": -122.55,
+    "lat": 47.43943,
+    "lon": -122.52578,
     "station": {
       "source": "noaa",
       "id": "PUG1518",
@@ -131,8 +131,8 @@
   {
     "id": "balch-passage",
     "name": "Balch Passage",
-    "lat": 47.2,
-    "lon": -122.69,
+    "lat": 47.19062,
+    "lon": -122.69155,
     "station": {
       "source": "noaa",
       "id": "PUG1535",
@@ -146,8 +146,8 @@
   {
     "id": "drayton-passage",
     "name": "Drayton Passage",
-    "lat": 47.2167,
-    "lon": -122.7833,
+    "lat": 47.17258,
+    "lon": -122.74148,
     "station": {
       "source": "noaa",
       "id": "PUG1537",
@@ -161,8 +161,8 @@
   {
     "id": "pickering-passage",
     "name": "Pickering Passage",
-    "lat": 47.26,
-    "lon": -122.88,
+    "lat": 47.24725,
+    "lon": -122.92592,
     "station": {
       "source": "noaa",
       "id": "PUG1546",
@@ -176,8 +176,8 @@
   {
     "id": "hale-passage-south",
     "name": "Hale Passage",
-    "lat": 47.31,
-    "lon": -122.66,
+    "lat": 47.27406,
+    "lon": -122.64077,
     "station": {
       "source": "noaa",
       "id": "PUG1529",
@@ -240,8 +240,8 @@
   {
     "id": "thatcher-pass",
     "name": "Thatcher Pass",
-    "lat": 48.5167,
-    "lon": -122.7167,
+    "lat": 48.52743,
+    "lon": -122.80397,
     "station": {
       "source": "noaa",
       "id": "PUG1733",
@@ -345,8 +345,8 @@
   {
     "id": "harney-channel",
     "name": "Harney Channel",
-    "lat": 48.61,
-    "lon": -122.92,
+    "lat": 48.58972,
+    "lon": -122.92173,
     "station": {
       "source": "noaa",
       "id": "PUG1722",
@@ -375,8 +375,8 @@
   {
     "id": "president-channel",
     "name": "President Channel",
-    "lat": 48.6667,
-    "lon": -122.9333,
+    "lat": 48.67335,
+    "lon": -123.00599,
     "station": {
       "source": "noaa",
       "id": "PUG1715",
@@ -423,8 +423,8 @@
   {
     "id": "swinomish-channel",
     "name": "Swinomish Channel",
-    "lat": 48.42,
-    "lon": -122.5378,
+    "lat": 48.4198,
+    "lon": -122.506,
     "station": {
       "source": "noaa",
       "id": "PUG1628",

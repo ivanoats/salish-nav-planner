@@ -33,13 +33,13 @@
   },
   {
     "name": "Colvos Passage",
-    "lat": 47.4167,
-    "lon": -122.5500
+    "lat": 47.43943,
+    "lon": -122.52578
   },
   {
     "name": "Swinomish Channel",
-    "lat": 48.4200,
-    "lon": -122.5378,
+    "lat": 48.4198,
+    "lon": -122.506,
     "corridor": [
       { "lat": 48.3925, "lon": -122.4955 },
       { "lat": 48.4056, "lon": -122.5015 },
@@ -98,8 +98,8 @@
   },
   {
     "name": "Drayton Passage",
-    "lat": 47.2167,
-    "lon": -122.7833
+    "lat": 47.17258,
+    "lon": -122.74148
   },
   {
     "name": "Port Townsend Canal",
@@ -124,13 +124,13 @@
   },
   {
     "name": "Thatcher Pass",
-    "lat": 48.5167,
-    "lon": -122.7167
+    "lat": 48.52743,
+    "lon": -122.80397
   },
   {
     "name": "President Channel",
-    "lat": 48.6667,
-    "lon": -122.9333
+    "lat": 48.67335,
+    "lon": -123.00599
   },
   {
     "name": "Lawrence Pt.",
