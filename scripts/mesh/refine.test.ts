@@ -81,6 +81,25 @@ describe("refineLines", () => {
     expect(refineLines(open, input, atSea, canada).lines.get("a")).toEqual([south, north]);
   });
 
+  it("keeps the point where two lines meet beside a shoal", () => {
+    const step = 0.0002;
+    const shoal: [number, number][] = [];
+    for (let x = Math.round(at(-150, 0)[0] / step); x <= Math.round(at(150, 0)[0] / step); x++) {
+      for (let y = 247_498; y <= 247_502; y++) shoal.push([x, y]);
+    }
+    const none = makeShoals(0.001, []);
+    const shoals = { us: makeShoals(step, shoal), canada: none, raster: none };
+    const meeting = at(0, 300);
+    const { lines, refined } = refineLines(new Shoreline([]), [
+      { id: "a", line: [south, meeting, north], joins: true },
+      { id: "b", line: [at(-900, 300), meeting, at(900, 300)], joins: false },
+    ], atSea, shoals);
+    const line = lines.get("a") as LonLat[];
+    expect(refined).toBe(1);
+    expect(line).toContainEqual(meeting);
+    expect(segmentPenalties([shoals.us], line)).toBeUndefined();
+  });
+
   it("reports a line it cannot get through instead of inventing a channel", () => {
     const wall = new Shoreline([way([-9000, -50], [9000, -50], [9000, 50], [-9000, 50], [-9000, -50])]);
     const { lines, unresolved } = refineLines(wall, [{ id: "a", line: [south, north], joins: true }], atSea);

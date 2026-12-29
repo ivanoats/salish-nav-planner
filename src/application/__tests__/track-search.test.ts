@@ -80,6 +80,19 @@ describe("a leg that names a passage off the shortest line", () => {
     expect(leg?.track?.source).toBe("approximate");
   });
 
+  it.each([[24, "mesh"], [20, "approximate"]])(
+    "takes a longer way out of the passage only within a %s NM leg's limit", (nm, source) => {
+      const [junction, cove, round] = [at(10, 0), at(10, 3), at(16, 7)];
+      const leg = onlyLeg({
+        edges: [hop("a", "b", nm, ["Cove"])],
+        mesh: water([a, junction, b], [junction, cove], [cove, round, b]),
+        waypoints: [{ name: "Cove", ...place(cove) }],
+      });
+      expect(leg?.track?.source).toBe(source);
+      if (source === "mesh") expect(leg?.track?.coordinates).toEqual([a, junction, cove, round, b]);
+    }
+  );
+
   it("stays approximate when the way through is far longer than published", () => {
     const far = at(10, 12);
     const leg = onlyLeg({

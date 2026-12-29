@@ -34,6 +34,10 @@ Accept a searched track only if all of these hold:
 - It does not retrace its own path to touch a point, or go under a bridge and
   back out along a second line close to the first.
 
+When the shortest track turns back along its own line, close those steps in
+one direction, then in the other, and search again, up to three times. The
+limits above still apply to what it finds.
+
 Look for one track that avoids bridges not on the leg and one that may pass
 them. Use the first unless the second fits the published mileage better by
 more than 1 nautical mile. Always preferring the first would send Everett

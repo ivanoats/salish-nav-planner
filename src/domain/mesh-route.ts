@@ -281,6 +281,8 @@ export interface PathConstraints {
   readonly avoid: readonly MeshMark[];
   /** The path must come near every one of these, in whichever order is shortest. */
   readonly visit: readonly MeshMark[];
+  /** Steps along the network the path may not take in this direction. */
+  readonly closedSteps?: readonly (readonly [LonLat, LonLat])[];
 }
 
 /** Each extra mark doubles the search, so refuse a leg that names too many. */
@@ -333,7 +335,7 @@ export const constrainedPathCoordinates = (
   mesh: MeshGraph,
   from: Endpoint,
   to: Endpoint,
-  { avoid, visit }: PathConstraints
+  { avoid, visit, closedSteps = [] }: PathConstraints
 ): LonLat[] | null => {
   if (visit.length > MAX_VISITS) return null;
   const graph = graphFor(mesh, from, to);
@@ -342,6 +344,7 @@ export const constrainedPathCoordinates = (
   if (start === null || goal === null || start === goal) return null;
 
   const closed = avoid.map((mark) => findSegmentsNear(graph, mark));
+  const oneWay = new Set(closedSteps.map(([a, b]) => `${graph.byKey.get(key(a))}>${graph.byKey.get(key(b))}`));
   const wanted = visit.map((mark) => findSegmentsNear(graph, mark));
   if (wanted.some((segments) => segments.size === 0)) return null;
   const reached = (segment: string) =>
@@ -353,7 +356,7 @@ export const constrainedPathCoordinates = (
     const bits = state % layers;
     return (graph.nodes[node] as Node).edges.flatMap((edge) => {
       const segment = segmentKey(node, edge.to);
-      return closed.some((segments) => segments.has(segment))
+      return oneWay.has(`${node}>${edge.to}`) || closed.some((segments) => segments.has(segment))
         ? []
         : [{ to: edge.to * layers + (bits | reached(segment)), cost: edge.cost }];
     });

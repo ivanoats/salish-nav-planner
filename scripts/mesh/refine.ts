@@ -210,6 +210,17 @@ export const refineLines = (
   }
   const isJunction = (point: LonLat) => (uses.get(keyOf(point)) ?? 0) > 1;
 
+  // Lines also meet at raster vertices they happen to share, and a route may
+  // change from one to the other there. Moving off a shoal must not part them.
+  const sharing = new Map<string, number>();
+  for (const { line } of lines) {
+    for (const key of new Set(line.map(keyOf))) sharing.set(key, (sharing.get(key) ?? 0) + 1);
+  }
+  const isMeeting = (point: LonLat) =>
+    (sharing.get(keyOf(point)) ?? 0) > 1 && !(shoals !== null && isShoal(shoals.us, point));
+  const crossesShore = (span: readonly LonLat[]) =>
+    span.slice(1).some((point, i) => shoreline.crosses(span[i] as LonLat, point));
+
   const shallow = (a: LonLat, b: LonLat) =>
     shoals !== null && shoalFraction(shoals.us, a, b) * metresBetween(a, b) > SHOAL_METRES;
   const settled = (point: LonLat) => atSea(point) && !(shoals !== null && isShoal(shoals.us, point));
@@ -258,8 +269,10 @@ export const refineLines = (
     if (sea === undefined) return null;
     const grid = fineGrid(shoreline, span, sea, shoals);
     if (grid === null) return null;
-    // Only the ends and the junctions are fixed. The rest came from the raster.
-    const stops = span.filter((point, i) => i === 0 || i === span.length - 1 || isJunction(point));
+    // Only the ends and the junctions are fixed, and other meeting points where
+    // the stretch is ashore nowhere. The rest came from the raster.
+    const fixed = crossesShore(span) ? isJunction : (point: LonLat) => isJunction(point) || isMeeting(point);
+    const stops = span.filter((point, i) => i === 0 || i === span.length - 1 || fixed(point));
     const out: LonLat[] = [];
     for (let i = 0; i + 1 < stops.length; i++) {
       const ends = [stops[i], stops[i + 1]].map((stop) => {
@@ -301,7 +314,7 @@ export const refineLines = (
         searched.set(key, leg);
       }
       if (leg !== null) refined++;
-      else if (span.slice(1).some((point, i) => shoreline.crosses(span[i] as LonLat, point))) unresolved.push(item.id);
+      else if (crossesShore(span)) unresolved.push(item.id);
       out.push(...(leg ?? span.map(settle)));
       at = to + 1;
     }

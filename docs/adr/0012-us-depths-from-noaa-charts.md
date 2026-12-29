@@ -26,7 +26,8 @@ there is a deeper way, and crosses where there is none.
   about 40 m clear where there is room.
 - The 80 m search uses a coarser copy. A stretch that still has over 15 m in
   shallow cells is traced again on the 10 m grid from [ADR 0002][adr2]'s
-  coastline, with the shallow cells at full detail.
+  coastline, with the shallow cells at full detail. It keeps the points where
+  lines meet outside the shallows, so routes can still change lines there.
 
 NOAA charts are in the public domain, so the list is committed as
 `scripts/mesh/us-shoals.json` and the build does not need the charts.
