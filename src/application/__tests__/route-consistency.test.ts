@@ -142,16 +142,24 @@ describe("route geometry and planning agree", () => {
       windZones: [],
       obstructions: [bridge],
     });
-    const water = mesh(
+    const underBridge: LonLat[][] = [
       [departurePoint, bridgePoint, destinationPoint],
       [bridgePoint, detour],
-      [detour, destinationPoint]
-    );
-    const [day] = planner.planTrip({ ...input, mastHeightFeet: 55 }, water);
+      [detour, destinationPoint],
+    ];
+    const tall = { ...input, mastHeightFeet: 55 };
 
+    // The only water to the detour also runs under the bridge.
+    const [stopped] = planner.planTrip(tall, mesh(...underBridge));
+    expect(stopped?.route).toBeNull();
+
+    const wayRound: LonLat = [-123.3, 48.15];
+    const [day] = planner.planTrip(
+      tall, mesh(...underBridge, [departurePoint, wayRound, detour])
+    );
     expect(day?.route?.totalNm).toBe(36);
     expect(day?.route?.legs.map((leg) => leg.track)).toEqual([
-      { source: "approximate", coordinates: [departurePoint, detour] },
+      { source: "mesh", coordinates: [departurePoint, wayRound, detour] },
       { source: "mesh", coordinates: [detour, destinationPoint] },
     ]);
   });
