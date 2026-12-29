@@ -78,10 +78,10 @@ can still pass over charted rocks. Tests hold every line 120 m from the wreck
 and 250 m from the middle of the rocks. Port Ludlow to Sucia Island went close
 by the rocks and now stays clear of them.
 
-Join the lines west of Deception Pass in open water, 1.2 NM or more from the
+Join the lines west of Deception Pass in open water, over 1 NM from the
 bridge. The lines south to Admiralty Inlet and north to Rosario Strait only met
 under the bridge, so trips between them went in and straight back out. US5SEAQH
-charts 36.5 m or more along the join, which uses points already on those lines.
+charts 18.2 m or more along the join, which uses points already on those lines.
 Rejecting the old tracks and adding the join leaves Port Townsend to Anacortes
 at 34.2 NM, against 30.7 NM published.
 
