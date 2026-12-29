@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { alongTrackNm,
   angleBetweenDegrees,
   bearingDegrees,
+  doubledBackNm,
   haversineNm,
   polylineLengthNm,
   projectOntoPolyline,
@@ -133,5 +134,25 @@ describe("alongTrackNm", () => {
 
   it("ties every point on a zero-length leg, leaving a stable sort alone", () => {
     expect(alongTrackNm({ lat: 48.5, lon: -123 }, from, from)).toBe(0);
+  });
+});
+
+describe("doubledBackNm", () => {
+  const nm = (east: number, north: number) => ({ lon: east / 60, lat: north / 60 });
+  const measure = (...line: ReturnType<typeof nm>[]) =>
+    doubledBackNm(line, nm(1, 0), { withinNm: 0.05, nearNm: 0.25 });
+
+  it("counts a way in and out along separate lines", () => {
+    expect(measure(nm(0, 0), nm(1.1, 0), nm(0, 0.02))).toBeCloseTo(0.35, 1);
+  });
+
+  it("ignores a line that carries on, and one that comes back well clear", () => {
+    expect(measure(nm(0, 0), nm(1, 0), nm(2, 0))).toBe(0);
+    expect(measure(nm(0, 0), nm(2, 0), nm(2, 0.1), nm(0, 0.1))).toBe(0);
+  });
+
+  it("ignores repeats away from the point, and lines too short to measure", () => {
+    expect(measure(nm(0, 0), nm(0.5, 0), nm(0, 0))).toBe(0);
+    expect(measure()).toBe(0);
   });
 });

@@ -1,7 +1,6 @@
 import { minutesToHrMin, hrMinToMinutes } from "@/domain/hr-min";
 import { bearingDegrees, haversineNm, projectOntoPolyline } from "@/domain/geo";
-import { airDraftFor, bypassesAdjacentSpan, hasReviewedCrossing, type Obstruction } from "@/domain/obstruction";
-import { normalizeName } from "@/domain/slug";
+import { airDraftFor, bypassesAdjacentSpan, isKnownCrossing, type Obstruction } from "@/domain/obstruction";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
 import { isTripStop, type Coordinates, type Location, type Waypoint } from "@/domain/location";
@@ -68,20 +67,6 @@ export interface GraphGeometry {
  */
 const OBSTRUCTION_PROXIMITY_NM = 1.5;
 
-// A straight line between Puget Sound ports can cut across Seattle.
-// The only inland stops in the tables beyond the locks are east of
-// Montlake. See US Coast Pilot 10, chapter 8, paragraphs 204 and 217.
-const lakeWashingtonStops = new Set([
-  "union_bay", "carillon_point", "coulon_beach", "kenmore", "kirkland", "parkshore_marina",
-]);
-
-function crossesShipCanalSection(section: Obstruction["shipCanalSection"], edge: RouteEdge) {
-  if (!section) return false;
-  const beyond = (slug: string) => lakeWashingtonStops.has(slug) ||
-    (section === "sound-to-locks" && slug === "ballard_locks");
-  return beyond(edge.from) !== beyond(edge.to);
-}
-
 /**
  * Proximity alone is not enough, because the drawn line between two
  * distant ports sweeps past plenty of bridges it never goes under —
@@ -114,21 +99,15 @@ const goesThrough = (
 const obstructionsOnEdge = (
   edge: RouteEdge,
   geometry: GraphGeometry,
-  index: ReturnType<typeof buildCoordinateIndex>,
-  namesById: ReadonlyMap<string, readonly string[]>
+  index: ReturnType<typeof buildCoordinateIndex>
 ): readonly string[] => {
   const from = index.lookup(edge.from);
   const to = index.lookup(edge.to);
 
-  const viaNames = new Set(edge.via.map(normalizeName));
   const found = new Set<string>();
 
   for (const obstruction of geometry.obstructions) {
-    if (crossesShipCanalSection(obstruction.shipCanalSection, edge) ||
-        hasReviewedCrossing(obstruction, edge) ||
-        (namesById.get(obstruction.id) ?? []).some((name) => viaNames.has(name))) {
-      found.add(obstruction.id);
-    }
+    if (isKnownCrossing(obstruction, edge)) found.add(obstruction.id);
   }
 
   const withCompanions = () => [
@@ -203,13 +182,6 @@ export const buildRouteGraph = (
     },
   };
 
-  const namesById = new Map<string, readonly string[]>(
-    (geometry?.obstructions ?? []).map((o) => [
-      o.id,
-      [o.name, ...(o.aliases ?? [])].map(normalizeName),
-    ])
-  );
-
   const add = (from: string, to: string, edge: RouteEdge, ids: readonly string[]) => {
     const existing = adjacency.get(from) ?? [];
     adjacency.set(from, existing);
@@ -240,12 +212,24 @@ export const buildRouteGraph = (
     const ids =
       geometry === undefined || index === null
         ? []
-        : obstructionsOnEdge(edge, geometry, lookup, namesById);
+        : obstructionsOnEdge(edge, geometry, lookup);
     add(edge.from, edge.to, edge, ids);
     add(edge.to, edge.from, edge, ids);
   }
 
   return { adjacency, obstructionsById };
+};
+
+/** The same graph without these hops, in either direction. */
+export const withoutLegs = (graph: RouteGraph, legs: readonly RouteLeg[]): RouteGraph => {
+  const idOf = (from: string, to: string, hop: Pick<RouteLeg, "nm" | "via">) =>
+    [...[from, to].sort((a, b) => a.localeCompare(b)), hop.nm, ...hop.via].join("|");
+  const dropped = new Set(legs.map((leg) => idOf(leg.from, leg.to, leg)));
+  return {
+    ...graph,
+    adjacency: new Map([...graph.adjacency].map(([from, hops]) =>
+      [from, hops.filter((hop) => !dropped.has(idOf(from, hop.to, hop)))] as const)),
+  };
 };
 
 /** Whether a rig of this height can take this hop at all. */

@@ -100,9 +100,9 @@
     "slug": "wollochet_bay",
     "name": "Wollochet Bay Outstation",
     "region": "US",
-    "lat": 47.289,
-    "lon": -122.5594,
-    "reason": "Source page reads 123° 122' 33.85\" W. Minutes cannot exceed 59, and the stray 122 pushes the point ~100 nm into the Pacific. The distance tables (4.2 nm to Narrows Marina, 8.9 nm to Gig Harbor) place it in Wollochet Bay off Hale Passage, so the minutes are read as 33'."
+    "lat": 47.2817,
+    "lon": -122.5968,
+    "reason": "Source page reads 123° 122' 33.85\" W. Minutes cannot exceed 59, and the stray 122 pushes the point ~100 nm into the Pacific. The distance tables (4.2 nm to Narrows Marina, 8.9 nm to Gig Harbor) place it in Wollochet Bay off Hale Passage, west of the Tacoma Narrows Bridge. The position is OpenStreetMap's for the bay; the outstation's own position is not published."
   },
   {
     "slug": "mud_bay",

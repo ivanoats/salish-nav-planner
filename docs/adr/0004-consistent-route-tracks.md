@@ -1,7 +1,7 @@
 # 0004. Resolve a shared track for each planned leg
 
 **Date:** 2026-11-11  
-**Status:** Accepted
+**Status:** Accepted, extended by [ADR 0011](0011-search-for-leg-tracks.md)
 
 ## Context
 

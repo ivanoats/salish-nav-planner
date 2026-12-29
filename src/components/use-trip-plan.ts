@@ -362,18 +362,12 @@ export const useTripPlan = (
   const cycleDayDestination = useCallback(
     (dayNumber: number) => {
       if (tripRequest === null) return;
-      const day = tripDays.find((d) => d.dayNumber === dayNumber);
-      if (day === undefined) return;
-
-      // Candidates come from the planner itself, so they carry the same
-      // origin, exclusions, return-shaping and wind the day was picked with.
-      const candidates = composition.candidatesForDay(tripRequest, dayNumber);
-      if (candidates.length === 0) return;
-      const currentIndex = candidates.findIndex((c) => c.slug === day.toSlug);
-      const next = candidates[(currentIndex + 1) % candidates.length];
-      if (next !== undefined) setDayDestination(dayNumber, next.slug);
+      // The planner itself picks, so the next stop has the same origin,
+      // exclusions, return-shaping and wind the day was picked with.
+      const next = composition.nextDestination(tripRequest, dayNumber, mesh);
+      if (next !== null) setDayDestination(dayNumber, next);
     },
-    [composition, tripRequest, tripDays, setDayDestination]
+    [composition, tripRequest, setDayDestination, mesh]
   );
 
   const stopSlugs = useMemo(() => {

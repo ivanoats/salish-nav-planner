@@ -42,16 +42,14 @@ and four came. All corridors, spurs and published legs are still there.
 
 ### What remains
 
-All 26 lines are in US waters:
+All 18 lines are in US waters. They follow the Duwamish Waterway, the Ship
+Canal or the lakes behind it. These are real channels that lie behind the
+coastline, and the tiles may not draw them as water at this zoom. One of them,
+`link-elliott-bay-lake-washington`, crosses more than before (7.3 km, was
+4.6 km) because it now starts further up the Duwamish.
 
-- Eighteen follow the Duwamish Waterway, the Ship Canal or the lakes behind
-  it. These are real channels that lie behind the coastline, and the tiles
-  may not draw them as water at this zoom. One of them,
-  `link-elliott-bay-lake-washington`, crosses more than before (7.3 km, was
-  4.6 km) because it now starts further up the Duwamish.
-- Eight end at Wollochet Bay, whose published position is about 680 m ashore.
-  That position is already a reading of a misprint, so it needs a better
-  source before it moves.
+Eight more lines ended about 680 m ashore at Wollochet Bay until its position
+was corrected ([ADR 0011](adr/0011-search-for-leg-tracks.md)).
 
 Some legs still take a long way round. Octopus Islands to Big Bay is 30.7 NM
 against 9.4 published, Eden Island to Waddington Bay is 13.0 against 4.6, and

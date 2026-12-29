@@ -441,6 +441,26 @@ export const routeToNearestTarget = (
 };
 
 /**
+ * Tests whether a straight leg crosses more shoal than the traced cells it
+ * replaces. If it did, straightening would undo the search's way round.
+ */
+const shoalCheck = (
+  { shoal, cols }: WaterGrid,
+  cells: readonly Cell[]
+): ((from: number, to: number) => boolean) => {
+  if (!shoal) return () => false;
+  const marked = (col: number, row: number) => shoal[row * cols + col] === 1;
+  const exposure = (a: Cell, b: Cell) =>
+    Math.hypot(b.col - a.col, b.row - a.row) * markedFraction(a.col, a.row, b.col, b.row, marked);
+  const before = [0];
+  for (let i = 1; i < cells.length; i++) {
+    before.push(before[i - 1]! + exposure(cells[i - 1]!, cells[i]!));
+  }
+  return (from, to) =>
+    exposure(cells[from]!, cells[to]!) > before[to]! - before[from]! + 1e-9;
+};
+
+/**
  * Pulls a grid path straight: replaces runs of cells with the longest
  * straight leg that still stays in water and does not wander far from
  * the traced track.
@@ -507,21 +527,7 @@ export const stringPullThroughWater = (
     return false;
   };
 
-  // A straight leg may cross no more shoal than the traced cells did, or
-  // straightening would undo the search's way round it.
-  const { shoal } = grid;
-  const marked = (col: number, row: number) => shoal?.[row * grid.cols + col] === 1;
-  const exposure = (a: Cell, b: Cell) =>
-    Math.hypot(b.col - a.col, b.row - a.row) * markedFraction(a.col, a.row, b.col, b.row, marked);
-  const shoalBefore = [0];
-  if (shoal) {
-    for (let i = 1; i < cells.length; i++) {
-      shoalBefore.push(shoalBefore[i - 1]! + exposure(cells[i - 1]!, cells[i]!));
-    }
-  }
-  const cutsShoal = (from: number, to: number): boolean =>
-    shoal !== undefined &&
-    exposure(cells[from]!, cells[to]!) > shoalBefore[to]! - shoalBefore[from]! + 1e-9;
+  const cutsShoal = shoalCheck(grid, cells);
 
   const out: Cell[] = [cells[0] as Cell];
   let anchor = 0;

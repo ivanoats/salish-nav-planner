@@ -25,11 +25,11 @@ test("a mast too tall for a fixed bridge routes the long way round", async ({ pa
   await pickLocation(page, "Start", "Port Ludlow");
   await pickLocation(page, "Destination", "Port Townsend");
 
-  // 50 ft plus 3 ft of masthead gear clears the canal's 58 ft span.
+  // 50 ft plus 3 ft of masthead gear clears the canal's 57.7 ft span.
   const day = dayItems(page).first();
   await expect(day).toContainText("13.0 nm");
   await expect(day).toContainText("via Port Townsend Canal");
-  await expect(day).toContainText("Port Townsend Canal Bridge · 58 ft · clears");
+  await expect(day).toContainText("Port Townsend Canal Bridge · 57.7 ft · clears");
 
   // 60 ft needs 63 ft, so the canal is out.
   await page.getByRole("spinbutton", { name: "Mast (ft)" }).fill("60");

@@ -18,6 +18,7 @@ import {
   buildWaterGrid,
   CELL_METRES,
   loadCoastlineWays,
+  type Hazard,
   type InlandWater,
   type WaterGrid,
   type WaterPatch,
@@ -34,6 +35,8 @@ import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import { buildShoals, segmentPenalties, withShoals, type Shoals } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
 import { reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { deceptionWestJoin } from "./mesh/deception-west";
+import { portTownsendCanal } from "./mesh/port-townsend-canal";
 import { laConnerExitFor, laConnerExits } from "./mesh/swinomish";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
@@ -81,6 +84,17 @@ const MUST_BE_DRY: readonly LonLat[] = [
   [-122.3, 49.2], // Fraser Valley
   [-126.0, 53.0], // BC interior
   [-129.5, 54.0], // Coast Mountains behind Prince Rupert
+];
+
+/**
+ * Dangers in NOAA ENC cells that the coastline does not draw, so a traced line
+ * would run over them. Only those found by a chart review are listed.
+ */
+const HAZARDS: readonly Hazard[] = [
+  // US5SEAKH. Rocks, some drying, spread about 200 m each way from here.
+  { name: "Colvos Rocks", at: [-122.669, 47.9503], radiusMetres: 380 },
+  // US5SEAMG. Charted as dangerous, with no depth given.
+  { name: "Wreck in Port Townsend Bay", at: [-122.75835, 48.09167], radiusMetres: 200 },
 ];
 
 const INLAND: readonly InlandWater[] = [
@@ -275,24 +289,64 @@ const lengthNm = (line: readonly LonLat[]): number => {
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
 
-/**
- * Swinomish Channel is charted, not traced, so it is emitted as it stands
- * and its two ends are joined to the network like harbours. La Conner is a
- * vertex on it, so La Conner needs no spur of its own.
- */
-const SWINOMISH = {
-  id: "swinomish-channel",
-  obstructionIds: ["rainbow-bridge", "swinomish-highway-20", "swinomish-rr-bridge"],
-  line: [...[...laConnerExits.north].reverse(), ...laConnerExits.south.slice(1)] as readonly LonLat[],
-};
+interface ChartedChannel {
+  readonly id: string;
+  readonly name: string;
+  readonly zone: string;
+  readonly note: string;
+  readonly obstructionIds: readonly string[];
+  readonly line: readonly LonLat[];
+  /** Corridors this channel joins, which then need no link of their own. */
+  readonly joins?: readonly [first: string, last: string];
+  /** What the first and last points are called in the build's warnings. */
+  readonly ends: readonly [first: string, last: string];
+}
 
-const SWINOMISH_ENDS: readonly LocationRecord[] = [
-  { slug: "swinomish-north", name: "Swinomish Channel north", end: laConnerExits.north },
-  { slug: "swinomish-south", name: "Swinomish Channel south", end: laConnerExits.south },
-].map(({ slug, name, end }) => {
-  const [lon, lat] = end.at(-1) as LonLat;
-  return { slug, name, region: "US", lon, lat, requireWaterCell: true };
-});
+/**
+ * Cuts too narrow for the raster. They are charted, not traced, so each is
+ * emitted as it stands and its two ends are joined to the network like
+ * harbours. Each id is also the id of its pass. La Conner is a vertex on
+ * Swinomish Channel, so La Conner needs no spur of its own.
+ */
+const CHARTED: readonly ChartedChannel[] = [
+  {
+    id: "swinomish-channel",
+    name: "Swinomish Channel",
+    zone: "north-sound",
+    note: "Dredged cut past La Conner joining Skagit Bay to Padilla Bay. 75 ft at the Rainbow Bridge, 71 ft at Highway 20, and it shoals at the south entrance.",
+    obstructionIds: ["rainbow-bridge", "swinomish-highway-20", "swinomish-rr-bridge"],
+    line: [...[...laConnerExits.north].reverse(), ...laConnerExits.south.slice(1)],
+    ends: ["swinomish-north", "swinomish-south"],
+  },
+  {
+    id: "port-townsend-canal",
+    name: "Port Townsend Canal",
+    zone: "admiralty",
+    note: "The short cut from Port Townsend Bay to Oak Bay and Hood Canal. Fixed 58 ft span — tall rigs go round Marrowstone instead.",
+    obstructionIds: ["port-townsend-canal"],
+    line: portTownsendCanal,
+    joins: ["port-townsend-bay", "oak-bay"],
+    ends: ["port-townsend-canal-north", "port-townsend-canal-south"],
+  },
+];
+const CHARTED_IDS: ReadonlySet<string> = new Set(CHARTED.map(({ id }) => id));
+
+const joinedByChart = (left: string, right: string): boolean =>
+  CHARTED.some(({ joins }) => joins?.includes(left) && joins.includes(right));
+
+const CHARTED_ENDS: readonly LocationRecord[] = CHARTED.flatMap(({ line, ends: [first, last] }) =>
+  [[first, line[0]], [last, line.at(-1)]].map(([slug, end]) => {
+    const [lon, lat] = end as LonLat;
+    return { slug: slug as string, name: slug as string, region: "US", lon, lat, requireWaterCell: true };
+  })
+);
+
+/** A join only works on exact vertices, so fail if a rebuild has moved one. */
+const requireSharedVertices = (id: string, join: readonly LonLat[], edges: readonly BuiltEdge[]) => {
+  const vertices = new Set(edges.flatMap(({ line }) => line.map(([lon, lat]) => `${round(lon)},${round(lat)}`)));
+  const missing = join.filter(([lon, lat]) => !vertices.has(`${lon},${lat}`));
+  if (missing.length > 0) throw new Error(`${id}: no line passes through ${missing.join(" or ")}`);
+};
 
 interface BuiltCorridor {
   readonly spec: CorridorSpec;
@@ -547,7 +601,7 @@ const linkNearbyCorridors = (
       const left = sampled[first] as Sampled;
       const right = sampled[second] as Sampled;
       // Bounding boxes settle almost every pair without touching a cell.
-      if (apart(left, right)) continue;
+      if (apart(left, right) || joinedByChart(left.id, right.id)) continue;
       considered++;
 
       let bestGap = Number.POSITIVE_INFINITY;
@@ -706,7 +760,7 @@ const main = () => {
   log(`${shoals?.cells.size ?? 0} shallow cells to route around`);
   const base = buildWaterGrid({
     cacheDir: CACHE_DIR, inlandDir: INLAND_DIR, seeds: SEEDS, inland: INLAND,
-    patches: PATCHES, mustBeDry: MUST_BE_DRY, log,
+    patches: PATCHES, hazards: HAZARDS, mustBeDry: MUST_BE_DRY, log,
   });
   const shoreline = new Shoreline(loadCoastlineWays(CACHE_DIR));
   const trace = (depths: Shoals | null) =>
@@ -717,7 +771,7 @@ const main = () => {
   for (const { properties, geometry } of collection.features) {
     if (geometry.type !== "LineString") continue;
     byId.set(properties.id, geometry.coordinates);
-    if (shoals && !properties.reviewed && properties.id !== SWINOMISH.id) {
+    if (shoals && !properties.reviewed && !CHARTED_IDS.has(properties.id)) {
       properties.segmentPenalties = segmentPenalties(shoals, geometry.coordinates);
     }
   }
@@ -772,60 +826,66 @@ function traceNetwork(
     return { index: bestIndex, cell: corridor.cells[bestIndex] as Cell };
   };
 
+  /** The mid-channel cells a corridor's hand-placed points land on. */
+  const controlsFor = (spec: CorridorSpec): Cell[] => {
+    const controls: Cell[] = [];
+    for (const point of spec.path) {
+      const landed = snapToWater(grid, point[0], point[1], { maxCells: 70, wantClearance: 2 });
+      if (landed === null) {
+        warnings.push(`${spec.id}: control point ${point.join(",")} is nowhere near water`);
+        continue;
+      }
+      // Warn on how far the point was from *any* water, not on how far
+      // it then walked to mid-channel: the first is my mistake, the
+      // second is the builder doing its job.
+      const offWater = haversineNm(point, cellToLonLat(grid, landed)) * 1852;
+      const centred = centreInChannel(grid, landed, 12);
+      if (offWater > 500) {
+        const [lon, lat] = cellToLonLat(grid, centred);
+        // The suggestion is the mid-channel cell the builder actually
+        // used, so a warning can be closed by pasting it back — after
+        // checking on a chart that it is the intended channel and not
+        // the next inlet over.
+        warnings.push(
+          `${spec.id}: control point [${point[0]}, ${point[1]}] is ${Math.round(offWater)} m ` +
+            `from any water — mid-channel is [${round(lon)}, ${round(lat)}]`
+        );
+      }
+      controls.push(centred);
+    }
+    return controls;
+  };
+
+  /** The water route through every control point, or null where one has none. */
+  const traceBetween = (spec: CorridorSpec, controls: readonly Cell[]): Cell[] | null => {
+    const cells: Cell[] = [];
+    for (let leg = 0; leg + 1 < controls.length; leg++) {
+      const segment = routeThroughWater(grid, controls[leg] as Cell, controls[leg + 1] as Cell);
+      if (segment === null) {
+        warnings.push(`${spec.id}: no water route between control points ${leg} and ${leg + 1}`);
+        return null;
+      }
+      for (const cell of segment) {
+        const last = cells.at(-1);
+        if (last?.col !== cell.col || last.row !== cell.row) cells.push(cell);
+      }
+    }
+    return cells;
+  };
+
   log(`\ntracing ${SPECS.length} corridors through the water raster`);
   /** Traces each corridor, joined to whatever it branches from. */
   const traceCorridors = () => {
     for (const spec of orderByDependency(SPECS)) {
-      const controls: Cell[] = [];
-      for (const point of spec.path) {
-        const landed = snapToWater(grid, point[0], point[1], { maxCells: 70, wantClearance: 2 });
-        if (landed === null) {
-          warnings.push(`${spec.id}: control point ${point.join(",")} is nowhere near water`);
-          continue;
-        }
-        // Warn on how far the point was from *any* water, not on how far
-        // it then walked to mid-channel: the first is my mistake, the
-        // second is the builder doing its job.
-        const offWater = haversineNm(point, cellToLonLat(grid, landed)) * 1852;
-        const centred = centreInChannel(grid, landed, 12);
-        if (offWater > 500) {
-          const [lon, lat] = cellToLonLat(grid, centred);
-          // The suggestion is the mid-channel cell the builder actually
-          // used, so a warning can be closed by pasting it back — after
-          // checking on a chart that it is the intended channel and not
-          // the next inlet over.
-          warnings.push(
-            `${spec.id}: control point [${point[0]}, ${point[1]}] is ${Math.round(offWater)} m ` +
-              `from any water — mid-channel is [${round(lon)}, ${round(lat)}]`
-          );
-        }
-        controls.push(centred);
-      }
+      const controls = controlsFor(spec);
       if (controls.length < 2) {
         warnings.push(`${spec.id}: fewer than two usable control points, skipped`);
         continue;
       }
 
-      let cells: Cell[] = [];
-      const append = (segment: readonly Cell[]) => {
-        for (const cell of segment) {
-          const last = cells.at(-1);
-          if (last?.col === cell.col && last.row === cell.row) continue;
-          cells.push(cell);
-        }
-      };
-
-      let failed = false;
-      for (let leg = 0; leg + 1 < controls.length; leg++) {
-        const segment = routeThroughWater(grid, controls[leg] as Cell, controls[leg + 1] as Cell);
-        if (segment === null) {
-          warnings.push(`${spec.id}: no water route between control points ${leg} and ${leg + 1}`);
-          failed = true;
-          break;
-        }
-        append(segment);
-      }
-      if (failed || cells.length < 2) continue;
+      const traced = traceBetween(spec, controls);
+      if (traced === null || traced.length < 2) continue;
+      let cells = traced;
 
       // Join to whatever this corridor branches from, so the two share an
       // exact vertex instead of merely passing close to one another.
@@ -912,7 +972,7 @@ function traceNetwork(
   log(`\ntracing ${locations.length} harbour spurs`);
   /** Traces one entrance spur per harbour, out to the nearest corridor. */
   const traceSpurs = () => {
-    for (const location of [...locations, ...SWINOMISH_ENDS]) {
+    for (const location of [...locations, ...CHARTED_ENDS]) {
       if (location.slug === "la_conner") continue;
       const harbour = snapHarbourToWater(grid, location, regional);
       if (harbour === null) {
@@ -975,12 +1035,13 @@ function traceNetwork(
     { id: string; name: string; lat: number; lon: number; clearanceFeet: number; opens: boolean }[]
   >("obstructions.json");
 
+  const chartedSpans = new Set(CHARTED.flatMap(({ obstructionIds }) => obstructionIds));
   const elsewhere = <T extends { id: string }>(markers: readonly T[]) =>
-    markers.filter(({ id }) => id !== SWINOMISH.id && !SWINOMISH.obstructionIds.includes(id));
+    markers.filter(({ id }) => !CHARTED_IDS.has(id) && !chartedSpans.has(id));
   const passOwner = attachMarkers(grid, corridorList, elsewhere(passes), 2, (corridor, id) =>
     corridor.passIds.add(id)
   );
-  passOwner.set(SWINOMISH.id, SWINOMISH.id);
+  for (const id of CHARTED_IDS) passOwner.set(id, id);
   // A pass whose published position is a rounded-off degree can sit
   // further from the traced channel than the search allows — Swinomish
   // is named at 122°32'W and dredged at 122°30'W. Where a corridor has
@@ -993,7 +1054,9 @@ function traceNetwork(
   const obstructionOwner = attachMarkers(grid, corridorList, elsewhere(obstructions), 0.6, (corridor, id) =>
     corridor.obstructionIds.add(id)
   );
-  for (const id of SWINOMISH.obstructionIds) obstructionOwner.set(id, SWINOMISH.id);
+  for (const channel of CHARTED) {
+    for (const id of channel.obstructionIds) obstructionOwner.set(id, channel.id);
+  }
   log(
     `\n${passOwner.size}/${passes.length} passes and ${obstructionOwner.size}/${obstructions.length} bridges attached`
   );
@@ -1082,20 +1145,38 @@ function traceNetwork(
       },
     });
   }
+  for (const { id, name, zone, note, obstructionIds, line } of CHARTED) {
+    features.push({
+      type: "Feature",
+      properties: {
+        kind: "corridor",
+        id,
+        name,
+        corridorClass: "secondary",
+        zone,
+        passIds: [id],
+        obstructionIds,
+        lengthNm: Math.round(lengthNm(line) * 10) / 10,
+        note,
+      },
+      geometry: { type: "LineString", coordinates: line },
+    });
+  }
+  requireSharedVertices("deception-west", deceptionWestJoin, harbourEdges);
   features.push({
     type: "Feature",
     properties: {
       kind: "corridor",
-      id: SWINOMISH.id,
-      name: "Swinomish Channel",
+      id: "deception-west",
+      name: "Open water link",
       corridorClass: "secondary",
       zone: "north-sound",
-      passIds: [SWINOMISH.id],
-      obstructionIds: SWINOMISH.obstructionIds,
-      lengthNm: Math.round(lengthNm(SWINOMISH.line) * 10) / 10,
-      note: "Dredged cut past La Conner joining Skagit Bay to Padilla Bay. 75 ft at the Rainbow Bridge, 71 ft at Highway 20, and it shoals at the south entrance.",
+      passIds: [],
+      obstructionIds: [],
+      lengthNm: Math.round(lengthNm(deceptionWestJoin) * 10) / 10,
+      note: "Open water west of Deception Pass, joining the lines south and north.",
     },
-    geometry: { type: "LineString", coordinates: SWINOMISH.line },
+    geometry: { type: "LineString", coordinates: deceptionWestJoin },
   });
   for (const spur of spurs) {
     features.push({
@@ -1180,7 +1261,8 @@ function traceNetwork(
 
   const components = countComponents([
     ...corridorLines.values(),
-    SWINOMISH.line,
+    ...CHARTED.map(({ line }) => line),
+    deceptionWestJoin,
     ...spurs.map((spur) => spur.line),
     ...harbourEdges.map((edge) => edge.line),
   ]);
@@ -1210,7 +1292,7 @@ function traceNetwork(
         "A planning aid, not a chart. Corridors follow the middle of navigable water as OSM " +
         "describes the shoreline; they carry no soundings, clear no rocks and may cross shoals. Navigate from " +
         "current charts.",
-      corridorCount: corridorList.length + 1,
+      corridorCount: features.filter(({ properties }) => properties.kind === "corridor").length,
       spurCount: spurs.length,
       edgeCount: harbourEdges.length,
       harbourCount: locations.length,

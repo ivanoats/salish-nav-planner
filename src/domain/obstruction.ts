@@ -1,6 +1,10 @@
+import { projectOntoPolyline } from "./geo";
 import type { Coordinates } from "./location";
 import type { RouteLeg } from "./route";
 import { normalizeName } from "./slug";
+
+/** What decides which spans a leg passes: its ends and the passages it names. */
+type LegPassages = Pick<RouteLeg, "from" | "to" | "via">;
 
 /**
  * Something you have to fit *under*. Bridges mostly, plus the occasional
@@ -8,7 +12,7 @@ import { normalizeName } from "./slug";
  *
  * The distance tables know nothing about air draft, so without this a
  * plan will happily send a 60-foot rig through the Port Townsend Canal
- * and under its 58-foot fixed span. Height is the one constraint where
+ * and under its 57.7-foot fixed span. Height is the one constraint where
  * being slightly wrong is not a matter of a longer day.
  */
 export interface Obstruction extends Coordinates {
@@ -43,7 +47,7 @@ export interface Obstruction extends Coordinates {
 
 export const hasReviewedCrossing = (
   span: Obstruction,
-  leg: Pick<RouteLeg, "from" | "to" | "via">
+  leg: LegPassages
 ): boolean => span.reviewedPairs?.some(([a, b, via]) => {
   const matches = (leg.from === a && leg.to === b) || (leg.from === b && leg.to === a);
   return matches && (via === undefined || leg.via.some((name) => normalizeName(name) === normalizeName(via)));
@@ -51,11 +55,68 @@ export const hasReviewedCrossing = (
 
 export const bypassesAdjacentSpan = (
   span: Obstruction,
-  leg: Pick<RouteLeg, "from" | "to" | "via">,
+  leg: LegPassages,
   spans: readonly Obstruction[]
 ): boolean => span.adjacentTo !== undefined && spans.some(
   (other) => other.id === span.adjacentTo && hasReviewedCrossing(other, leg)
 );
+
+// A straight line between Puget Sound ports can cut across Seattle.
+// The only inland stops in the tables beyond the locks are east of
+// Montlake. See US Coast Pilot 10, chapter 8, paragraphs 204 and 217.
+const lakeWashingtonStops = new Set([
+  "union_bay", "carillon_point", "coulon_beach", "kenmore", "kirkland", "parkshore_marina",
+]);
+
+const crossesShipCanalSection = (
+  section: Obstruction["shipCanalSection"],
+  leg: Pick<RouteLeg, "from" | "to">
+): boolean => {
+  if (!section) return false;
+  const beyond = (slug: string) => lakeWashingtonStops.has(slug) ||
+    (section === "sound-to-locks" && slug === "ballard_locks");
+  return beyond(leg.from) !== beyond(leg.to);
+};
+
+/**
+ * Whether something better than a guess puts this leg under the span: the
+ * route table names it, a chart review did, or no other water leads there.
+ * Every other span on a leg was inferred from a straight line passing close.
+ */
+export const isKnownCrossing = (
+  span: Obstruction,
+  leg: LegPassages
+): boolean => {
+  const names = new Set([span.name, ...(span.aliases ?? [])].map(normalizeName));
+  return crossesShipCanalSection(span.shipCanalSection, leg) ||
+    hasReviewedCrossing(span, leg) ||
+    leg.via.some((name) => names.has(normalizeName(name)));
+};
+
+/** A track this close to a span counts as passing it. */
+export const BRIDGE_TRACK_OFFSET_NM = 0.25;
+
+/**
+ * The spans a track goes under. Deception Pass and Canoe Pass lie either
+ * side of one small island, close enough for a line through one to fall
+ * within range of both, so of such a pair only the nearer counts.
+ */
+export const spansOnTrack = (
+  spans: readonly Obstruction[],
+  leg: LegPassages,
+  line: readonly Coordinates[]
+): Obstruction[] => {
+  const offsets = new Map(
+    spans.map((span) => [span.id, projectOntoPolyline(span, line)?.offsetNm ?? Infinity])
+  );
+  const offsetOf = (id: string) => offsets.get(id) ?? Infinity;
+  return spans.filter((span) =>
+    offsetOf(span.id) <= BRIDGE_TRACK_OFFSET_NM &&
+    !bypassesAdjacentSpan(span, leg, spans) &&
+    !(span.adjacentTo !== undefined && offsetOf(span.adjacentTo) < offsetOf(span.id)) &&
+    !spans.some((other) => other.adjacentTo === span.id && offsetOf(other.id) < offsetOf(span.id))
+  );
+};
 
 /** The note to warn with, if this leg is known to go under the span. */
 export const crossingNote = (

@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Hazard } from "./water-grid";
 
 const LON = -124;
 const LAT = 49.5;
@@ -25,12 +26,12 @@ const ring = (corners: readonly [number, number][]) => {
   return [...flat, flat[0] as number, flat[1] as number];
 };
 
-const wetAt = async (corners: readonly [number, number][]) => {
+const wetAt = async (corners: readonly [number, number][], hazards: readonly Hazard[] = []) => {
   const cacheDir = mkdtempSync(join(tmpdir(), "coastline-"));
   writeFileSync(join(cacheDir, "tile.json"), JSON.stringify([{ id: 1, flat: ring(corners) }]));
   const { buildWaterGrid } = await import("./water-grid");
   const grid = buildWaterGrid({
-    cacheDir, inlandDir: cacheDir, seeds: [at(-4500, 0)], inland: [], patches: [], mustBeDry: [],
+    cacheDir, inlandDir: cacheDir, seeds: [at(-4500, 0)], inland: [], patches: [], hazards, mustBeDry: [],
   });
   return (east: number, north: number) => {
     const [lon, lat] = at(east, north);
@@ -62,4 +63,14 @@ it("opens a bay whose entrance is narrower than a cell", async () => {
   ]);
   expect(wet(0, 800)).toBe(true);
   expect(wet(0, -800)).toBe(false);
+});
+
+it("closes the water round a charted danger", async () => {
+  const wet = await wetAt(
+    [[-1500, -1500], [1500, -1500], [1500, 1500], [-1500, 1500]],
+    [{ name: "rock", at: at(3000, 0), radiusMetres: 300 }]
+  );
+  expect(wet(3000, 0)).toBe(false);
+  expect(wet(3000, 200)).toBe(false);
+  expect(wet(3000, 500)).toBe(true);
 });
