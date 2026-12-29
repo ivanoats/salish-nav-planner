@@ -772,60 +772,66 @@ function traceNetwork(
     return { index: bestIndex, cell: corridor.cells[bestIndex] as Cell };
   };
 
+  /** The mid-channel cells a corridor's hand-placed points land on. */
+  const controlsFor = (spec: CorridorSpec): Cell[] => {
+    const controls: Cell[] = [];
+    for (const point of spec.path) {
+      const landed = snapToWater(grid, point[0], point[1], { maxCells: 70, wantClearance: 2 });
+      if (landed === null) {
+        warnings.push(`${spec.id}: control point ${point.join(",")} is nowhere near water`);
+        continue;
+      }
+      // Warn on how far the point was from *any* water, not on how far
+      // it then walked to mid-channel: the first is my mistake, the
+      // second is the builder doing its job.
+      const offWater = haversineNm(point, cellToLonLat(grid, landed)) * 1852;
+      const centred = centreInChannel(grid, landed, 12);
+      if (offWater > 500) {
+        const [lon, lat] = cellToLonLat(grid, centred);
+        // The suggestion is the mid-channel cell the builder actually
+        // used, so a warning can be closed by pasting it back — after
+        // checking on a chart that it is the intended channel and not
+        // the next inlet over.
+        warnings.push(
+          `${spec.id}: control point [${point[0]}, ${point[1]}] is ${Math.round(offWater)} m ` +
+            `from any water — mid-channel is [${round(lon)}, ${round(lat)}]`
+        );
+      }
+      controls.push(centred);
+    }
+    return controls;
+  };
+
+  /** The water route through every control point, or null where one has none. */
+  const traceBetween = (spec: CorridorSpec, controls: readonly Cell[]): Cell[] | null => {
+    const cells: Cell[] = [];
+    for (let leg = 0; leg + 1 < controls.length; leg++) {
+      const segment = routeThroughWater(grid, controls[leg] as Cell, controls[leg + 1] as Cell);
+      if (segment === null) {
+        warnings.push(`${spec.id}: no water route between control points ${leg} and ${leg + 1}`);
+        return null;
+      }
+      for (const cell of segment) {
+        const last = cells.at(-1);
+        if (last?.col !== cell.col || last.row !== cell.row) cells.push(cell);
+      }
+    }
+    return cells;
+  };
+
   log(`\ntracing ${SPECS.length} corridors through the water raster`);
   /** Traces each corridor, joined to whatever it branches from. */
   const traceCorridors = () => {
     for (const spec of orderByDependency(SPECS)) {
-      const controls: Cell[] = [];
-      for (const point of spec.path) {
-        const landed = snapToWater(grid, point[0], point[1], { maxCells: 70, wantClearance: 2 });
-        if (landed === null) {
-          warnings.push(`${spec.id}: control point ${point.join(",")} is nowhere near water`);
-          continue;
-        }
-        // Warn on how far the point was from *any* water, not on how far
-        // it then walked to mid-channel: the first is my mistake, the
-        // second is the builder doing its job.
-        const offWater = haversineNm(point, cellToLonLat(grid, landed)) * 1852;
-        const centred = centreInChannel(grid, landed, 12);
-        if (offWater > 500) {
-          const [lon, lat] = cellToLonLat(grid, centred);
-          // The suggestion is the mid-channel cell the builder actually
-          // used, so a warning can be closed by pasting it back — after
-          // checking on a chart that it is the intended channel and not
-          // the next inlet over.
-          warnings.push(
-            `${spec.id}: control point [${point[0]}, ${point[1]}] is ${Math.round(offWater)} m ` +
-              `from any water — mid-channel is [${round(lon)}, ${round(lat)}]`
-          );
-        }
-        controls.push(centred);
-      }
+      const controls = controlsFor(spec);
       if (controls.length < 2) {
         warnings.push(`${spec.id}: fewer than two usable control points, skipped`);
         continue;
       }
 
-      let cells: Cell[] = [];
-      const append = (segment: readonly Cell[]) => {
-        for (const cell of segment) {
-          const last = cells.at(-1);
-          if (last?.col === cell.col && last.row === cell.row) continue;
-          cells.push(cell);
-        }
-      };
-
-      let failed = false;
-      for (let leg = 0; leg + 1 < controls.length; leg++) {
-        const segment = routeThroughWater(grid, controls[leg] as Cell, controls[leg + 1] as Cell);
-        if (segment === null) {
-          warnings.push(`${spec.id}: no water route between control points ${leg} and ${leg + 1}`);
-          failed = true;
-          break;
-        }
-        append(segment);
-      }
-      if (failed || cells.length < 2) continue;
+      const traced = traceBetween(spec, controls);
+      if (traced === null || traced.length < 2) continue;
+      let cells = traced;
 
       // Join to whatever this corridor branches from, so the two share an
       // exact vertex instead of merely passing close to one another.
