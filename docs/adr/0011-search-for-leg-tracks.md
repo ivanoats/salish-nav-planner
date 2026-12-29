@@ -44,7 +44,7 @@ The accepted track sets the bridges shown for the leg. Drop a guessed fixed
 bridge only when the track is within 15% of the published mileage. A longer
 track suggests that the tables did go under it. Port Ludlow to Port Townsend
 is published as 13 NM, and is 13.8 by the canal but 15.8 around Marrowstone
-Island. A 25% limit would recover 22 more legs, all 15 to 25% too long.
+Island. A 25% limit would recover 24 more legs, all 15 to 25% too long.
 
 Deception Pass and Canoe Pass lie either side of one island. A track counts
 only the nearer of the two.
@@ -88,10 +88,12 @@ outside route.
 
 ## Consequences
 
-- Dashed legs fall from 1,406 to 214 at 50 ft. No leg lost its track.
-- Two of the 1,192 recovered legs still cross more than 50 m of land. They
+- Dashed legs fall from 1,406 to 252 at 50 ft. Eight legs lost a track, all
+  between Port Townsend and Anacortes, Bellingham or Squalicum. It went in
+  under Deception Pass Bridge and straight back out.
+- Two of the 1,162 recovered legs still cross more than 50 m of land. They
   use a network line in the Duwamish Waterway that already did.
-- With masts of 30, 50, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
+- With masts of 30, 50, 54, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
   track passes a fixed span that the mast does not clear. The canal bridge
   takes 54 ft and stops 55.
 - A mast too tall for the only way in now has no route. Above 184 ft that
