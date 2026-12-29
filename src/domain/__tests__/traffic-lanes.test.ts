@@ -92,3 +92,22 @@ describe("the charted lanes", () => {
     for (const rail of charted.rails) expect(laneMiles(rail, charted).nm).toBe(0);
   });
 });
+
+it("measures the same oblique clip near Blaine after a rail splits the segment", () => {
+  const a: LonLat = [-123.01901, 48.96576];
+  const b: LonLat = [-123.14849, 48.96073];
+  const split: LonLat = [a[0] + (b[0] - a[0]) * 0.947, a[1] + (b[1] - a[1]) * 0.947];
+  for (const points of [[a, b], [a, split, b], [b, split, a], [b, a]]) {
+    expect(laneMiles(points, charted).obliqueNm).toBeCloseTo(0.0573, 4);
+  }
+});
+
+it("counts overlapping areas once and checks every flow, including on a short clip", () => {
+  const ring = lane.areas[0]?.ring;
+  assert.isDefined(ring);
+  const overlap = { ...lane, areas: [{ flow: 0, ring }, { flow: 90, ring }] };
+  const line: LonLat[] = [[-122.53, 48], [-122.5145, 48]];
+  const { nm, obliqueNm } = laneMiles(line, overlap);
+  expect(nm).toBeCloseTo(0.0201, 4);
+  expect(obliqueNm).toBe(nm);
+});

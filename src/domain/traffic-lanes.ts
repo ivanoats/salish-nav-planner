@@ -23,14 +23,13 @@ export const SQUARE_WITHIN_DEGREES = 10;
  * enough that the search only does so where the network leaves no choice.
  */
 const OBLIQUE_PENALTY = 10;
-const SAMPLE_NM = 0.05;
 /** A crossing ends on a rail, give or take the rounding of both. */
 const RAIL_SNAP_NM = 0.03;
 
 type XY = readonly [number, number];
 
 const NM_PER_DEGREE = 60;
-/** One scale for the whole region keeps intersections consistent between lines. */
+/** Convert longitude to nautical miles at the local latitude. */
 const lonScale = (lat: number) => NM_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
@@ -70,7 +69,7 @@ const areaBoxes = (lanes: TrafficLanes): readonly Box[] => {
 
 /** How far a heading is from square to the flow, in [0, 90]. */
 const offSquare = ([ax, ay]: LonLat, [bx, by]: LonLat, flow: number): number => {
-  const heading = (Math.atan2((bx - ax) * lonScale(ay), (by - ay) * NM_PER_DEGREE) * 180) / Math.PI;
+  const heading = (Math.atan2((bx - ax) * lonScale((ay + by) / 2), (by - ay) * NM_PER_DEGREE) * 180) / Math.PI;
   const along = (((heading - flow) % 180) + 180) % 180;
   return Math.abs(along - 90);
 };
@@ -87,18 +86,40 @@ const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
   const boxes = areaBoxes(lanes);
   const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
   if (near.length === 0) return { nm: 0, obliqueNm: 0 };
-  const nm = lengthNm(from, to);
-  const count = Math.max(1, Math.ceil(nm / SAMPLE_NM));
-  let inside = 0;
-  let oblique = 0;
-  for (let at = 0; at < count; at++) {
-    const point = between(from, to, (at + 0.5) / count);
-    const area = near.find(({ ring }) => isInside(point, ring));
-    if (area === undefined) continue;
-    inside++;
-    if (offSquare(from, to, area.flow) > SQUARE_WITHIN_DEGREES) oblique++;
+  // Split at every polygon boundary. Membership is constant between cuts,
+  // including where a concave lane is entered more than once. A new mesh
+  // vertex must not move the sampling grid and hide a clipped corner.
+  const cuts = new Set([0, 1]);
+  for (const { ring } of near) {
+    let previous = ring.at(-1);
+    for (const point of ring) {
+      if (previous) {
+        const hit = meeting(from, to, previous, point);
+        if (hit) cuts.add(hit[0]);
+      }
+      previous = point;
+    }
   }
-  return { nm: (nm * inside) / count, obliqueNm: (nm * oblique) / count };
+
+  let nm = 0;
+  let obliqueNm = 0;
+  let start = from;
+  for (const t of [...cuts].sort((a, b) => a - b)) {
+    const end = between(from, to, t);
+    // Shared polygon vertices can produce two cuts a few ulps apart.
+    const distance = lengthNm(start, end);
+    if (distance < 1e-9) continue;
+    const middle = between(start, end, 0.5);
+    const areas = near.filter(({ ring }) => isInside(middle, ring));
+    if (areas.length > 0) {
+      nm += distance;
+      if (areas.some(({ flow }) => offSquare(start, end, flow) > SQUARE_WITHIN_DEGREES)) {
+        obliqueNm += distance;
+      }
+    }
+    start = end;
+  }
+  return { nm, obliqueNm };
 };
 
 /** Miles that each segment of a track spends in the lanes. */

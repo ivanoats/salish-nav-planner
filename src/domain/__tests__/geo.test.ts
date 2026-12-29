@@ -6,6 +6,7 @@ import { alongTrackNm,
   haversineNm,
   polylineLengthNm,
   projectOntoPolyline,
+  reversedOverlapNm,
 } from "../geo";
 
 const SHILSHOLE = { lat: 47.6775, lon: -122.4112 };
@@ -154,5 +155,20 @@ describe("doubledBackNm", () => {
   it("ignores repeats away from the point, and lines too short to measure", () => {
     expect(measure(nm(0, 0), nm(0.5, 0), nm(0, 0))).toBe(0);
     expect(measure()).toBe(0);
+  });
+});
+
+describe("reversedOverlapNm", () => {
+  const at = (east: number, north = 0) => ({ lon: east / 60, lat: north / 60 });
+
+  it("finds a partial reversal across a splice even with extra vertices and rounding", () => {
+    const line = [at(0), at(1), at(2), at(1.6, 0.0001), at(0.5, 0.0002)];
+    expect(reversedOverlapNm(line)).toBeCloseTo(1.5, 5);
+    expect(reversedOverlapNm(line.toReversed())).toBeCloseTo(1.5, 5);
+  });
+
+  it("leaves a parallel return in separate water alone", () => {
+    expect(reversedOverlapNm([at(0), at(1), at(1, 0.01), at(0, 0.01)])).toBe(0);
+    expect(reversedOverlapNm([at(0), at(0), at(1), at(2)])).toBe(0);
   });
 });

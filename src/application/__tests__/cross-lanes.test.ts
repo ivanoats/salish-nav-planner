@@ -1,15 +1,20 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, assert, beforeAll, expect, it, vi } from "vitest";
 import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset";
 import { createComposition, type TripRequest } from "@/composition-root";
-import { buildMeshGraph } from "@/domain/mesh-route";
+import { reversedOverlapNm } from "@/domain/geo";
+import type { Location } from "@/domain/location";
+import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
 import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@/domain/traffic-lanes";
+import { crossLanesSquarely } from "../cross-lanes";
 import { buildGpxExport } from "../gpx-export";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));
 const lanes: TrafficLanes = read("traffic-lanes.json");
-const mesh = buildMeshGraph(read("salish-mesh.json"));
+const collection: MeshFeatureCollection = read("salish-mesh.json");
+const mesh = buildMeshGraph(collection);
 const network = buildLaneNetwork(mesh, lanes);
 let data: Dataset;
 
@@ -64,4 +69,63 @@ it("says so when no square track fits, and keeps the usual one", () => {
   const leg = legOf(planner.planTrip(request("kingston", "edmonds"), mesh, stuck));
   expect(leg.track).toEqual(usual.track);
   expect(leg.laneCrossing).toEqual({ square: false, extraNm: 0 });
+});
+
+// Use the exact mesh endpoints. The browser fixture has only some of
+// these harbours, and the full scraped tables are private.
+const locations: Location[] = collection.features.flatMap(({ properties, geometry }) => {
+  const { slug, region } = properties;
+  if (geometry.type !== "Point" || typeof slug !== "string" ||
+      (region !== "US" && region !== "CA")) return [];
+  const [lon, lat] = geometry.coordinates;
+  return [{ slug, name: slug, region, lon, lat }];
+});
+const places = new Map(locations.map((location) => [location.slug, location]));
+
+// Pin the full GPX lines checked against the ENCs in ADR 0013.
+const trips = [
+  { from: "kingston", to: "blake_island", nm: 15.6, via: [],
+    digest: "4b754eab50dd60f097852ee2fd3ad017dc6e6059f66deb9f81a993b1f1ab8738" },
+  { from: "anacortes", to: "false_creek", nm: 66.7, via: [],
+    digest: "ac79d1caf4e476ff2c292b6d57052944da8a6b5593e9b1e69f1b6eeccbe34ed5" },
+  { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
+    digest: "959a83552d2b169740da01f53fa8c260b4c6b9b365787609629cd630eeb3dc49" },
+];
+for (const { digest, ...trip } of trips) {
+  it.each([[trip.from, trip.to], [trip.to, trip.from]])(
+    "exports %s to %s without reversing or crossing obliquely", (from, to) => {
+      const planner = createComposition({
+        ...data, locations, edges: [{ ...trip, hrMin: "1:00", routeUrl: "" }],
+      });
+      const days = planner.planTrip(request(from, to), mesh, network);
+      const leg = legOf(days);
+      const result = buildGpxExport(days, places, "ready");
+      if (result.status !== "ready") throw new Error(result.reason);
+      const points = result.routes[0]?.points.map((p) => p.coordinates);
+      assert.isDefined(points);
+      expect(leg.laneCrossing?.square).toBe(true);
+      expect(reversedOverlapNm(points.map(([lon, lat]) => ({ lon, lat })))).toBeLessThanOrEqual(0.1);
+      expect(laneMiles(points, lanes).obliqueNm).toBe(0);
+      const ordered = from === trip.from ? points : points.toReversed();
+      expect(createHash("sha256").update(JSON.stringify(ordered)).digest("hex")).toBe(digest);
+    }
+  );
+}
+
+it("rejects a partial reversal returned by a whole-leg search", () => {
+  const planner = createComposition(data);
+  const usual = legOf(planner.planTrip(request("kingston", "edmonds"), mesh));
+  const stuck = buildLaneNetwork(mesh, { ...lanes, rails: [], crossings: [] });
+  // A straight return over just part of the preceding segment outside
+  // the lanes. No pair of steps has identical endpoints.
+  const candidate = crossLanesSquarely(usual, stuck, {
+    locationsBySlug: places,
+    obstructions: data.obstructions,
+    resolve: (leg) => ({
+      ...leg,
+      track: { source: "mesh", coordinates: [[-122.5, 47.79], [-122.5, 47.8], [-122.5, 47.795]] },
+    }),
+  });
+  expect(candidate.laneCrossing?.square).toBe(false);
+  expect(candidate.track).toBe(usual.track);
 });

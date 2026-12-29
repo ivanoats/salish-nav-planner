@@ -7,7 +7,7 @@
 
 The navigation mesh follows the middle of open water, which is where the
 shipping lanes run. Of 4,104 published route rows, each checked in one
-direction with a 50 ft mast, 1,215 have a track that spends more than
+direction with a 50 ft mast, 1,225 have a track that spends more than
 0.05 nautical miles in a lane or separation zone at an angle more than 10
 degrees from square. Many follow a lane for miles.
 
@@ -53,15 +53,25 @@ A new search alone moved water far from any lane. On the network before
 [ADR 0012](0012-us-depths-from-noaa-charts.md), it put 84 rows on traced lines
 with more charted land under them, against 16 with this order.
 
+### Checking a replacement
+
+Split each segment at the lane polygon boundaries. Measure every interval
+inside a lane once and check its course against every overlapping flow.
+Sampling at 0.05 NM intervals used to miss a corner near Blaine after the
+network inserted a point on the same line. Check the finished track for
+reverse overlaps longer than 0.1 NM in total, including partial segments
+at the joins. A 3 m lateral tolerance allows for rounded mesh vertices.
+Apply both checks to the local repair and the whole-leg search.
+
 ## Consequences
 
-- All 1,215 rows now cross squarely.
-- Half the redrawn tracks grow by less than 0.8 nautical miles, 95% by less
-  than 2.6, and none by more than 4.2. Some get shorter, because the rails are
-  more direct than the traced lines.
-- No rail or crossing passes over charted land or shallows. One redrawn row,
-  Olympia to Vancouver, crosses at least 50 m more of it than before, on a line
-  already in the mesh. Ninety-seven cross at least 50 m less.
+- Of the 1,225 published rows needing a change, 1,181 got a replacement
+  and 44 kept the usual track with a warning. These are single-leg checks
+  with the December 29 dataset. A trip can use a different sequence of legs.
+- Including reverse directions, independent Shapely intersection checks
+  on the exported lane polygons found no accepted replacement over the
+  0.05 NM limit in 1,472 redrawn cases. The largest oblique distance was
+  0.015 NM rounded to three decimals.
 - The itinerary says how much longer or shorter the track became, because the
   distance shown is still the published one.
 - Precautionary areas have no direction of flow, so a track may cross them on
@@ -70,3 +80,34 @@ with more charted land under them, against 16 with this order.
   is any scheme north of 49.08° N, including First Narrows.
 - Heading is not course over ground. A boat steering square to the lane in a
   cross current will not follow the drawn line, and Rule 10 is about heading.
+
+## GPX recheck on 2026-12-29
+
+The regression tests in `cross-lanes.test.ts` pin the GPX coordinates in
+both directions. GDAL applied updates to the NOAA ENCs. The check used
+the most detailed available coverage, excluding no-coverage polygons,
+and intersected whole segments with the chart features. Angles compare
+the GPX course to the charted traffic flow. They do not predict heading
+in current.
+
+| Route, both directions | GPX (NM) | Lane result | Outside NOAA coverage (NM) |
+| --- | ---: | --- | ---: |
+| Kingston to Blake Island | 16.83 | Stays outside the lanes | 0 |
+| Anacortes to False Creek | 74.39 | Within 0.56° of square in US5WA1KM and US5WA1KN | 25.77 |
+| Blaine to Active Pass | 25.32 | Within 0.09° of square in US3WA1EF | 0.67 |
+
+No covered segment intersected charted land. All three routes still
+intersect depth areas with a lower bound below 7 ft at chart datum.
+These intersections were also on the original tracks with the option off.
+
+- Kingston to Blake Island crosses 18 m of a 1.8 m area at Kingston
+  (US5SEAIJ).
+- Anacortes to False Creek crosses 80 m of a 0 m area (US3WA1EF).
+- Blaine to Active Pass crosses about 1,286 m of 1.8 m areas (US5WA1NN,
+  US5WA1NO and US4WA1LI) and two shoreline construction features near
+  Blaine (US5WA1NO).
+
+The existing Kingston to Edmonds test also crosses 102 m of 1.8 m areas
+with the option on, compared with 18 m off, in both directions (US5SEAIJ).
+These depth and approach findings remain open under #53. The lane check
+does not establish navigability.

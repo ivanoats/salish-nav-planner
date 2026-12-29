@@ -1,5 +1,5 @@
-import { retracesItself } from "./find-leg-track";
-import { polylineLengthNm } from "@/domain/geo";
+import { MAX_RETRACED_NM, retracesItself } from "./find-leg-track";
+import { polylineLengthNm, reversedOverlapNm } from "@/domain/geo";
 import type { Location } from "@/domain/location";
 import { meshPathCoordinates } from "@/domain/mesh-route";
 import { hasReviewedCrossing, spansOnTrack, type Obstruction } from "@/domain/obstruction";
@@ -70,7 +70,7 @@ const repaired = (
 
   const spans = (coordinates: readonly LonLat[]) =>
     spansOnTrack(obstructions, leg, asPoints(coordinates)).map(({ id }) => id).join();
-  const sound = !retracesItself(result) && spans(result) === spans(line) &&
+  const sound = spans(result) === spans(line) &&
     lengthOf(result) <= lengthOf(line) * MAX_LENGTH_RATIO;
   return sound ? result : null;
 };
@@ -97,6 +97,9 @@ export const crossLanesSquarely = (
   const square = (candidate: RouteLeg | null) => {
     const { source, coordinates } = candidate?.track ?? {};
     if (candidate === null || coordinates === undefined || source !== "mesh" || !isSquare(coordinates)) return null;
+    // A splice may reverse along only part of a longer step. Check both
+    // the repaired track and the whole-leg alternative before exporting.
+    if (retracesItself(coordinates) || reversedOverlapNm(asPoints(coordinates)) > MAX_RETRACED_NM) return null;
     return { ...candidate, laneCrossing: { square: true, extraNm: lengthOf(coordinates) - lengthOf(line) } };
   };
 

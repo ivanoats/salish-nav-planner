@@ -28,7 +28,7 @@ from pathlib import Path
 from pyproj import Transformer
 from shapely import make_valid, transform, voronoi_polygons
 from shapely.affinity import rotate
-from shapely.geometry import LineString, MultiPoint, Point, shape
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, shape
 from shapely.ops import linemerge, unary_union
 from shapely.strtree import STRtree
 
@@ -265,6 +265,26 @@ def rounded(coordinates):
             for lon, lat in (TO_WGS.transform(x, y) for x, y, *_ in coordinates)]
 
 
+def trim_rounded_feelers(result):
+    """Keep the final five-decimal rail tips outside the exported lane rings."""
+    lanes = unary_union([Polygon(area["ring"]) for area in result["areas"]])
+    for rail in result["rails"]:
+        line = LineString(rail)
+        if not line.intersects(lanes):
+            continue
+        if len(rail) != 2 or not lanes.contains(Point(rail[-1])):
+            raise ValueError(f"Unexpected rail crossing at {rail[0]}")
+        # Step back along the existing feeler, checking again after rounding.
+        for step in range(1, 11):
+            point = line.interpolate(-step * 1e-5)
+            end = [round(point.x, 5), round(point.y, 5)]
+            if not LineString([rail[0], end]).intersects(lanes):
+                rail[-1] = end
+                break
+        else:
+            raise ValueError(f"Recheck the lane near {rail[-1]}")
+
+
 def main():
     root = Path(sys.argv[1])
     paths = sorted(root.rglob("US[345]*.000"))
@@ -295,6 +315,7 @@ def main():
         "rails": [rounded(rail.coords) for rail in rails],
         "crossings": [rounded(line.coords) for line in square],
     }
+    trim_rounded_feelers(result)
     OUT.write_text(json.dumps(result, separators=(",", ":")) + "\n")
     print(len(cells), "cells,", len(areas), "areas,", len(rails), "rails,", len(square), "crossings,",
           OUT.stat().st_size, "bytes")

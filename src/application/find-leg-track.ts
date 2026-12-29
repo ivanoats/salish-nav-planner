@@ -34,7 +34,7 @@ const MAX_EXCESS_WITHOUT_SPAN = 0.15;
 /** Short hops round badly, so allow this much whatever the percentage. */
 const LENGTH_TOLERANCE_NM = 1;
 /** Retracing more than this is a spur to a named point, not a passage. */
-const MAX_RETRACED_NM = 0.1;
+export const MAX_RETRACED_NM = 0.1;
 /** How many times to search again after a track that retraces. */
 const MAX_RETRACE_TRIES = 3;
 /** Two passes this close are in the same water, even on separately traced lines. */
