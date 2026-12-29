@@ -56,17 +56,31 @@ A new search alone moved water far from any lane. On the network before
 [ADR 0012](0012-us-depths-from-noaa-charts.md), it put 84 rows on traced lines
 with more charted land under them, against 16 with this order.
 
+### Checking a replacement
+
+Split each segment at the lane polygon boundaries. Measure every interval
+inside a lane once and check its course against every overlapping flow.
+Sampling at 0.05 NM intervals used to miss a corner near Blaine after the
+network inserted a point on the same line. Check the finished track for
+reverse overlaps, including partial segments at the joins, and refuse one
+with over 0.05 NM more of them than the usual track has. A 3 m lateral
+tolerance allows for rounded mesh vertices. Apply both checks to the local
+repair and the whole-leg search.
+
 ## Consequences
 
-- All 1,217 rows now cross squarely. A track may still spend up to 0.05
-  nautical miles at an angle, measured against the exact lane edges.
+- Of the 1,217 rows, 1,215 now cross squarely. Tacoma to Desolation Sound,
+  listed twice, keeps its usual track with a warning. These are single-leg
+  checks. A trip can use a different sequence of legs.
+- Independent Shapely intersections on the exported lane polygons found at most
+  0.015 nautical miles at an angle on any redrawn track. The limit is 0.05.
 - None runs back along itself for more than 0.05 nautical miles beyond what its
   usual track does, and none misses a passage that its leg names.
 - Half the redrawn tracks grow by less than 0.3 nautical miles, 95% by less
   than 1.7, and none by more than 5.3. Some get shorter, because the rails are
   more direct than the traced lines.
 - No rail or crossing passes over water that NOAA charts as land or shallow.
-  Thirty-six redrawn rows cross at least 50 m less of it than before. Five
+  Thirty-four redrawn rows cross at least 50 m less of it than before. Five
   cross more, on lines already in the mesh east of Victoria, where NOAA's only
   chart is a small-scale one that shows a broad area from 0 m.
 - The itinerary says how much longer or shorter the track became, because the
@@ -77,3 +91,34 @@ with more charted land under them, against 16 with this order.
   is any scheme north of 49.08° N, including First Narrows.
 - Heading is not course over ground. A boat steering square to the lane in a
   cross current will not follow the drawn line, and Rule 10 is about heading.
+
+## GPX recheck on 2026-12-29
+
+The regression tests in `cross-lanes.test.ts` pin the GPX coordinates in
+both directions. GDAL applied updates to the NOAA ENCs. The check used
+the most detailed available coverage, excluding no-coverage polygons,
+and intersected whole segments with the chart features. Angles compare
+the GPX course to the charted traffic flow. They do not predict heading
+in current.
+
+| Route, both directions | GPX (NM) | Lane result | Outside NOAA coverage (NM) |
+| --- | ---: | --- | ---: |
+| Kingston to Blake Island | 16.83 | Stays outside the lanes | 0 |
+| Anacortes to False Creek | 74.39 | Within 0.56° of square in US5WA1KM and US5WA1KN | 25.77 |
+| Blaine to Active Pass | 25.46 | Within 0.14° of square in US3WA1EF | 0.60 |
+
+No covered segment intersected charted land. All three routes still
+intersect depth areas with a lower bound below 7 ft at chart datum.
+These intersections were also on the original tracks with the option off.
+
+- Kingston to Blake Island crosses 18 m of a 1.8 m area at Kingston
+  (US5SEAIJ).
+- Anacortes to False Creek crosses 80 m of a 0 m area (US3WA1EF).
+- Blaine to Active Pass crosses about 1,423 m of 1.8 m areas (US5WA1NN,
+  US5WA1NO and US4WA1LI) and two shoreline construction features near
+  Blaine (US5WA1NO).
+
+Kingston to Edmonds crosses 18 m of a 1.8 m area in both directions, with
+the option on or off (US5SEAIJ).
+These depth and approach findings remain open under #53. The lane check
+does not establish navigability.

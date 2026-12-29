@@ -45,20 +45,6 @@ describe("laneMiles", () => {
   });
 });
 
-describe("laneMiles on a split segment", () => {
-  it("measures the same however the segment is split", () => {
-    // Clips a corner of the lane, for less than the length of either piece.
-    const [from, to]: LonLat[] = [[-122.53, 48.09], [-122.49, 48.11]] as LonLat[];
-    assert(from !== undefined && to !== undefined);
-    const whole = laneMiles([from, to], lane);
-    expect(whole.obliqueNm).toBeGreaterThan(0);
-    for (const t of [0.1, 0.37, 0.5, 0.52, 0.9]) {
-      const split: LonLat = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-      expect(laneMiles([from, split, to], lane).obliqueNm).toBeCloseTo(whole.obliqueNm, 4);
-    }
-  });
-});
-
 describe("withLaneCrossings", () => {
   const mesh = buildMeshGraph({ features: [line(west, east)] });
 
@@ -103,7 +89,25 @@ describe("the charted lanes", () => {
   });
 
   it("has rails that stay out of the lanes", () => {
-    // Stored positions are rounded to about a metre, so a rail end can touch an edge.
-    for (const rail of charted.rails) expect(laneMiles(rail, charted).nm).toBeLessThan(0.001);
+    for (const rail of charted.rails) expect(laneMiles(rail, charted).nm).toBe(0);
   });
+});
+
+it("measures the same oblique clip near Blaine after a rail splits the segment", () => {
+  const a: LonLat = [-123.01901, 48.96576];
+  const b: LonLat = [-123.14849, 48.96073];
+  const split: LonLat = [a[0] + (b[0] - a[0]) * 0.947, a[1] + (b[1] - a[1]) * 0.947];
+  for (const points of [[a, b], [a, split, b], [b, split, a], [b, a]]) {
+    expect(laneMiles(points, charted).obliqueNm).toBeCloseTo(0.0573, 4);
+  }
+});
+
+it("counts overlapping areas once and checks every flow, including on a short clip", () => {
+  const ring = lane.areas[0]?.ring;
+  assert.isDefined(ring);
+  const overlap = { ...lane, areas: [{ flow: 0, ring }, { flow: 90, ring }] };
+  const line: LonLat[] = [[-122.53, 48], [-122.5145, 48]];
+  const { nm, obliqueNm } = laneMiles(line, overlap);
+  expect(nm).toBeCloseTo(0.0201, 4);
+  expect(obliqueNm).toBe(nm);
 });

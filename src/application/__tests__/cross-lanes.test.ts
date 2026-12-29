@@ -1,18 +1,20 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, assert, beforeAll, expect, it, vi } from "vitest";
 import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset";
 import { createComposition, type TripRequest } from "@/composition-root";
-import { buildMeshGraph } from "@/domain/mesh-route";
-import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@/domain/traffic-lanes";
-import { polylineLengthNm, runsBackNm } from "@/domain/geo";
+import { polylineLengthNm, reversedOverlapNm } from "@/domain/geo";
 import type { Location } from "@/domain/location";
-import type { LonLat } from "@/domain/route-line";
+import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@/domain/traffic-lanes";
+import { crossLanesSquarely } from "../cross-lanes";
 import { buildGpxExport } from "../gpx-export";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));
 const lanes: TrafficLanes = read("traffic-lanes.json");
-const mesh = buildMeshGraph(read("salish-mesh.json"));
+const collection: MeshFeatureCollection = read("salish-mesh.json");
+const mesh = buildMeshGraph(collection);
 const network = buildLaneNetwork(mesh, lanes);
 let data: Dataset;
 
@@ -69,42 +71,77 @@ it("says so when no square track fits, and keeps the usual one", () => {
   expect(leg.laneCrossing).toEqual({ square: false, extraNm: 0 });
 });
 
-const port = (slug: string, region: "US" | "CA", lat: number, lon: number): Location =>
-  ({ slug, name: slug, region, lat, lon });
-const ports = [
-  port("kingston", "US", 47.79326, -122.49887),
-  port("blake_island", "US", 47.53633, -122.48348),
-  port("anacortes", "US", 48.512, -122.593),
-  port("false_creek", "CA", 49.27216, -123.13251),
-  port("blaine", "US", 48.99203, -122.76516),
-  port("active_pass", "CA", 48.86038, -123.31128),
-  port("sekiu", "US", 48.26436, -124.28887),
-  port("everett", "US", 47.99762, -122.22352),
-];
+// Use the exact mesh endpoints. The browser fixture has only some of
+// these harbours, and the full scraped tables are private.
+const locations: Location[] = collection.features.flatMap(({ properties, geometry }) => {
+  const { slug, region } = properties;
+  if (geometry.type !== "Point" || typeof slug !== "string" ||
+      (region !== "US" && region !== "CA")) return [];
+  const [lon, lat] = geometry.coordinates;
+  return [{ slug, name: slug, region, lon, lat }];
+});
+const places = new Map(locations.map((location) => [location.slug, location]));
 
-/** Miles here are about the length of the usual track, not published ones. */
-const pairs: [string, string, number][] = [
-  ["kingston", "blake_island", 17],
-  ["anacortes", "false_creek", 75],
-  ["blaine", "active_pass", 25],
-  ["sekiu", "everett", 100],
+// Pin the full GPX lines checked against the ENCs in ADR 0013.
+const trips = [
+  { from: "kingston", to: "blake_island", nm: 15.6, via: [],
+    digest: "4b754eab50dd60f097852ee2fd3ad017dc6e6059f66deb9f81a993b1f1ab8738" },
+  { from: "anacortes", to: "false_creek", nm: 66.7, via: [],
+    digest: "ac79d1caf4e476ff2c292b6d57052944da8a6b5593e9b1e69f1b6eeccbe34ed5" },
+  { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
+    digest: "28ea68ae62ea1e43f43709843086f621c9c8d6b4db72d58cb0f2ca4aa7bb246e" },
 ];
+for (const { digest, ...trip } of trips) {
+  it.each([[trip.from, trip.to], [trip.to, trip.from]])(
+    "exports %s to %s without reversing or crossing obliquely", (from, to) => {
+      const planner = createComposition({
+        ...data, locations, edges: [{ ...trip, hrMin: "1:00", routeUrl: "" }],
+      });
+      const days = planner.planTrip(request(from, to), mesh, network);
+      const leg = legOf(days);
+      const result = buildGpxExport(days, places, "ready");
+      if (result.status !== "ready") throw new Error(result.reason);
+      const points = result.routes[0]?.points.map((p) => p.coordinates);
+      assert.isDefined(points);
+      expect(leg.laneCrossing?.square).toBe(true);
+      expect(reversedOverlapNm(points.map(([lon, lat]) => ({ lon, lat })))).toBeLessThanOrEqual(0.1);
+      expect(laneMiles(points, lanes).obliqueNm).toBe(0);
+      const ordered = from === trip.from ? points : points.toReversed();
+      expect(createHash("sha256").update(JSON.stringify(ordered)).digest("hex")).toBe(digest);
+    }
+  );
+}
 
-it.each(pairs.flatMap(([from, to, nm]) => [[from, to, nm], [to, from, nm]] as const))(
-  "crosses squarely from %s to %s without turning back", (from, to, nm) => {
+it("rejects a partial reversal returned by a whole-leg search", () => {
+  const planner = createComposition(data);
+  const usual = legOf(planner.planTrip(request("kingston", "edmonds"), mesh));
+  const stuck = buildLaneNetwork(mesh, { ...lanes, rails: [], crossings: [] });
+  // A straight return over just part of the preceding segment outside
+  // the lanes. No pair of steps has identical endpoints.
+  const candidate = crossLanesSquarely(usual, stuck, {
+    locationsBySlug: places,
+    obstructions: data.obstructions,
+    passagesOf: () => [],
+    resolve: (leg) => ({
+      ...leg,
+      track: { source: "mesh", coordinates: [[-122.5, 47.79], [-122.5, 47.8], [-122.5, 47.795]] },
+    }),
+  });
+  expect(candidate.laneCrossing?.square).toBe(false);
+  expect(candidate.track).toBe(usual.track);
+});
+
+it.each([["sekiu", "everett"], ["everett", "sekiu"]])(
+  "does not loop back to reach a crossing from %s to %s", (from, to) => {
+    // The mileage is about the length of the usual track, not the published one.
     const planner = createComposition({
-      ...data, locations: ports, edges: [{ from, to, nm, via: [], hrMin: "1:00", routeUrl: "" }],
+      ...data, locations, edges: [{ from, to, nm: 100, via: [], hrMin: "1:00", routeUrl: "" }],
     });
     const trip = { ...request(from, to), range: { minNm: 0, maxNm: 200 } };
-    const usual = legOf(planner.planTrip(trip, mesh));
-    const square = legOf(planner.planTrip(trip, mesh, network));
-    assert(usual.track !== undefined && square.track !== undefined);
-    const points = (line: readonly LonLat[]) => line.map(([lon, lat]) => ({ lon, lat }));
-    const [before, after] = [points(usual.track.coordinates), points(square.track.coordinates)];
-
-    expect(square.laneCrossing?.square).toBe(true);
-    expect(laneMiles(square.track.coordinates, lanes).obliqueNm).toBeLessThan(0.05);
-    expect(runsBackNm(after)).toBeLessThanOrEqual(runsBackNm(before) + 0.05);
-    // A repair pinned to where the usual track enters a lane loops back for miles.
-    expect(polylineLengthNm(after)).toBeLessThan(polylineLengthNm(before) * 1.05);
+    const milesOf = (days: Parameters<typeof legOf>[0]) =>
+      polylineLengthNm((legOf(days).track?.coordinates ?? []).map(([lon, lat]) => ({ lon, lat })));
+    const days = planner.planTrip(trip, mesh, network);
+    expect(legOf(days).laneCrossing?.square).toBe(true);
+    // Pinned to where the usual track enters each lane, this grew by 5.5 NM.
+    expect(milesOf(days) - milesOf(planner.planTrip(trip, mesh))).toBeLessThan(4.5);
   });

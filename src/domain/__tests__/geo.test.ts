@@ -6,7 +6,7 @@ import { alongTrackNm,
   haversineNm,
   polylineLengthNm,
   projectOntoPolyline,
-  runsBackNm,
+  reversedOverlapNm,
   withoutSpurs,
 } from "../geo";
 
@@ -159,25 +159,18 @@ describe("doubledBackNm", () => {
   });
 });
 
-describe("runsBackNm", () => {
-  const at = (north: number, east = 0) => ({ lat: 48 + north / 60, lon: -123 + east / (60 * Math.cos((48 * Math.PI) / 180)) });
+describe("reversedOverlapNm", () => {
+  const at = (east: number, north = 0) => ({ lon: east / 60, lat: north / 60 });
 
-  it("finds a return along part of a longer segment", () => {
-    expect(runsBackNm([at(0), at(5), at(4.5), at(4.5, 3)])).toBeCloseTo(0.5, 2);
+  it("finds a partial reversal across a splice even with extra vertices and rounding", () => {
+    const line = [at(0), at(1), at(2), at(1.6, 0.0001), at(0.5, 0.0002)];
+    expect(reversedOverlapNm(line)).toBeCloseTo(1.5, 5);
+    expect(reversedOverlapNm(line.toReversed())).toBeCloseTo(1.5, 5);
   });
 
-  it("finds a short segment sailed again as part of a longer one", () => {
-    expect(runsBackNm([at(4), at(5), at(0)])).toBeCloseTo(1, 2);
-  });
-
-  it("ignores a line that repeats its heading, turns sharply or passes nearby", () => {
-    expect(runsBackNm([at(0), at(2), at(5)])).toBe(0);
-    expect(runsBackNm([at(0), at(5), at(3, 2)])).toBe(0);
-    expect(runsBackNm([at(0), at(5), at(5, 0.1), at(0, 0.1)])).toBe(0);
-  });
-
-  it("measures nothing on an empty line", () => {
-    expect(runsBackNm([])).toBe(0);
+  it("leaves a parallel return in separate water alone", () => {
+    expect(reversedOverlapNm([at(0), at(1), at(1, 0.01), at(0, 0.01)])).toBe(0);
+    expect(reversedOverlapNm([at(0), at(0), at(1), at(2)])).toBe(0);
   });
 });
 

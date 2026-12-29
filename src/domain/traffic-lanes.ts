@@ -29,7 +29,7 @@ const RAIL_SNAP_NM = 0.03;
 type XY = readonly [number, number];
 
 const NM_PER_DEGREE = 60;
-/** One scale for the whole region keeps intersections consistent between lines. */
+/** Convert longitude to nautical miles at the local latitude. */
 const lonScale = (lat: number) => NM_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
 
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
@@ -69,7 +69,7 @@ const areaBoxes = (lanes: TrafficLanes): readonly Box[] => {
 
 /** How far a heading is from square to the flow, in [0, 90]. */
 const offSquare = ([ax, ay]: LonLat, [bx, by]: LonLat, flow: number): number => {
-  const heading = (Math.atan2((bx - ax) * lonScale(ay), (by - ay) * NM_PER_DEGREE) * 180) / Math.PI;
+  const heading = (Math.atan2((bx - ax) * lonScale((ay + by) / 2), (by - ay) * NM_PER_DEGREE) * 180) / Math.PI;
   const along = (((heading - flow) % 180) + 180) % 180;
   return Math.abs(along - 90);
 };
@@ -79,6 +79,57 @@ export interface LaneMiles {
   /** Miles in the lanes on a heading that is not square to the flow. */
   readonly obliqueNm: number;
 }
+
+/** Miles of one straight segment spent in the lanes, and at the wrong angle. */
+const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
+  const box = boxOf([from, to]);
+  const boxes = areaBoxes(lanes);
+  const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
+  if (near.length === 0) return { nm: 0, obliqueNm: 0 };
+  // Split at every polygon boundary. Membership is constant between cuts,
+  // including where a concave lane is entered more than once. A new mesh
+  // vertex must not move the sampling grid and hide a clipped corner.
+  const cuts = new Set([0, 1]);
+  for (const { ring } of near) {
+    let previous = ring.at(-1);
+    for (const point of ring) {
+      if (previous) {
+        const hit = meeting(from, to, previous, point);
+        if (hit) cuts.add(hit[0]);
+      }
+      previous = point;
+    }
+  }
+
+  let nm = 0;
+  let obliqueNm = 0;
+  let start = from;
+  for (const t of [...cuts].sort((a, b) => a - b)) {
+    const end = between(from, to, t);
+    // Shared polygon vertices can produce two cuts a few ulps apart.
+    const distance = lengthNm(start, end);
+    if (distance < 1e-9) continue;
+    const middle = between(start, end, 0.5);
+    const areas = near.filter(({ ring }) => isInside(middle, ring));
+    if (areas.length > 0) {
+      nm += distance;
+      if (areas.some(({ flow }) => offSquare(start, end, flow) > SQUARE_WITHIN_DEGREES)) {
+        obliqueNm += distance;
+      }
+    }
+    start = end;
+  }
+  return { nm, obliqueNm };
+};
+
+/** Miles that each segment of a track spends in the lanes. */
+export const laneMilesBySegment = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles[] =>
+  line.slice(1).map((to, index) => inLanes(line[index] as LonLat, to, lanes));
+
+/** Miles that a whole track spends in the lanes. */
+export const laneMiles = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles =>
+  laneMilesBySegment(line, lanes).reduce((total, { nm, obliqueNm }) =>
+    ({ nm: total.nm + nm, obliqueNm: total.obliqueNm + obliqueNm }), { nm: 0, obliqueNm: 0 });
 
 /** Where two segments meet, as the fraction along each. */
 const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
@@ -90,43 +141,6 @@ const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
   const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / cross;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [t, u] : null;
 };
-
-/** Miles of one straight segment spent in the lanes, and at the wrong angle. */
-const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
-  const box = boxOf([from, to]);
-  const boxes = areaBoxes(lanes);
-  const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
-  if (near.length === 0) return { nm: 0, obliqueNm: 0 };
-  // Cut the segment at every edge it meets. Each piece is then wholly in or out.
-  const cuts = near.flatMap(({ ring }) => ring.flatMap((end, index) => {
-    const start = ring[index - 1];
-    const met = start && meeting(from, to, start, end);
-    return met ? [met[0]] : [];
-  }));
-  const ends = [0, ...cuts.toSorted((a, b) => a - b), 1];
-  let inside = 0;
-  let oblique = 0;
-  for (const [index, end] of ends.entries()) {
-    const start = ends[index - 1];
-    if (start === undefined || start === end) continue;
-    const middle = between(from, to, (start + end) / 2);
-    const area = near.find(({ ring }) => isInside(middle, ring));
-    if (area === undefined) continue;
-    inside += end - start;
-    if (offSquare(from, to, area.flow) > SQUARE_WITHIN_DEGREES) oblique += end - start;
-  }
-  const nm = lengthNm(from, to);
-  return { nm: nm * inside, obliqueNm: nm * oblique };
-};
-
-/** Miles that each segment of a track spends in the lanes. */
-export const laneMilesBySegment = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles[] =>
-  line.slice(1).map((to, index) => inLanes(line[index] as LonLat, to, lanes));
-
-/** Miles that a whole track spends in the lanes. */
-export const laneMiles = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles =>
-  laneMilesBySegment(line, lanes).reduce((total, { nm, obliqueNm }) =>
-    ({ nm: total.nm + nm, obliqueNm: total.obliqueNm + obliqueNm }), { nm: 0, obliqueNm: 0 });
 
 /** A segment that gathers the points where others join it. */
 interface Link {

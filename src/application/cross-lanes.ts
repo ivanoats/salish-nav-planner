@@ -1,5 +1,5 @@
 import { missesPassage, type LegToTrack } from "./find-leg-track";
-import { polylineLengthNm, runsBackNm, withoutSpurs } from "@/domain/geo";
+import { polylineLengthNm, reversedOverlapNm, withoutSpurs } from "@/domain/geo";
 import type { Location } from "@/domain/location";
 import { meshPathCoordinates } from "@/domain/mesh-route";
 import { hasReviewedCrossing, spansOnTrack, type Obstruction } from "@/domain/obstruction";
@@ -133,7 +133,7 @@ export const crossLanesSquarely = (
   const isSquare = (coordinates: readonly LonLat[]) =>
     laneMiles(coordinates, network.lanes).obliqueNm <= NEGLIGIBLE_NM;
   const turnsBack = (coordinates: readonly LonLat[]) =>
-    runsBackNm(asPoints(coordinates)) > runsBackNm(asPoints(line)) + MAX_ADDED_BACKTRACK_NM;
+    reversedOverlapNm(asPoints(coordinates)) > reversedOverlapNm(asPoints(line)) + MAX_ADDED_BACKTRACK_NM;
   if (isSquare(line)) return leg;
   const unchanged: RouteLeg = { ...leg, laneCrossing: { square: false, extraNm: 0 } };
   if (leg.track?.source !== "mesh") return unchanged;
