@@ -284,7 +284,10 @@ export const refineLines = (
       const endAshore = to === item.line.length - 1 && item.harbourEnd === true;
       const key = `${startAshore}|${endAshore}|${item.joins}|${item.ignoreShoals === true}|${span.map(keyOf).join("|")}`;
       let leg = searched.get(key);
-      if (leg === undefined) searched.set(key, (leg = retrace(span, startAshore, endAshore, item.ignoreShoals === true ? null : shoals)));
+      if (leg === undefined) {
+        leg = retrace(span, startAshore, endAshore, item.ignoreShoals === true ? null : shoals);
+        searched.set(key, leg);
+      }
       if (leg === null) unresolved.push(item.id);
       else refined++;
       out.push(...(leg ?? span.map(settle)));

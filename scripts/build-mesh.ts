@@ -598,6 +598,10 @@ interface BuiltEdge {
 
 const isUsOnly = (...ends: readonly LocationRecord[]) => ends.every(({ region }) => region === "US");
 
+/** The depths are Canadian. A line between US harbours keeps to the shoreline alone. */
+const waterFor = (grid: WaterGrid, ...ends: readonly LocationRecord[]): WaterGrid =>
+  isUsOnly(...ends) ? { ...grid, shoal: undefined } : grid;
+
 function harbourPairs(
   harbourCells: ReadonlyMap<string, Cell>,
   locations: ReadonlyMap<string, LocationRecord>
@@ -667,8 +671,7 @@ const traceHarbourEdges = (
         : (harbourCells.get(slug) as Cell);
     const start = cellFor(pair.from, leaving.at(-1) as LonLat);
     const finish = cellFor(pair.to, arriving.at(-1) as LonLat);
-    // The depths are Canadian. A leg between two US harbours keeps to the shoreline alone.
-    const water = isUsOnly(from, to) ? { ...grid, shoal: undefined } : grid;
+    const water = waterFor(grid, from, to);
     const path = start === null || finish === null ? null : routeThroughWater(water, start, finish);
     if (path === null) {
       failed++;
@@ -892,7 +895,7 @@ const main = () => {
         );
       }
 
-      const water = isUsOnly(location) ? { ...grid, shoal: undefined } : grid;
+      const water = waterFor(grid, location);
       const path = routeToNearestTarget(water, harbour, (index) => owner.has(index));
       if (path === null) {
         warnings.push(`${location.slug}: could not reach any corridor`);
