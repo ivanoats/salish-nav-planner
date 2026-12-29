@@ -5,6 +5,7 @@ import {
   type DayConditions,
   type DayPassTransits,
 } from "@/application/day-conditions";
+import { crossLanesSquarely, rememberLaneCrossings } from "@/application/cross-lanes";
 import { candidatesForDay, type PlanTripInput } from "@/application/plan-trip";
 import { planTrackedTrip } from "@/application/plan-tracked-trip";
 import { rememberTracks } from "@/application/remember-tracks";
@@ -22,6 +23,7 @@ import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import type { PlannedRoute, RouteEdge } from "@/domain/route";
 import type { CurrentEvent } from "@/domain/tidal";
+import type { LaneNetwork } from "@/domain/traffic-lanes";
 import type { TripDay } from "@/domain/trip";
 import type { WindField } from "@/domain/wind-field";
 import type { WindZone } from "@/domain/wind-zone";
@@ -45,7 +47,11 @@ export interface Composition {
   /** Bridges on a planned leg, resolved from the ids it carries. */
   obstructionsFor(ids: readonly string[]): Obstruction[];
   planRoute(fromSlug: string, toSlug: string): PlannedRoute | null;
-  planTrip(input: TripRequest, mesh?: MeshGraph | null): TripDay[];
+  /**
+   * Given a lane network, tracks cross shipping lanes at right angles. That
+   * changes only the drawn lines, never the stops or published distances.
+   */
+  planTrip(input: TripRequest, mesh?: MeshGraph | null, laneNetwork?: LaneNetwork | null): TripDay[];
   /**
    * The next stop to offer for a day after its current one, wrapping round.
    * Skips stops whose only water runs under a span the mast does not clear,
@@ -94,6 +100,15 @@ export const createComposition = ({
   const resolve = rememberTracks((route, mesh, mastHeightFeet) => resolveRouteTrack(
     route, locationsBySlug, waypoints, passes, obstructions, mesh, mastHeightFeet
   ));
+  const crossLanes = rememberLaneCrossings((leg, network, mastHeightFeet) =>
+    crossLanesSquarely(leg, network, {
+      locationsBySlug,
+      obstructions,
+      resolve: (candidate) => resolveRouteTrack(
+        { legs: [candidate], totalNm: candidate.nm, totalHrMin: candidate.hrMin },
+        locationsBySlug, waypoints, passes, obstructions, network.mesh, mastHeightFeet
+      ).legs[0] ?? candidate,
+    }));
   const trackedTrip = (input: TripRequest, mesh: MeshGraph | null) =>
     planTrackedTrip({ ...input, graph }, (route) => resolve(route, mesh, input.mastHeightFeet));
 
@@ -131,7 +146,17 @@ export const createComposition = ({
         .map((id) => graph.obstructionsById.get(id))
         .filter((o): o is Obstruction => o !== undefined),
     planRoute: (fromSlug, toSlug) => findRoute(graph, fromSlug, toSlug),
-    planTrip: (input, mesh = null) => trackedTrip(input, mesh).days,
+    planTrip: (input, mesh = null, laneNetwork = null) => {
+      const { days } = trackedTrip(input, mesh);
+      if (laneNetwork === null) return days;
+      return days.map((day) => day.route === null ? day : {
+        ...day,
+        route: {
+          ...day.route,
+          legs: day.route.legs.map((leg) => crossLanes(leg, laneNetwork, input.mastHeightFeet)),
+        },
+      });
+    },
     nextDestination: (input, dayNumber, mesh = null) => {
       const { days, graph: reachable } = trackedTrip(input, mesh);
       const current = days.find((day) => day.dayNumber === dayNumber)?.toSlug;

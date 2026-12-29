@@ -42,6 +42,11 @@ export default function About() {
           Even a solid line can miss shoals, obstructions or traffic lanes.
           Check each leg against current nautical charts before you leave.
         </p>
+        <p>
+          You can ask for tracks that cross shipping lanes at right angles. This covers the traffic
+          separation schemes on NOAA charts, south of 49.08° N. It leaves out two-way routes such as
+          Rosario and Haro Straits, and does not account for traffic or current.
+        </p>
       </section>
       <section id="sources">
         <h2>Data sources</h2>

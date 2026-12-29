@@ -13,3 +13,4 @@
 | [0009. Draw Swinomish Channel from the charts](0009-swinomish-channel-from-charts.md) | Accepted for development |
 | [0010. Route and screen Canadian legs with CHS NONNA depth grids](0010-canadian-depth-screen.md) | Accepted for development |
 | [0011. Search the network for a track that fits each leg](0011-search-for-leg-tracks.md) | Accepted for development |
+| [0013. Cross shipping lanes at right angles on request](0013-cross-lanes-at-right-angles.md) | Accepted for development |

@@ -3,7 +3,7 @@ import { drawnRoute, expect, pickLocation, test } from "./fixtures";
 /**
  * Phase 1: the planner loads, plans a day, and draws it.
  *
- * Runs against the synthetic dataset in `fixtures/dataset/` — seven real
+ * Runs against the synthetic dataset in `fixtures/dataset/` — ten real
  * harbours with made-up distances — and the offline wind and currents
  * providers, so every number below is fixed by the fixtures rather than
  * by the weather.

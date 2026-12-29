@@ -36,6 +36,8 @@ interface TripControlsProps {
   readonly windAware: boolean;
   readonly hasWind: boolean;
   readonly windStatus: FetchStatus;
+  readonly squareLanes: boolean;
+  readonly lanesStatus: FetchStatus;
   readonly onDaysChange: (days: number) => void;
   readonly onMinHoursChange: (hours: number) => void;
   readonly onMaxHoursChange: (hours: number) => void;
@@ -45,6 +47,7 @@ interface TripControlsProps {
   readonly onDepartureChange: (minutes: number) => void;
   readonly onMastHeightChange: (feet: number) => void;
   readonly onWindAwareChange: (windAware: boolean) => void;
+  readonly onSquareLanesChange: (squareLanes: boolean) => void;
 }
 
 const fieldLabel = css({
@@ -80,6 +83,13 @@ const windStatusNote = (
   return null;
 };
 
+const lanesNote = (status: FetchStatus): string => {
+  if (status === "loading") return "Loading charted lanes…";
+  if (status === "error") return "Lane data unavailable. Tracks may cross lanes at any angle.";
+  return "Redraws tracks to stay beside charted traffic lanes until they cross. " +
+    "Distances and times stay as published.";
+};
+
 export function TripControls({
   days,
   minHours,
@@ -94,6 +104,8 @@ export function TripControls({
   windAware,
   hasWind,
   windStatus,
+  squareLanes,
+  lanesStatus,
   onDaysChange,
   onMinHoursChange,
   onMaxHoursChange,
@@ -103,6 +115,7 @@ export function TripControls({
   onDepartureChange,
   onMastHeightChange,
   onWindAwareChange,
+  onSquareLanesChange,
 }: TripControlsProps) {
   const note = windStatusNote(windAware, hasWind, windStatus);
   const minHoursInput = useNumberInput(minHours, onMinHoursChange);
@@ -257,6 +270,25 @@ export function TripControls({
         <p id="mast-hint" className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
           Height above water plus {AIR_DRAFT_MARGIN_FEET} ft for gear requires {airDraftFor(mastHeightFeet)} ft
           of clearance. The planner avoids lower fixed spans and flags opening bridges.
+        </p>
+      </div>
+
+      <div className={css({ display: "flex", flexDirection: "column", gap: "1" })}>
+        <label className={checkboxRow}>
+          <input
+            type="checkbox"
+            aria-describedby="lanes-hint"
+            checked={squareLanes}
+            onChange={(e) => onSquareLanesChange(e.target.checked)}
+            className={css({ cursor: "pointer", accentColor: "accent" })}
+          />
+          Cross shipping lanes at right angles
+        </label>
+        <p
+          id="lanes-hint"
+          className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted", paddingLeft: "6" })}
+        >
+          {lanesNote(lanesStatus)}
         </p>
       </div>
 

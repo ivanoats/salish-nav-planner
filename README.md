@@ -29,6 +29,11 @@ Controls:
   bridges never block a route — they're a radio call and a wait — so
   they're reported rather than avoided. See
   [Bridges and air draft](#bridges-and-air-draft).
+- **Cross shipping lanes at right angles** — redraws each track to stay
+  beside the charted traffic lanes until it has to cross, then cross on one
+  heading square to the traffic. Off by default. It changes the drawn line,
+  pass timing and GPX file, but not the stops, distances or underway times.
+  See [Shipping lanes](#shipping-lanes).
 - **Start date** and **Depart** — when the trip begins and what time you
   get underway each day. Together they turn the plan from a sequence of
   hops into dated, clock-timed days, which is what makes a weather
@@ -192,6 +197,7 @@ npm run dataset      # fetch hosted route data (needs the R2_* vars)
 npm run build:passes # rebuild public/data/passes.json from NOAA + CHS
 npm run mesh:coastline # cache the OSM shoreline the mesh is traced from
 npm run mesh         # rebuild public/data/salish-mesh.json
+python3 scripts/mesh/traffic-lanes.py CELLS # rebuild public/data/traffic-lanes.json
 ```
 
 The unit suite uses `xmllint` for GPX schema validation and GDAL with SQLite
@@ -212,7 +218,7 @@ Playwright specs in `e2e/` against it (first time:
 self-contained:
 
 - `SCRAPED_DATA_DIR=e2e/fixtures/dataset` reads `edges.json` and
-  `locations.geojson` from a small synthetic dataset: seven real
+  `locations.geojson` from a small synthetic dataset: ten real
   harbours, with distances worked out from their positions rather than
   taken from the scrape. The one exception is set by hand: Port Ludlow
   to Port Townsend is 13 nm through the Port Townsend Canal or 20 nm
@@ -389,6 +395,22 @@ happily take. Filtering edges whose published distance falls below the
 great-circle distance between their endpoints would fix it; it isn't done
 yet because the same check would drop legitimate edges wherever a
 coordinate is still wrong.
+
+## Shipping lanes
+
+`public/data/traffic-lanes.json` holds the traffic separation schemes from
+NOAA's electronic charts: the lanes and separation zones with their
+direction of flow, lines 0.1 nm outside them, and crossings square to the
+traffic every quarter mile. NOAA's charts are public domain, so the file is
+committed. The app fetches it only when the skipper asks for right-angle
+crossings, and joins it to the navigation mesh in the browser.
+
+It covers the schemes from the ocean entrance to Tacoma and north to
+49.08° N. It leaves out two-way routes such as Rosario and Haro Straits, and
+the First Narrows scheme at Vancouver. A track may cross those, and
+precautionary areas, on any heading. A leg with no fitting right-angle
+crossing keeps its usual track and says so. See
+[ADR 0013](docs/adr/0013-cross-lanes-at-right-angles.md).
 
 ## Navigation mesh
 

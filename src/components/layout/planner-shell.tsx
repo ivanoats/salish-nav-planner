@@ -26,8 +26,15 @@ import { isTripStop, type Location, type Waypoint } from "@/domain/location";
 import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@/domain/mesh-route";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
+import { buildLaneNetwork, type LaneNetwork, type TrafficLanes } from "@/domain/traffic-lanes";
 import type { RouteEdge } from "@/domain/route";
 import type { WindZone } from "@/domain/wind-zone";
+
+const fetchData = async <T,>(name: string, signal: AbortSignal): Promise<T> => {
+  const response = await fetch(`/data/${name}`, { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
 
 interface PlannerShellProps {
   readonly locations: readonly Location[];
@@ -77,7 +84,9 @@ export function PlannerShell({
 
   const [mesh, setMesh] = useState<MeshGraph | null>(null);
   const [meshFailed, setMeshFailed] = useState(false);
-  const trip = useTripPlan(composition, sharedTrip.state, mesh);
+  const [laneNetwork, setLaneNetwork] = useState<LaneNetwork | null>(null);
+  const [lanesFailed, setLanesFailed] = useState(false);
+  const trip = useTripPlan(composition, sharedTrip.state, mesh, laneNetwork);
   const sharedTripState = sharedTripStateFromPlan(trip);
   useShareableTripUrl(sharedTripState, sharedTrip.hasSharedTrip);
 
@@ -89,9 +98,7 @@ export function PlannerShell({
 
       const load = async () => {
         setMeshFailed(false);
-        const response = await fetch("/data/salish-mesh.json", { signal: controller.signal });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const collection: MeshFeatureCollection = await response.json();
+        const collection = await fetchData<MeshFeatureCollection>("salish-mesh.json", controller.signal);
         if (!controller.signal.aborted) setMesh(buildMeshGraph(collection));
       };
 
@@ -106,6 +113,26 @@ export function PlannerShell({
     return cancelLoad;
   }, [hasRoutes, mesh]);
 
+  // The lanes extend the mesh, so they wait for it. Most trips never ask.
+  const wantsLanes = trip.squareLanes && mesh !== null && laneNetwork === null;
+  useEffect(() => {
+    if (!wantsLanes || mesh === null) return undefined;
+    const controller = new AbortController();
+    const load = async () => {
+      setLanesFailed(false);
+      const lanes = await fetchData<TrafficLanes>("traffic-lanes.json", controller.signal);
+      if (!controller.signal.aborted) setLaneNetwork(buildLaneNetwork(mesh, lanes));
+    };
+    load().catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setLanesFailed(true);
+        console.warn("[planner] Traffic lanes unavailable.", error);
+      }
+    });
+    return () => controller.abort();
+  }, [wantsLanes, mesh]);
+  const lanesLoading = wantsLanes && !lanesFailed;
+
   const selectableStops = useMemo(
     () => locations.filter((location) => isTripStop(location.slug)),
     [locations]
@@ -117,9 +144,10 @@ export function PlannerShell({
 
   const gpx = useMemo(() => {
     if (!gpxExportEnabled) return null;
-    const geometry = mesh !== null ? "ready" : meshFailed ? "unavailable" : "loading";
+    const ready = mesh !== null && !lanesLoading;
+    const geometry = ready ? "ready" : meshFailed ? "unavailable" : "loading";
     return buildGpxExport(trip.tripDays, locationsBySlug, geometry);
-  }, [gpxExportEnabled, trip.tripDays, locationsBySlug, mesh, meshFailed]);
+  }, [gpxExportEnabled, trip.tripDays, locationsBySlug, mesh, meshFailed, lanesLoading]);
 
   const stopLocations = useMemo(
     () =>
@@ -185,6 +213,8 @@ export function PlannerShell({
             windAware={trip.windAware}
             hasWind={trip.hasWind}
             windStatus={trip.windStatus}
+            squareLanes={trip.squareLanes}
+            lanesStatus={lanesLoading ? "loading" : wantsLanes ? "error" : "idle"}
             onDaysChange={trip.setDays}
             onMinHoursChange={trip.setMinHours}
             onMaxHoursChange={trip.setMaxHours}
@@ -194,6 +224,7 @@ export function PlannerShell({
             onDepartureChange={trip.setDepartureMinutes}
             onMastHeightChange={trip.setMastHeightFeet}
             onWindAwareChange={trip.setWindAware}
+            onSquareLanesChange={trip.setSquareLanes}
           />
         </div>
 

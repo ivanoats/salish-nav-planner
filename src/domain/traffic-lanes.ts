@@ -1,0 +1,263 @@
+import { haversineNm } from "./geo";
+import type { Coordinates } from "./location";
+import type { MeshGraph } from "./mesh-route";
+import type { LonLat } from "./route-line";
+
+/**
+ * Charted traffic separation schemes, from `public/data/traffic-lanes.json`.
+ * `scripts/mesh/traffic-lanes.py` builds the file from NOAA charts.
+ */
+export interface TrafficLanes {
+  /** Lanes and separation zones, each with its direction of flow in degrees true. */
+  readonly areas: readonly { readonly flow: number; readonly ring: readonly LonLat[] }[];
+  /** Lines just outside the lanes and the precautionary areas that join them. */
+  readonly rails: readonly (readonly LonLat[])[];
+  /** Straight lines square to the flow, from one rail to another. */
+  readonly crossings: readonly (readonly LonLat[])[];
+}
+
+/** A heading this close to square counts as crossing at right angles. */
+export const SQUARE_WITHIN_DEGREES = 10;
+/**
+ * How many extra miles one mile in a lane at any other angle costs. High
+ * enough that the search only does so where the network leaves no choice.
+ */
+const OBLIQUE_PENALTY = 10;
+const SAMPLE_NM = 0.05;
+/** A crossing ends on a rail, give or take the rounding of both. */
+const RAIL_SNAP_NM = 0.03;
+
+type XY = readonly [number, number];
+
+const NM_PER_DEGREE = 60;
+/** One scale for the whole region keeps intersections consistent between lines. */
+const lonScale = (lat: number) => NM_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+
+const round = (value: number) => Math.round(value * 1e5) / 1e5;
+const keyOf = ([lon, lat]: LonLat) => `${lon},${lat}`;
+const between = ([ax, ay]: LonLat, [bx, by]: LonLat, t: number): LonLat =>
+  [ax + (bx - ax) * t, ay + (by - ay) * t];
+const lengthNm = ([ax, ay]: LonLat, [bx, by]: LonLat) =>
+  haversineNm({ lon: ax, lat: ay }, { lon: bx, lat: by });
+
+type Box = readonly [west: number, south: number, east: number, north: number];
+
+const boxOf = (points: readonly LonLat[]): Box => [
+  Math.min(...points.map(([lon]) => lon)), Math.min(...points.map(([, lat]) => lat)),
+  Math.max(...points.map(([lon]) => lon)), Math.max(...points.map(([, lat]) => lat)),
+];
+const apart = (a: Box, b: Box) => a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1];
+
+const isInside = ([lon, lat]: LonLat, ring: readonly LonLat[]): boolean => {
+  let inside = false;
+  let [previousLon, previousLat] = ring.at(-1) ?? [0, 0];
+  for (const [nextLon, nextLat] of ring) {
+    if ((nextLat > lat) !== (previousLat > lat) &&
+      lon < ((previousLon - nextLon) * (lat - nextLat)) / (previousLat - nextLat) + nextLon) {
+      inside = !inside;
+    }
+    [previousLon, previousLat] = [nextLon, nextLat];
+  }
+  return inside;
+};
+
+const boxesOf = new WeakMap<TrafficLanes, readonly Box[]>();
+const areaBoxes = (lanes: TrafficLanes): readonly Box[] => {
+  const boxes = boxesOf.get(lanes) ?? lanes.areas.map(({ ring }) => boxOf(ring));
+  boxesOf.set(lanes, boxes);
+  return boxes;
+};
+
+/** How far a heading is from square to the flow, in [0, 90]. */
+const offSquare = ([ax, ay]: LonLat, [bx, by]: LonLat, flow: number): number => {
+  const heading = (Math.atan2((bx - ax) * lonScale(ay), (by - ay) * NM_PER_DEGREE) * 180) / Math.PI;
+  const along = (((heading - flow) % 180) + 180) % 180;
+  return Math.abs(along - 90);
+};
+
+export interface LaneMiles {
+  readonly nm: number;
+  /** Miles in the lanes on a heading that is not square to the flow. */
+  readonly obliqueNm: number;
+}
+
+/** Miles of one straight segment spent in the lanes, and at the wrong angle. */
+const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
+  const box = boxOf([from, to]);
+  const boxes = areaBoxes(lanes);
+  const near = lanes.areas.filter((_, index) => !apart(box, boxes[index] as Box));
+  if (near.length === 0) return { nm: 0, obliqueNm: 0 };
+  const nm = lengthNm(from, to);
+  const count = Math.max(1, Math.ceil(nm / SAMPLE_NM));
+  let inside = 0;
+  let oblique = 0;
+  for (let at = 0; at < count; at++) {
+    const point = between(from, to, (at + 0.5) / count);
+    const area = near.find(({ ring }) => isInside(point, ring));
+    if (area === undefined) continue;
+    inside++;
+    if (offSquare(from, to, area.flow) > SQUARE_WITHIN_DEGREES) oblique++;
+  }
+  return { nm: (nm * inside) / count, obliqueNm: (nm * oblique) / count };
+};
+
+/** Miles that each segment of a track spends in the lanes. */
+export const laneMilesBySegment = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles[] =>
+  line.slice(1).map((to, index) => inLanes(line[index] as LonLat, to, lanes));
+
+/** Miles that a whole track spends in the lanes. */
+export const laneMiles = (line: readonly LonLat[], lanes: TrafficLanes): LaneMiles =>
+  laneMilesBySegment(line, lanes).reduce((total, { nm, obliqueNm }) =>
+    ({ nm: total.nm + nm, obliqueNm: total.obliqueNm + obliqueNm }), { nm: 0, obliqueNm: 0 });
+
+/** Where two segments meet, as the fraction along each. */
+const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
+  const [rx, ry] = [b[0] - a[0], b[1] - a[1]];
+  const [sx, sy] = [d[0] - c[0], d[1] - c[1]];
+  const cross = rx * sy - ry * sx;
+  if (cross === 0) return null;
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / cross;
+  const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / cross;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [t, u] : null;
+};
+
+/** A segment that gathers the points where others join it. */
+interface Link {
+  readonly from: LonLat;
+  readonly to: LonLat;
+  readonly box: Box;
+  readonly joins: { readonly t: number; readonly at: LonLat }[];
+}
+
+const linksOf = (line: readonly LonLat[]): Link[] => line.slice(1).map((to, index) => {
+  const from = line[index] as LonLat;
+  return { from, to, box: boxOf([from, to]), joins: [] };
+});
+
+const CELL_DEGREES = 0.05;
+
+/** Finds the links near a box without measuring every one. */
+const indexLinks = (links: readonly Link[]) => {
+  const cells = new Map<string, Link[]>();
+  const cellsOf = ([west, south, east, north]: Box) => {
+    const names: string[] = [];
+    for (let x = Math.floor(west / CELL_DEGREES); x <= Math.floor(east / CELL_DEGREES); x++) {
+      for (let y = Math.floor(south / CELL_DEGREES); y <= Math.floor(north / CELL_DEGREES); y++) {
+        names.push(`${x},${y}`);
+      }
+    }
+    return names;
+  };
+  for (const link of links) {
+    for (const name of cellsOf(link.box)) cells.set(name, [...(cells.get(name) ?? []), link]);
+  }
+  return (box: Box): Iterable<Link> => new Set(cellsOf(box).flatMap((name) => cells.get(name) ?? []));
+};
+
+/** Closest point of a link to a position, if within snapping distance. */
+const snap = (point: LonLat, link: Link): { t: number; nm: number } => {
+  const scale = lonScale(point[1]);
+  const [dx, dy] = [(link.to[0] - link.from[0]) * scale, (link.to[1] - link.from[1]) * NM_PER_DEGREE];
+  const [px, py] = [(point[0] - link.from[0]) * scale, (point[1] - link.from[1]) * NM_PER_DEGREE];
+  const square = dx * dx + dy * dy;
+  const t = square === 0 ? 0 : Math.min(1, Math.max(0, (px * dx + py * dy) / square));
+  return { t, nm: Math.hypot(px - t * dx, py - t * dy) };
+};
+
+/** Joins a crossing's end to the nearest rail. */
+const joinToRail = (end: LonLat, rails: readonly Link[]): boolean => {
+  let best: { link: Link; t: number } | null = null;
+  let bestNm = RAIL_SNAP_NM;
+  for (const link of rails) {
+    const { t, nm } = snap(end, link);
+    if (nm <= bestNm) [best, bestNm] = [{ link, t }, nm];
+  }
+  best?.link.joins.push({ t: best.t, at: end });
+  return best !== null;
+};
+
+const alongLink = ({ from, to, joins }: Link): LonLat[] => {
+  const points = [from, ...joins.toSorted((a, b) => a.t - b.t).map(({ at }) => at), to];
+  return points.filter((point, index) => index === 0 || keyOf(point) !== keyOf(points[index - 1] as LonLat));
+};
+
+/**
+ * A copy of the network that crosses shipping lanes at right angles.
+ *
+ * The network was traced along the middle of open water, which is where the
+ * lanes run. The copy adds the lines beside the lanes and the square
+ * crossings, joins both to the traced lines, and makes any other mile in a
+ * lane expensive. Searching it then keeps a track out of the lanes until it
+ * has to cross, and crosses on one heading.
+ */
+export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGraph => {
+  const nodes = graph.nodes.map(({ at }) => ({ at, edges: [] as { to: number; cost: number }[] }));
+  const byKey = new Map(graph.byKey);
+  const nodeAt = (point: LonLat): number => {
+    const found = byKey.get(keyOf(point));
+    if (found !== undefined) return found;
+    byKey.set(keyOf(point), nodes.length);
+    nodes.push({ at: { lon: point[0], lat: point[1] }, edges: [] });
+    return nodes.length - 1;
+  };
+  const connect = (points: readonly LonLat[], costOf: (from: LonLat, to: LonLat) => number) => {
+    points.slice(1).forEach((point, index) => {
+      const from = nodeAt(points[index] as LonLat);
+      const to = nodeAt(point);
+      if (from === to) return;
+      const cost = costOf(points[index] as LonLat, point);
+      nodes[from]?.edges.push({ to, cost });
+      nodes[to]?.edges.push({ to: from, cost });
+    });
+  };
+
+  const rails = lanes.rails.flatMap(linksOf);
+  const crossings = lanes.crossings.filter((line) => {
+    const [first, last] = [line[0], line.at(-1)];
+    return first !== undefined && last !== undefined &&
+      joinToRail(first, rails) && joinToRail(last, rails);
+  });
+
+  const railsNear = indexLinks(rails);
+  const lonLat = ({ lon, lat }: Coordinates): LonLat => [lon, lat];
+  graph.nodes.forEach(({ at, edges }, index) => {
+    for (const { to, cost } of edges) {
+      const end = graph.nodes[to];
+      if (to < index || end === undefined) continue;
+      const [link] = linksOf([lonLat(at), lonLat(end.at)]) as [Link];
+      for (const rail of railsNear(link.box)) {
+        if (apart(link.box, rail.box)) continue;
+        const met = meeting(link.from, link.to, rail.from, rail.to);
+        if (met === null) continue;
+        const [lon, lat] = between(link.from, link.to, met[0]);
+        const point: LonLat = [round(lon), round(lat)];
+        link.joins.push({ t: met[0], at: point });
+        rail.joins.push({ t: met[1], at: point });
+      }
+      // Keep the depth penalty that the traced segment already carries.
+      const rate = cost / lengthNm(link.from, link.to);
+      connect(alongLink(link), (from, next) =>
+        lengthNm(from, next) * rate + inLanes(from, next, lanes).obliqueNm * OBLIQUE_PENALTY);
+    }
+  });
+  for (const rail of rails) connect(alongLink(rail), lengthNm);
+  for (const crossing of crossings) connect(crossing, lengthNm);
+
+  const { shoreline } = graph;
+  let shorelineCopy: MeshGraph | undefined;
+  return {
+    nodes,
+    byKey,
+    reviewed: graph.reviewed,
+    ...(shoreline && { shoreline: () => (shorelineCopy ??= withLaneCrossings(shoreline(), lanes)) }),
+  };
+};
+
+/** The lanes and a network that crosses them squarely, always used together. */
+export interface LaneNetwork {
+  readonly lanes: TrafficLanes;
+  readonly mesh: MeshGraph;
+}
+
+export const buildLaneNetwork = (mesh: MeshGraph, lanes: TrafficLanes): LaneNetwork =>
+  ({ lanes, mesh: withLaneCrossings(mesh, lanes) });

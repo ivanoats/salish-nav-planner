@@ -33,6 +33,7 @@ export const sharedTripStateFromPlan = (trip: TripPlan): SharedTripState | null 
     departureMinutes: trip.departureMinutes,
     mastHeightFeet: trip.mastHeightFeet,
     windAware: trip.windAware,
+    squareLanes: trip.squareLanes,
     roundTrip: trip.roundTrip,
     customEndSlug: trip.customEndSlug,
     stopSlugs: trip.stopSlugs,

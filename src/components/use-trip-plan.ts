@@ -20,6 +20,7 @@ import {
 import type { DayConditions } from "@/application/day-conditions";
 import type { Coordinates } from "@/domain/location";
 import type { MeshGraph } from "@/domain/mesh-route";
+import type { LaneNetwork } from "@/domain/traffic-lanes";
 import type { SharedTripState } from "@/application/shareable-trip-url";
 
 /**
@@ -54,6 +55,8 @@ export interface TripPlan {
   readonly mastHeightFeet: number;
   /** Whether the forecast is allowed to shape which stops get picked. */
   readonly windAware: boolean;
+  /** Whether drawn tracks should cross shipping lanes at right angles. */
+  readonly squareLanes: boolean;
   /** True once a forecast covering these dates has actually arrived. */
   readonly hasWind: boolean;
   readonly windStatus: FetchStatus;
@@ -74,6 +77,7 @@ export interface TripPlan {
   setDepartureMinutes(minutes: number): void;
   setMastHeightFeet(feet: number): void;
   setWindAware(windAware: boolean): void;
+  setSquareLanes(squareLanes: boolean): void;
   /** Pin a specific destination for a day (2..N). */
   setDayDestination(dayNumber: number, slug: string): void;
   /** Drop a pin so the day goes back to being auto-picked. */
@@ -113,7 +117,8 @@ const initialSharedLocks = (
 export const useTripPlan = (
   composition: Composition,
   initialState: SharedTripState | null = null,
-  mesh: MeshGraph | null = null
+  mesh: MeshGraph | null = null,
+  laneNetwork: LaneNetwork | null = null
 ): TripPlan => {
   const [days, setDaysState] = useState(initialState?.days ?? 1);
   const [minHours, setMinHoursState] = useState(
@@ -148,6 +153,7 @@ export const useTripPlan = (
     initialState?.departureMinutes ?? DEFAULT_DEPARTURE_MINUTES
   );
   const [windAware, setWindAwareState] = useState(initialState?.windAware ?? true);
+  const [squareLanes, setSquareLanes] = useState(initialState?.squareLanes ?? false);
   const [mastHeightFeet, setMastHeightState] = useState(
     initialState?.mastHeightFeet ?? DEFAULT_MAST_HEIGHT_FEET
   );
@@ -273,8 +279,10 @@ export const useTripPlan = (
   );
 
   const tripDays = useMemo(
-    () => (tripRequest === null ? [] : composition.planTrip(tripRequest, mesh)),
-    [composition, tripRequest, mesh]
+    () => tripRequest === null
+      ? []
+      : composition.planTrip(tripRequest, mesh, squareLanes ? laneNetwork : null),
+    [composition, tripRequest, mesh, squareLanes, laneNetwork]
   );
 
   const scheduleRequest = useMemo(
@@ -406,6 +414,7 @@ export const useTripPlan = (
     departureMinutes,
     mastHeightFeet,
     windAware,
+    squareLanes,
     hasWind: windField.hasData,
     windStatus,
     currentsStatus,
@@ -423,6 +432,7 @@ export const useTripPlan = (
     setDepartureMinutes,
     setMastHeightFeet,
     setWindAware,
+    setSquareLanes,
     setDayDestination,
     clearDayDestination,
     cycleDayDestination,
