@@ -12,8 +12,12 @@ test("a copied link reopens the same plan", async ({ page, context, pageErrors }
   await page.goto("/");
   await pickLocation(page, "Start", "Anacortes");
   await pickLocation(page, "Destination", "Deer Harbor");
-  // Captured once both the forecast and the currents have landed, since
-  // each fills in part of the day's text.
+  // Captured once the network, the forecast and the currents have landed,
+  // since each changes the day's text. The network comes first: it moves the
+  // passes, which fetches their currents again.
+  await expect(dayItems(page).first()).toContainText("22.2 nm");
+  await expect(dayItems(page).first()).not.toContainText("Approximate track");
+  await expect(dayItems(page).first()).not.toContainText("loading currents");
   await expect(dayItems(page).first()).toContainText("SW 12–18 kt");
   await expect(dayItems(page).first()).toContainText(/slack \d{2}:\d{2}/);
   const planned = await dayItems(page).first().innerText();
