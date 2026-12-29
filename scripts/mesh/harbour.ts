@@ -1,4 +1,4 @@
-import { laConnerExits, laConnerToOakHarbor } from "./swinomish";
+import { laConnerExitFor, laConnerExits, laConnerToOakHarbor, skagitBay } from "./swinomish";
 import { snapToWater, type Cell } from "./router";
 import type { LonLat } from "./types";
 import type { WaterGrid } from "./water-grid";
@@ -55,6 +55,16 @@ const anacortesToBellingham: readonly LonLat[] = [
   [-122.5085, 48.752],
 ];
 
+// The part of it that any leg north from Anacortes can share, to the deep water
+// west of William Point.
+const anacortesNorth = anacortesToBellingham.slice(0, 10);
+
+// US5SEARI and US5SEASI. The same gap, from the north end of Swinomish Channel.
+const laConnerPastSaddlebag: readonly LonLat[] = [
+  ...laConnerExits.north,
+  ...anacortesNorth.slice(6),
+];
+
 // NOAA ENC review and PUG1701 timing in docs/gpx-route-verification.md.
 const eastNarrows: readonly LonLat[] = [
   [-122.627, 48.406],
@@ -94,12 +104,17 @@ const passToPortTownsend: readonly LonLat[] = [
   [-122.771, 48.10645],
 ];
 
-// Keep the channel and narrows identical to the two earlier reviews.
-const laConnerToStrait: readonly LonLat[] = [
-  ...laConnerExits.west,
+// Skagit Bay to the east end of the narrows.
+const passApproach: readonly LonLat[] = [
   [-122.59648, 48.41599],
   [-122.61124, 48.41312],
   [-122.623, 48.4075],
+];
+
+// Keep the channel and narrows identical to the two earlier reviews.
+const laConnerToStrait: readonly LonLat[] = [
+  ...laConnerExits.west,
+  ...passApproach,
   ...eastNarrows,
   ...westNarrows.slice(1),
   [-122.708, 48.396],
@@ -121,6 +136,19 @@ const laConnerToPortAngeles: readonly LonLat[] = [
   [-123.4518, 48.128],
   [-123.45261, 48.12696],
 ];
+
+// Saratoga Passage to the narrows, west of the Skagit Bay red marks.
+const skagitBayToNarrows: readonly LonLat[] = [...skagitBay, ...passApproach.slice(1)];
+const skagitBayToCornetBay: readonly LonLat[] = [
+  ...skagitBayToNarrows,
+  [-122.6226, 48.4046],
+  [-122.6226, 48.4035],
+  [-122.624, 48.402],
+];
+const skagitBayToPass: readonly LonLat[] = [...skagitBayToNarrows, ...eastNarrows];
+
+const oakHarborToSkagitBay: readonly LonLat[] =
+  laConnerToOakHarbor.slice(laConnerExits.south.length).reverse();
 
 // Stop outside Ogden Point. A reversible edge cannot follow the separate
 // Victoria boat lanes. Canadian depth review remains open for #53.
@@ -182,6 +210,8 @@ const reviewedEdges = [
   { from: "cornet_bay", to: ["port_townsend"], line: [...cornetBayToPass, ...passToPortTownsend.slice(1)] },
   { from: "anacortes", to: ["bellingham", "squalicum"], line: anacortesToBellingham },
   { from: "la_conner", to: ["oak_harbor"], line: laConnerToOakHarbor },
+  { from: "oak_harbor", to: ["cornet_bay"], line: [...oakHarborToSkagitBay, ...skagitBayToCornetBay] },
+  { from: "oak_harbor", to: ["deception_pass"], line: [...oakHarborToSkagitBay, ...skagitBayToPass] },
 ];
 
 export const reviewedEdgeFor = (from: string, to: string) =>
@@ -189,6 +219,32 @@ export const reviewedEdgeFor = (from: string, to: string) =>
     (item.from === from && item.to.includes(to)) ||
     (item.from === to && item.to.includes(from))
   );
+
+// The raster sees the Padilla Bay flats as open water, and these legs crossed them.
+const northFromAnacortes: ReadonlySet<string> = new Set(["jones", "matia", "sandy_point", "sucia"]);
+const northFromLaConner: ReadonlySet<string> = new Set(["bellingham", "clark_island", "squalicum"]);
+
+/**
+ * The charted start of a leg whose far end is traced, or null. Coupeville's
+ * own approach is not reviewed, so only the water north of it is fixed.
+ */
+export const chartedExitFor = (from: string, to: string): readonly LonLat[] | null => {
+  if (to === "coupeville" && from === "cornet_bay") return [...skagitBayToCornetBay].reverse();
+  if (to === "coupeville" && from === "deception_pass") return [...skagitBayToPass].reverse();
+  if (from === "anacortes" && northFromAnacortes.has(to)) return anacortesNorth;
+  if (from === "la_conner" && northFromLaConner.has(to)) return laConnerPastSaddlebag;
+  return laConnerExitFor(from, to);
+};
+
+/**
+ * Published legs that get no line of their own, by sorted slugs. The search
+ * takes the first straight over the shallows of Roberts Bank, for nearly the
+ * same cost as the way round by the corridors, which is the one to draw.
+ */
+const roundByCorridor = new Set(["point_roberts|steveston"]);
+
+export const followsCorridors = (from: string, to: string): boolean =>
+  roundByCorridor.has([from, to].sort((left, right) => left.localeCompare(right)).join("|"));
 
 export function reviewedHarbourEdge(from: HarbourPosition, to: HarbourPosition): LonLat[] | null {
   const edge = reviewedEdgeFor(from.slug, to.slug);

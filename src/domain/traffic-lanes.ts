@@ -243,13 +243,13 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
   for (const rail of rails) connect(alongLink(rail), lengthNm);
   for (const crossing of crossings) connect(crossing, lengthNm);
 
-  const { shoreline } = graph;
-  let shorelineCopy: MeshGraph | undefined;
+  const { us } = graph;
+  let usCopy: MeshGraph | undefined;
   return {
     nodes,
     byKey,
     reviewed: graph.reviewed,
-    ...(shoreline && { shoreline: () => (shorelineCopy ??= withLaneCrossings(shoreline(), lanes)) }),
+    ...(us && { us: () => (usCopy ??= withLaneCrossings(us(), lanes)) }),
   };
 };
 

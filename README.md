@@ -303,7 +303,7 @@ signals are combined:
 Both signals are replaced by better evidence once the water network has
 loaded: the bridges listed for a leg are then the ones its track passes. If
 the only water route goes under a fixed span too low for the mast, the
-planner drops that hop and plans again. A mast over 184 ft therefore has no
+planner drops that hop and plans again. A mast over 177 ft therefore has no
 route into Puget Sound south of the Tacoma Narrows. See
 [ADR 0011](docs/adr/0011-search-for-leg-tracks.md). **Verify
 clearances against current charts before you rely on one**; these are
@@ -509,6 +509,10 @@ See [ADR 0010](docs/adr/0010-canadian-depth-screen.md#building-with-the-depths).
 Contains information licensed under the
 [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
+US waters work the same way, with a committed list of the cells that NOAA
+charts at under 1.8 m. Stretches that still cross them are traced again at
+10 m. See [ADR 0012](docs/adr/0012-us-depths-from-noaa-charts.md).
+
 Three checks run on every build and are the reason to trust the output.
 A set of points well inland must come out dry, which catches a hole in
 the shoreline barrier — usually a coastline tile that never downloaded,
@@ -525,22 +529,22 @@ every harbour pair the tables publish a distance for and reports the
 legs that come out far longer. Nothing in the build can tell you the
 network is the wrong *shape* — every line wet, every piece joined, and
 Port Ludlow still reachable only by running up Admiralty Inlet, through
-the Port Townsend Canal and back down. 4,074 published legs say
+the Port Townsend Canal and back down. 4,076 published legs say
 otherwise, and they are independent of anything the build believes. It
-also sets aside 30 rows whose published figure is shorter than a
+also sets aside 28 rows whose published figure is shorter than a
 straight line between the two harbours, which are bad table rows rather
 than mesh faults.
 
-The current build traces 213 corridors, 970 published legs and spurs for all
-220 harbours, and comes out as a single connected network of 8,735 vertices.
+The current build traces 215 corridors, 969 published legs and spurs for all
+220 harbours, and comes out as a single connected network of 9,364 vertices.
 An independent check finds 18 lines over land, all in US waters; see the
 [route review](docs/canadian-route-review.md#what-remains). Against the tables:
 
 | Mesh longer than published by | Legs |
 | --- | --- |
-| more than 10% | 1,207 |
-| more than 25% | 203 |
-| more than 50% | 30 |
+| more than 10% | 1,214 |
+| more than 25% | 207 |
+| more than 50% | 32 |
 | more than 100% | 9 |
 
 Some overhead is expected and wanted — a corridor runs down the middle
@@ -562,9 +566,9 @@ it has to be the file.)
 
 Not a chart, and not a route to steer. The shoreline behind it is
 OpenStreetMap's mean-high-water coastline, so the mesh knows where the
-water is and almost nothing about how deep it is. Canadian lines avoid the
-shoals a coarse grid shows; otherwise there are no soundings, no
-rocks, no aids to navigation, no seasonal closures. Corridors follow the
+water is and little about how deep it is. Lines avoid charted shallows where
+there is a way round, and cross them where there is not. There are no
+soundings, no aids to navigation, no seasonal closures. Corridors follow the
 middle of navigable water because that is usually the safe place to be,
 not because anything has verified that it is. The tidal passes are the
 sharpest example — the line through Dodd Narrows is geometrically fine

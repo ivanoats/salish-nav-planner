@@ -35,6 +35,8 @@ const MAX_EXCESS_WITHOUT_SPAN = 0.15;
 const LENGTH_TOLERANCE_NM = 1;
 /** Retracing more than this is a spur to a named point, not a passage. */
 const MAX_RETRACED_NM = 0.1;
+/** How many times to search again after a track that retraces. */
+const MAX_RETRACE_TRIES = 3;
 /** Two passes this close are in the same water, even on separately traced lines. */
 const SAME_WATER_NM = 0.05;
 
@@ -72,22 +74,27 @@ export const spansOnLeg = (leg: RouteLeg, spans: readonly Obstruction[]): Obstru
   return onLeg.filter(({ adjacentTo }) => adjacentTo === undefined || !has(onLeg, adjacentTo));
 };
 
-const retracedNm = (line: readonly Coordinates[]): number => {
+type Step = readonly [LonLat, LonLat];
+
+/** The steps of a track over water it has already covered, either way. */
+const retracedSteps = (line: readonly LonLat[]): Step[] => {
   const seen = new Set<string>();
-  let total = 0;
+  const again: Step[] = [];
   for (const [index, end] of line.entries()) {
     const start = line[index - 1];
     if (start === undefined) continue;
-    const id = [`${start.lon},${start.lat}`, `${end.lon},${end.lat}`]
-      .sort((a, b) => a.localeCompare(b)).join("|");
-    if (seen.has(id)) total += haversineNm(start, end);
+    const id = [start.join(","), end.join(",")].sort((a, b) => a.localeCompare(b)).join("|");
+    if (seen.has(id)) again.push([start, end]);
     seen.add(id);
   }
-  return total;
+  return again;
 };
 
-export const retracesItself = (line: readonly Coordinates[]): boolean =>
-  retracedNm(line) > MAX_RETRACED_NM;
+const stepsNm = (steps: readonly Step[]): number =>
+  steps.reduce((total, step) => total + polylineLengthNm(asPoints(step)), 0);
+
+export const retracesItself = (coordinates: readonly LonLat[]): boolean =>
+  stepsNm(retracedSteps(coordinates)) > MAX_RETRACED_NM;
 
 /**
  * Whether the track goes under a span and comes back out. Lines traced
@@ -101,6 +108,9 @@ export const returnsUnderSpan = (
 ): boolean => onTrack.some((span) => doubledBackNm(line, span, {
   withinNm: SAME_WATER_NM, nearNm: BRIDGE_TRACK_OFFSET_NM,
 }) > MAX_RETRACED_NM);
+
+const longestFor = (publishedNm: number) =>
+  publishedNm + Math.max(LENGTH_TOLERANCE_NM, publishedNm * MAX_LENGTH_DIFFERENCE);
 
 const matchesPublished = (
   nm: number,
@@ -133,7 +143,7 @@ const checked = (request: LegToTrack, coordinates: readonly LonLat[] | null): Fo
     knownSpans(request).every((span) => has(spans, span.id)) &&
     matchesPublished(nm, request.leg.nm,
       dropsFixedSpan(request, spans) ? MAX_EXCESS_WITHOUT_SPAN : MAX_LENGTH_DIFFERENCE) &&
-    !retracesItself(line) && !returnsUnderSpan(line, spans);
+    !retracesItself(coordinates) && !returnsUnderSpan(line, spans);
   return honest ? { coordinates, spans, nm } : null;
 };
 
@@ -156,6 +166,31 @@ const marksToVisit = (request: LegToTrack): MeshMark[] => {
 };
 
 /**
+ * The first track that passes the checks. The shortest one can turn back along
+ * its own line when another way is barely longer, so close the repeated steps
+ * in one direction, then in the other, and search again.
+ */
+const findWithoutRetracing = (
+  request: LegToTrack,
+  search: (closedSteps: readonly Step[]) => readonly LonLat[] | null,
+  closed: readonly Step[] = [],
+  tries = MAX_RETRACE_TRIES
+): FoundTrack | null => {
+  const coordinates = search(closed);
+  const track = checked(request, coordinates);
+  if (track !== null || coordinates === null || tries === 0) return track;
+  const again = retracedSteps(coordinates);
+  const { nm } = request.leg;
+  // Another search only finds costlier tracks, so stop at one already too long.
+  if (stepsNm(again) <= MAX_RETRACED_NM || polylineLengthNm(asPoints(coordinates)) > longestFor(nm)) return null;
+  const back = again.map(([start, end]): Step => [end, start]);
+  const [first, second] = [again, back].map((steps) =>
+    findWithoutRetracing(request, search, [...closed, ...steps], tries - 1));
+  if (!first || !second) return first ?? second ?? null;
+  return first.nm <= second.nm ? first : second;
+};
+
+/**
  * Searches for a track through every passage the leg names.
  *
  * It looks for one that keeps to the spans already on the leg and one that
@@ -168,8 +203,8 @@ export const searchTrack = (request: LegToTrack, mesh: MeshGraph): FoundTrack | 
   const unlisted = spans.filter(({ id, adjacentTo }) =>
     !onLeg.has(id) && !(adjacentTo !== undefined && onLeg.has(adjacentTo)));
   const visit = marksToVisit(request);
-  const find = (avoid: readonly Obstruction[]) => checked(
-    request, constrainedPathCoordinates(mesh, from, to, { avoid: avoiding(avoid), visit }));
+  const find = (avoid: readonly Obstruction[]) => findWithoutRetracing(request, (closedSteps) =>
+    constrainedPathCoordinates(mesh, from, to, { avoid: avoiding(avoid), visit, closedSteps }));
 
   const clear = find([...unlisted, ...tooLow]);
   const under = find(tooLow);

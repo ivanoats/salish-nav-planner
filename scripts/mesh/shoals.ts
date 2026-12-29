@@ -1,8 +1,9 @@
 /**
  * Water too shallow to route through where there is a way round.
  *
- * The cells come from CHS NONNA-100 by way of `nonna-shoals.py`, and stay
- * in a directory Git ignores. No cell means deep enough *or* unknown.
+ * Canadian cells come from CHS NONNA-100 by way of `nonna-shoals.py`, and stay
+ * in a directory Git ignores. US cells come from NOAA charts by way of
+ * `enc-shoals.py`. No cell means deep enough *or* unknown.
  */
 import { existsSync, readFileSync } from "node:fs";
 import type { LonLat } from "./types";
@@ -28,11 +29,36 @@ export const loadShoals = (path: string): Shoals | null => {
   return makeShoals(file.step, file.cells);
 };
 
-/** The grid with every cell that touches a shoal marked. */
+/** `enc-shoals.py` stores runs of cells, [first x, last x], by y. */
+export const loadRuns = (path: string): Shoals => {
+  const { step, rows } = JSON.parse(readFileSync(path, "utf8")) as {
+    step: number; rows: Record<string, [number, number][]>;
+  };
+  const cells: [number, number][] = [];
+  for (const [y, runs] of Object.entries(rows)) {
+    for (const [first, last] of runs) for (let x = first; x <= last; x++) cells.push([x, Number(y)]);
+  }
+  return makeShoals(step, cells);
+};
+
+/** The same shoals on cells `factor` times as wide. A cell counts when most of it is shallow. */
+export const coarsen = ({ step, cells }: Shoals, factor: number): Shoals => {
+  const counts = new Map<number, number>();
+  for (const key of cells) {
+    const y = ((key % 1_000_000) + 1_000_000) % 1_000_000;
+    const x = (key - y) / 1_000_000;
+    const wide = keyOf(Math.round(x / factor), Math.round(y / factor));
+    counts.set(wide, (counts.get(wide) ?? 0) + 1);
+  }
+  const most = [...counts].filter(([, count]) => count * 2 > factor * factor);
+  return { step: step * factor, cells: new Set(most.map(([key]) => key)) };
+};
+
+/** The grid with every cell that touches a shoal marked, on top of any already marked. */
 export const withShoals = (grid: WaterGrid, shoals: Shoals | null): WaterGrid => {
   if (shoals === null) return grid;
   const { cols, rows, minLon, minLat, dLon, dLat } = grid;
-  const shoal = new Uint8Array(cols * rows);
+  const shoal = grid.shoal?.slice() ?? new Uint8Array(cols * rows);
   const { step, cells } = shoals;
   const lastX = Math.ceil((minLon + cols * dLon) / step);
   const lastY = Math.ceil((minLat + rows * dLat) / step);
@@ -50,17 +76,31 @@ export const withShoals = (grid: WaterGrid, shoals: Shoals | null): WaterGrid =>
   return { ...grid, shoal };
 };
 
+export interface ShoalLayers {
+  /** Both countries on 0.001 degree cells, for the 80 m raster. */
+  readonly raster: Shoals;
+  readonly canada: Shoals;
+  /** On finer cells, which leave a narrow channel open beside its banks. */
+  readonly us: Shoals;
+}
+
 /** An explicit opt-out must also bypass a stale or malformed local file. */
-export function buildShoals(path: string, withoutDepths: boolean): Shoals | null {
+export function buildShoals(paths: { canada: string; us: string }, withoutDepths: boolean): ShoalLayers | null {
   if (withoutDepths) return null;
-  const shoals = loadShoals(path);
-  if (shoals === null) {
+  const canada = loadShoals(paths.canada);
+  if (canada === null) {
     throw new Error(
-      `${path} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
-        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores Canadian depths."
+      `${paths.canada} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
+        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores depths."
     );
   }
-  return shoals;
+  const us = loadRuns(paths.us);
+  const factor = Math.round(canada.step / us.step);
+  if (factor % 2 !== 1 || Math.abs(us.step * factor - canada.step) > 1e-9) {
+    throw new Error("US shoal cells must divide the Canadian ones an odd number of times");
+  }
+  const wide = coarsen(us, factor);
+  return { canada, us, raster: { step: canada.step, cells: new Set([...canada.cells, ...wide.cells]) } };
 }
 
 /**
@@ -90,16 +130,20 @@ export function markedFraction(
 
 export const SHOAL_PENALTY = 5;
 
+/** Fraction of the straight leg between two points that is over a shoal. */
+export const shoalFraction = ({ step, cells }: Shoals, a: LonLat, b: LonLat): number =>
+  markedFraction(a[0] / step, a[1] / step, b[0] / step, b[1] / step, (x, y) => cells.has(keyOf(x, y)));
+
+/** Is this point over a shoal? */
+export const isShoal = ({ step, cells }: Shoals, [lon, lat]: LonLat): boolean =>
+  cells.has(keyOf(Math.round(lon / step), Math.round(lat / step)));
+
 /** Extra routing cost per segment of the final, rounded polyline. No soundings. */
-export function segmentPenalties(shoals: Shoals, line: readonly LonLat[]) {
+export function segmentPenalties(layers: readonly Shoals[], line: readonly LonLat[]) {
   const penalties: Record<number, number> = {};
-  const marked = (x: number, y: number) => shoals.cells.has(keyOf(x, y));
-  const { step } = shoals;
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1] as LonLat, b = line[i] as LonLat;
-    const fraction = markedFraction(
-      a[0] / step, a[1] / step, b[0] / step, b[1] / step, marked
-    );
+    const fraction = Math.min(1, layers.reduce((total, shoals) => total + shoalFraction(shoals, a, b), 0));
     if (fraction > 0) penalties[i - 1] = Math.ceil(fraction * SHOAL_PENALTY * 10000) / 10000;
   }
   return Object.keys(penalties).length ? penalties : undefined;

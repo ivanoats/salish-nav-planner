@@ -109,6 +109,21 @@ export const laConnerExits = {
   west: [...through(-122.56, 48.3605), ...skagitBayWest],
 } as const satisfies Record<string, readonly LonLat[]>;
 
+/**
+ * The marked channel through Skagit Bay, south to north: from the south end of
+ * the Swinomish line to the lines into Deception Pass.
+ *
+ * Every red mark from Skagit Bay Buoy 6 to Hope Island Light 16 stays to
+ * starboard, by 140 m or more. The raster sees the flats east of them as open
+ * water, so nothing is traced here. US5SEAPJ, US5SEAPI and US5SEAQI chart
+ * 5.4 m or more all the way.
+ */
+export const skagitBay: readonly LonLat[] = [
+  ...laConnerExits.south.slice(through(-122.56, 48.3605).length - 1).reverse(),
+  ...skagitBayWest,
+  [-122.59648, 48.41599],
+];
+
 type Exit = keyof typeof laConnerExits;
 
 /** Which end of the channel each published leg leaves by, from its distance and via note. */

@@ -34,6 +34,10 @@ Accept a searched track only if all of these hold:
 - It does not retrace its own path to touch a point, or go under a bridge and
   back out along a second line close to the first.
 
+When the shortest track turns back along its own line, close those steps in
+one direction, then in the other, and search again, up to three times. The
+limits above still apply to what it finds.
+
 Look for one track that avoids bridges not on the leg and one that may pass
 them. Use the first unless the second fits the published mileage better by
 more than 1 nautical mile. Always preferring the first would send Everett
@@ -78,10 +82,10 @@ can still pass over charted rocks. Tests hold every line 120 m from the wreck
 and 250 m from the middle of the rocks. Port Ludlow to Sucia Island went close
 by the rocks and now stays clear of them.
 
-Join the lines west of Deception Pass in open water, 1.2 NM or more from the
+Join the lines west of Deception Pass in open water, over 1 NM from the
 bridge. The lines south to Admiralty Inlet and north to Rosario Strait only met
 under the bridge, so trips between them went in and straight back out. US5SEAQH
-charts 36.5 m or more along the join, which uses points already on those lines.
+charts 18.2 m or more along the join, which uses points already on those lines.
 Rejecting the old tracks and adding the join leaves Port Townsend to Anacortes
 at 34.2 NM, against 30.7 NM published.
 
@@ -102,7 +106,7 @@ outside route.
 - With masts of 30, 50, 54, 55, 56, 60, 68, 72, 140, 160 and 200 ft, no drawn
   track passes a fixed span that the mast does not clear. The canal bridge
   takes 54 ft and stops 55.
-- A mast too tall for the only way in now has no route. Above 184 ft that
+- A mast too tall for the only way in now has no route. Above 177 ft that
   closes Puget Sound south of the Tacoma Narrows. Above 197 ft it closes
   Vancouver Harbour. Planning can then take a few seconds.
 - A tall mast can still be sent round a guessed bridge that the water route

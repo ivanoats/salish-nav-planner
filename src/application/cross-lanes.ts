@@ -70,7 +70,7 @@ const repaired = (
 
   const spans = (coordinates: readonly LonLat[]) =>
     spansOnTrack(obstructions, leg, asPoints(coordinates)).map(({ id }) => id).join();
-  const sound = !retracesItself(asPoints(result)) && spans(result) === spans(line) &&
+  const sound = !retracesItself(result) && spans(result) === spans(line) &&
     lengthOf(result) <= lengthOf(line) * MAX_LENGTH_RATIO;
   return sound ? result : null;
 };
