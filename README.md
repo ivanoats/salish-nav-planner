@@ -294,9 +294,12 @@ signals are combined:
    transit; Port Hadlock to Port Townsend at 0.85 runs up the bay, and
    Port Townsend to Poulsbo at 1.62 takes the long way via Agate Passage.
 
-The failure mode is deliberately the safe one. An over-eager match makes
-a route longer, never impossible — every one of the 220 locations stays
-reachable at any mast height, they just cost more miles. **Verify
+Both signals are replaced by better evidence once the water network has
+loaded: the bridges listed for a leg are then the ones its track passes. If
+the only water route goes under a fixed span too low for the mast, the
+planner drops that hop and plans again. A mast over 184 ft therefore has no
+route into Puget Sound south of the Tacoma Narrows. See
+[ADR 0011](docs/adr/0011-search-for-leg-tracks.md). **Verify
 clearances against current charts before you rely on one**; these are
 nominal figures at mean high water, and the app is a planning aid.
 
@@ -323,11 +326,12 @@ hub locations (Dijkstra by nautical miles).
 
 The distance tables give point-to-point mileage and named passages. The
 planner resolves each leg to a track from `public/data/salish-mesh.json`
-when the mesh path agrees with its known spans and passages. The map and
-pass timing use that same track. A leg uses the curated waypoint line
+when a mesh path agrees with its known spans, passages and mileage. The map
+and pass timing use that same track. A leg uses the curated waypoint line
 while the mesh loads or if it cannot serve the leg consistently. The
 map shows those legs as dashed, and the route summary labels them
-approximate. See [ADR 0004](docs/adr/0004-consistent-route-tracks.md).
+approximate. See [ADR 0004](docs/adr/0004-consistent-route-tracks.md) and
+[ADR 0011](docs/adr/0011-search-for-leg-tracks.md).
 
 **Licensing**: robots.txt permits crawling `nm_folders/`, `ca-nm_folders/`,
 and `routes*/`, but no redistribution permission has been sought from

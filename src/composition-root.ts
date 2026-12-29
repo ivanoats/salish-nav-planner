@@ -5,7 +5,9 @@ import {
   type DayConditions,
   type DayPassTransits,
 } from "@/application/day-conditions";
-import { candidatesForDay, planTrip, type PlanTripInput } from "@/application/plan-trip";
+import { candidatesForDay, type PlanTripInput } from "@/application/plan-trip";
+import { planTrackedTrip } from "@/application/plan-tracked-trip";
+import { rememberTracks } from "@/application/remember-tracks";
 import { resolveRouteTrack } from "@/application/resolve-route-track";
 import {
   buildRouteGraph,
@@ -45,7 +47,11 @@ export interface Composition {
   obstructionsFor(ids: readonly string[]): Obstruction[];
   planRoute(fromSlug: string, toSlug: string): PlannedRoute | null;
   planTrip(input: TripRequest, mesh?: MeshGraph | null): TripDay[];
-  candidatesForDay(input: TripRequest, dayNumber: number): DestinationCandidate[];
+  candidatesForDay(
+    input: TripRequest,
+    dayNumber: number,
+    mesh?: MeshGraph | null
+  ): DestinationCandidate[];
   /** Which passes a plan crosses — ask this before fetching predictions. */
   passTransits(request: TripScheduleRequest): DayPassTransits[];
   dayConditions(
@@ -85,6 +91,12 @@ export const createComposition = ({
   const graph: RouteGraph = buildRouteGraph(edges, { locations, waypoints, obstructions });
   const locationsBySlug = new Map(locations.map((location) => [location.slug, location] as const));
 
+  const resolve = rememberTracks((route, mesh, mastHeightFeet) => resolveRouteTrack(
+    route, locationsBySlug, waypoints, passes, obstructions, mesh, mastHeightFeet
+  ));
+  const trackedTrip = (input: TripRequest, mesh: MeshGraph | null) =>
+    planTrackedTrip({ ...input, graph }, (route) => resolve(route, mesh, input.mastHeightFeet));
+
   const scheduleInput = ({
     tripDays,
     startDate,
@@ -111,13 +123,9 @@ export const createComposition = ({
         .map((id) => graph.obstructionsById.get(id))
         .filter((o): o is Obstruction => o !== undefined),
     planRoute: (fromSlug, toSlug) => findRoute(graph, fromSlug, toSlug),
-    planTrip: (input, mesh = null) => planTrip({ ...input, graph }).map((day) => ({
-      ...day,
-      route: day.route === null
-        ? null
-        : resolveRouteTrack(day.route, locationsBySlug, waypoints, passes, obstructions, mesh),
-    })),
-    candidatesForDay: (input, dayNumber) => candidatesForDay({ ...input, graph }, dayNumber),
+    planTrip: (input, mesh = null) => trackedTrip(input, mesh).days,
+    candidatesForDay: (input, dayNumber, mesh = null) =>
+      candidatesForDay({ ...input, graph: trackedTrip(input, mesh).graph }, dayNumber),
     passTransits: (request) => passTransitsForTrip(scheduleInput(request)),
     dayConditions: (request, windField, currentsByPassId) =>
       buildDayConditions({ ...scheduleInput(request), windField, currentsByPassId }),

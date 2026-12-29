@@ -23,6 +23,11 @@ export interface RouteLeg {
    * without obstruction geometry.
    */
   readonly obstructionIds?: readonly string[];
+  /**
+   * Fixed spans too low for this mast that the water network shows no
+   * reasonable way around. The planner drops such a hop and plans again.
+   */
+  readonly blockedBy?: readonly string[];
   readonly track?: {
     readonly source: "mesh" | "approximate";
     readonly coordinates: readonly LonLat[];

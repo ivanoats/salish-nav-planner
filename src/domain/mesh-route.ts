@@ -1,4 +1,4 @@
-import { haversineNm } from "./geo";
+import { haversineNm, projectOntoPolyline } from "./geo";
 import type { Coordinates, Location } from "./location";
 import type { LonLat } from "./route-line";
 
@@ -214,11 +214,16 @@ const walkBack = (cameFrom: Int32Array, start: number, goal: number): number[] =
   return path.reverse();
 };
 
-/** Dijkstra between two nodes, as node indices. */
-const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number[] | null => {
-  const distance = new Float64Array(graph.nodes.length).fill(Number.POSITIVE_INFINITY);
-  const cameFrom = new Int32Array(graph.nodes.length).fill(-1);
-  const settled = new Uint8Array(graph.nodes.length);
+/** Dijkstra over numbered states, whatever a state stands for. */
+const search = (
+  size: number,
+  neighbours: (state: number) => readonly { to: number; cost: number }[],
+  start: number,
+  goal: number
+): number[] | null => {
+  const distance = new Float64Array(size).fill(Number.POSITIVE_INFINITY);
+  const cameFrom = new Int32Array(size).fill(-1);
+  const settled = new Uint8Array(size);
   distance[start] = 0;
 
   const frontier = new Frontier();
@@ -230,7 +235,7 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
     if (settled[at] === 1) continue;
     settled[at] = 1;
     if (at === goal) break;
-    for (const edge of (graph.nodes[at] as Node).edges) {
+    for (const edge of neighbours(at)) {
       const candidate = cost + edge.cost;
       if (candidate < (distance[edge.to] as number)) {
         distance[edge.to] = candidate;
@@ -243,21 +248,120 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
   return settled[goal] === 1 ? walkBack(cameFrom, start, goal) : null;
 };
 
+/** The shortest path between two nodes, as node indices. */
+const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number[] | null =>
+  search(graph.nodes.length, (at) => (graph.nodes[at] as Node).edges, start, goal);
+
+const graphFor = (mesh: MeshGraph, from: Endpoint, to: Endpoint): MeshGraph =>
+  from.region === "US" && to.region === "US" ? mesh.shoreline?.() ?? mesh : mesh;
+
+const coordinatesOf = (graph: MeshGraph, path: readonly number[]): LonLat[] =>
+  path.map((index) => {
+    const { at } = graph.nodes[index] as Node;
+    return [at.lon, at.lat] as LonLat;
+  });
+
 export const meshPathCoordinates = (
   mesh: MeshGraph,
   from: Endpoint,
   to: Endpoint
 ): LonLat[] | null => {
-  const graph = from.region === "US" && to.region === "US" ? mesh.shoreline?.() ?? mesh : mesh;
+  const graph = graphFor(mesh, from, to);
   const start = nearestNode(graph, from);
   const goal = nearestNode(graph, to);
   if (start === null || goal === null || start === goal) return null;
 
   const path = shortestNodePath(graph, start, goal);
-  return (
-    path?.map((index) => {
-      const node = graph.nodes[index] as Node;
-      return [node.at.lon, node.at.lat] as LonLat;
-    }) ?? null
-  );
+  return path && coordinatesOf(graph, path);
+};
+
+/** A position and how near a segment must come to count as reaching it. */
+export interface MeshMark extends Coordinates {
+  readonly withinNm: number;
+}
+
+export interface PathConstraints {
+  /** Segments near these are closed. */
+  readonly avoid: readonly MeshMark[];
+  /** The path must come near every one of these, in whichever order is shortest. */
+  readonly visit: readonly MeshMark[];
+}
+
+/** Each extra mark doubles the search, so refuse a leg that names too many. */
+const MAX_VISITS = 8;
+
+const segmentKey = (from: number, to: number) => (from < to ? `${from}-${to}` : `${to}-${from}`);
+const segmentsNear = new WeakMap<MeshGraph, Map<string, ReadonlySet<string>>>();
+
+/** A cheap test that rules out nearly every segment before measuring it. */
+const isWellClear = (mark: MeshMark, a: Coordinates, b: Coordinates): boolean => {
+  const latitude = mark.withinNm / 60;
+  const longitude = latitude / Math.cos((mark.lat * Math.PI) / 180) * 1.1;
+  return Math.min(a.lat, b.lat) > mark.lat + latitude ||
+    Math.max(a.lat, b.lat) < mark.lat - latitude ||
+    Math.min(a.lon, b.lon) > mark.lon + longitude ||
+    Math.max(a.lon, b.lon) < mark.lon - longitude;
+};
+
+/** The same marks recur on hundreds of legs, so remember their segments. */
+const findSegmentsNear = (graph: MeshGraph, mark: MeshMark): ReadonlySet<string> => {
+  const known = segmentsNear.get(graph) ?? new Map<string, ReadonlySet<string>>();
+  segmentsNear.set(graph, known);
+  const id = `${mark.lon},${mark.lat},${mark.withinNm}`;
+  const found = known.get(id);
+  if (found) return found;
+
+  const near = new Set<string>();
+  graph.nodes.forEach(({ at, edges }, from) => {
+    for (const { to } of edges) {
+      const end = (graph.nodes[to] as Node).at;
+      if (to < from || isWellClear(mark, at, end)) continue;
+      const line = [at, end];
+      if ((projectOntoPolyline(mark, line)?.offsetNm ?? Infinity) <= mark.withinNm) {
+        near.add(segmentKey(from, to));
+      }
+    }
+  });
+  known.set(id, near);
+  return near;
+};
+
+/**
+ * The shortest path that stays clear of some marks and comes near others.
+ *
+ * A search state is a node plus the set of marks already reached, stored as
+ * bits. That finds the best order itself, which matters because the route
+ * tables list the same passages in either direction.
+ */
+export const constrainedPathCoordinates = (
+  mesh: MeshGraph,
+  from: Endpoint,
+  to: Endpoint,
+  { avoid, visit }: PathConstraints
+): LonLat[] | null => {
+  if (visit.length > MAX_VISITS) return null;
+  const graph = graphFor(mesh, from, to);
+  const start = nearestNode(graph, from);
+  const goal = nearestNode(graph, to);
+  if (start === null || goal === null || start === goal) return null;
+
+  const closed = avoid.map((mark) => findSegmentsNear(graph, mark));
+  const wanted = visit.map((mark) => findSegmentsNear(graph, mark));
+  if (wanted.some((segments) => segments.size === 0)) return null;
+  const reached = (segment: string) =>
+    wanted.reduce((bits, segments, at) => (segments.has(segment) ? bits | (1 << at) : bits), 0);
+
+  const layers = 1 << visit.length;
+  const neighbours = (state: number): { to: number; cost: number }[] => {
+    const node = Math.floor(state / layers);
+    const bits = state % layers;
+    return (graph.nodes[node] as Node).edges.flatMap((edge) => {
+      const segment = segmentKey(node, edge.to);
+      return closed.some((segments) => segments.has(segment))
+        ? []
+        : [{ to: edge.to * layers + (bits | reached(segment)), cost: edge.cost }];
+    });
+  };
+  const path = search(graph.nodes.length * layers, neighbours, start * layers, goal * layers + layers - 1);
+  return path && coordinatesOf(graph, path.map((state) => Math.floor(state / layers)));
 };
