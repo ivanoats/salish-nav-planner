@@ -41,6 +41,14 @@ the charts and pinned by tests:
 - **Padilla Bay.** Legs north from Anacortes and La Conner go between
   Huckleberry Island Light 6 and Saddlebag Island Light 7.
 
+Two channels also change because the harbour lines alone got them wrong:
+
+- **Pickering Passage.** The line with that name ran up Case Inlet, 3 NM east
+  of NOAA's current station. The passage now has its own line, and the old one
+  is named for the west side of Case Inlet.
+- **Roberts Bank.** Point Roberts to Steveston has no line of its own. The
+  straight one crosses the bank for nearly the same cost as going round.
+
 The Tacoma Narrows clearance changes from 187 ft to the charted 180 ft.
 
 ## Updating the list

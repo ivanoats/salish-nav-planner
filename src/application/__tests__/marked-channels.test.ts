@@ -35,6 +35,10 @@ const passesEastOf = ({ lon, lat, eastTo }: (typeof marks)[number], line: readon
 const port = (slug: string, lat: number, lon: number): Location =>
   ({ slug, name: slug, region: "US", lat, lon });
 const locations = [
+  port("boston_harbor", 47.1419, -122.90302),
+  port("jarrell", 47.2833, -122.88759),
+  port("point_roberts", 48.97331, -123.0645),
+  { ...port("steveston", 49.12403, -123.19342), region: "CA" as const },
   port("anacortes", 48.512, -122.593),
   port("matia", 48.74848, -122.84285),
   port("oak_harbor", 48.277, -122.6495),
@@ -78,4 +82,26 @@ describe("marked channels beside drying flats", () => {
     expect(track?.source).toBe("mesh");
     expect(marks.filter((mark) => passesEastOf(mark, track?.coordinates ?? []))).toEqual([]);
   });
+});
+
+describe("channels the harbour lines alone got wrong", () => {
+  const inBox = (line: readonly LonLat[], [west, south, east, north]: readonly [number, number, number, number]) =>
+    line.filter(([lon, lat]) => lon > west && lon < east && lat > south && lat < north);
+
+  it.each([["boston_harbor", "jarrell"], ["jarrell", "boston_harbor"]])(
+    "takes %s to %s up Pickering Passage without turning into Hammersley Inlet", (from, to) => {
+      const track = trackBetween(from, to, 10.6, ["Pickering Passage"]);
+      expect(track?.source).toBe("mesh");
+      expect(inBox(track?.coordinates ?? [], [-122.94, 47.23, -122.91, 47.29])).not.toEqual([]);
+      expect(inBox(track?.coordinates ?? [], [-123.1, 47.19, -122.937, 47.215])).toEqual([]);
+    }
+  );
+
+  it.each([["point_roberts", "steveston"], ["steveston", "point_roberts"]])(
+    "takes %s to %s round Roberts Bank, not over it", (from, to) => {
+      const track = trackBetween(from, to, 20.3, []);
+      expect(track?.source).toBe("mesh");
+      expect(inBox(track?.coordinates ?? [], [-123.295, 49.05, -123.24, 49.085])).toEqual([]);
+    }
+  );
 });

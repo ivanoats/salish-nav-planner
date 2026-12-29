@@ -236,6 +236,16 @@ export const chartedExitFor = (from: string, to: string): readonly LonLat[] | nu
   return laConnerExitFor(from, to);
 };
 
+/**
+ * Published legs that get no line of their own, by sorted slugs. The search
+ * takes the first straight over the shallows of Roberts Bank, for nearly the
+ * same cost as the way round by the corridors, which is the one to draw.
+ */
+const roundByCorridor = new Set(["point_roberts|steveston"]);
+
+export const followsCorridors = (from: string, to: string): boolean =>
+  roundByCorridor.has([from, to].sort((left, right) => left.localeCompare(right)).join("|"));
+
 export function reviewedHarbourEdge(from: HarbourPosition, to: HarbourPosition): LonLat[] | null {
   const edge = reviewedEdgeFor(from.slug, to.slug);
   if (!edge) return null;

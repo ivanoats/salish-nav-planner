@@ -34,7 +34,7 @@ import {
 import { metresBetween, refineLines, Shoreline } from "./mesh/refine";
 import { buildShoals, segmentPenalties, withShoals, type ShoalLayers } from "./mesh/shoals";
 import type { CorridorSpec, LonLat } from "./mesh/types";
-import { chartedExitFor, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
+import { chartedExitFor, followsCorridors, reviewedEdgeFor, reviewedHarbourEdge, snapHarbourToWater } from "./mesh/harbour";
 import { deceptionWestJoin } from "./mesh/deception-west";
 import { portTownsendCanal } from "./mesh/port-townsend-canal";
 import { laConnerExits, skagitBay } from "./mesh/swinomish";
@@ -684,7 +684,7 @@ function harbourPairs(
   // where the two directions disagree.
   const pairs = new Map<string, { from: string; to: string; nm: number }>();
   for (const edge of published) {
-    if (!usable(edge.from) || !usable(edge.to)) continue;
+    if (!usable(edge.from) || !usable(edge.to) || followsCorridors(edge.from, edge.to)) continue;
     if (!Number.isFinite(edge.nm) || edge.nm <= 0) continue;
     if (edge.nm > EDGE_CAP_NM && !reviewedEdgeFor(edge.from, edge.to)) continue;
     const key = [edge.from, edge.to].sort((left, right) => left.localeCompare(right)).join("|");
