@@ -19,6 +19,16 @@
     "reason": "End east of the pier and shallow water in NOAA ENC US5SEAFI."
   },
   {
+    "slug": "sekiu",
+    "name": "Sekiu",
+    "itineraryName": "Sekiu (offshore approach)",
+    "region": "US",
+    "lon": -124.28887,
+    "lat": 48.26436,
+    "requireWaterCell": true,
+    "reason": "End east of the DEPARE with a 0 m lower bound on the harbour approach in NOAA US4WA1ID."
+  },
+  {
     "slug": "port_angeles",
     "name": "Port Angeles",
     "region": "US",
@@ -26,6 +36,36 @@
     "lon": -123.45261,
     "requireWaterCell": true,
     "reason": "Match the reviewed La Conner leg at the mesh's five-decimal precision."
+  },
+  {
+    "slug": "french_creek",
+    "name": "French Creek (Parksville)",
+    "itineraryName": "French Creek (offshore approach)",
+    "region": "CA",
+    "lon": -124.35333,
+    "lat": 49.3555,
+    "requireWaterCell": true,
+    "reason": "Stop offshore of the drying cells at the published harbour position. NONNA screening only."
+  },
+  {
+    "slug": "pender_hbr",
+    "name": "Pender Harbour",
+    "itineraryName": "Pender Harbour (offshore approach)",
+    "region": "CA",
+    "lon": -124.06852,
+    "lat": 49.63051,
+    "requireWaterCell": true,
+    "reason": "Use the outer approach for arrivals, departures and through legs. The published position falls in a drying cell and the inner approach crosses shallow cells in NONNA."
+  },
+  {
+    "slug": "malibu",
+    "name": "Malibu Rapids",
+    "itineraryName": "Malibu Rapids (southwest approach)",
+    "region": "CA",
+    "lon": -123.85316,
+    "lat": 50.16163,
+    "requireWaterCell": true,
+    "reason": "Stop southwest of the rapids before the shoreline intersection at the published point. Depth coverage incomplete."
   },
   {
     "slug": "victoria",

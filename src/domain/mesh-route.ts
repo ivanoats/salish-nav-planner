@@ -1,5 +1,5 @@
 import { haversineNm } from "./geo";
-import type { Coordinates } from "./location";
+import type { Coordinates, Location } from "./location";
 import type { LonLat } from "./route-line";
 
 /**
@@ -18,22 +18,27 @@ import type { LonLat } from "./route-line";
 
 /** The subset of the mesh file this needs. */
 export interface MeshFeatureCollection {
+  /** US graph in search order. IDs reuse lines, coordinates replace changed links. */
+  readonly shorelineLines?: readonly (string | readonly LonLat[])[];
   readonly features: readonly {
     readonly geometry:
       | { readonly type: "LineString"; readonly coordinates: readonly LonLat[] }
       | { readonly type: "Point"; readonly coordinates: LonLat };
-    readonly properties: Readonly<Record<string, unknown>>;
+    readonly properties: Readonly<Record<string, unknown>> & {
+      readonly segmentPenalties?: Readonly<Record<number, number>>;
+    };
   }[];
 }
 
 interface Node {
   readonly at: Coordinates;
-  /** Neighbour index and the distance to it. */
-  readonly edges: { to: number; nm: number }[];
+  /** Distance weighted by the fraction of this segment over shallow cells. */
+  readonly edges: { to: number; cost: number }[];
 }
 
 export interface MeshGraph {
   readonly nodes: readonly Node[];
+  readonly shoreline?: () => MeshGraph;
   /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
   readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
   /** Node index by rounded "lon,lat", the form the mesh file stores. */
@@ -53,6 +58,27 @@ export const reviewedPathCoordinates = (graph: MeshGraph, from: Coordinates, to:
  * first coordinate *is* a coordinate of the corridor it hangs off.
  */
 export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
+  const graph = indexMesh(mesh);
+  const { shorelineLines } = mesh;
+  if (!shorelineLines) return graph;
+  // Construct the second index only when a US-only trip needs it. Substituting
+  // geometry after the search would leave the wrong junctions in the path.
+  let shoreline: MeshGraph | undefined;
+  const shorelineGraph = () => {
+    if (shoreline) return shoreline;
+    const byId = new Map(mesh.features.filter(f => f.geometry.type === "LineString").map(f => [f.properties.id, f.geometry]));
+    const features = shorelineLines.flatMap(line => {
+      const geometry = typeof line === "string" ? byId.get(line) :
+        { type: "LineString" as const, coordinates: line };
+      return geometry ? [{ properties: {}, geometry }] : [];
+    });
+    shoreline = indexMesh({ features });
+    return shoreline;
+  };
+  return { ...graph, shoreline: shorelineGraph };
+};
+
+function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
   const nodes: Node[] = [];
   const reviewed = new Map<string, readonly LonLat[]>();
   const byKey = new Map<string, number>();
@@ -68,6 +94,7 @@ export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
 
   for (const feature of mesh.features) {
     if (feature.geometry.type !== "LineString") continue;
+    const { segmentPenalties } = feature.properties;
     const line = feature.geometry.coordinates;
     const first = line[0];
     const last = line.at(-1);
@@ -83,13 +110,14 @@ export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
         (nodes[from] as Node).at,
         (nodes[to] as Node).at
       );
-      (nodes[from] as Node).edges.push({ to, nm });
-      (nodes[to] as Node).edges.push({ to: from, nm });
+      const cost = nm * (1 + (segmentPenalties?.[at] ?? 0));
+      (nodes[from] as Node).edges.push({ to, cost });
+      (nodes[to] as Node).edges.push({ to: from, cost });
     }
   }
 
   return { nodes, byKey, reviewed };
-};
+}
 
 /**
  * How far a position may be from the network and still be considered on
@@ -108,11 +136,16 @@ const MAX_SNAP_NM = 2;
  * positions to five decimal places and its spurs terminate on them — so
  * the scan is the fallback for everything else.
  */
-const nearestNode = (graph: MeshGraph, at: Coordinates): number | null => {
+type Endpoint = Coordinates & Partial<Pick<Location, "region" | "itineraryName">>;
+
+const nearestNode = (graph: MeshGraph, at: Endpoint): number | null => {
   const exact = graph.byKey.get(
     key([Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5])
   );
   if (exact !== undefined) return exact;
+  // A named approach promises a particular endpoint in the itinerary and
+  // GPX. Never silently move it to a neighbouring vertex of a stale mesh.
+  if (at.itineraryName !== undefined) return null;
 
   let best: number | null = null;
   let bestNm = MAX_SNAP_NM;
@@ -198,7 +231,7 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
     settled[at] = 1;
     if (at === goal) break;
     for (const edge of (graph.nodes[at] as Node).edges) {
-      const candidate = cost + edge.nm;
+      const candidate = cost + edge.cost;
       if (candidate < (distance[edge.to] as number)) {
         distance[edge.to] = candidate;
         cameFrom[edge.to] = at;
@@ -211,10 +244,11 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
 };
 
 export const meshPathCoordinates = (
-  graph: MeshGraph,
-  from: Coordinates,
-  to: Coordinates
+  mesh: MeshGraph,
+  from: Endpoint,
+  to: Endpoint
 ): LonLat[] | null => {
+  const graph = from.region === "US" && to.region === "US" ? mesh.shoreline?.() ?? mesh : mesh;
   const start = nearestNode(graph, from);
   const goal = nearestNode(graph, to);
   if (start === null || goal === null || start === goal) return null;

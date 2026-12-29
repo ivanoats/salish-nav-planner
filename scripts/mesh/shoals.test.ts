@@ -1,7 +1,10 @@
 // @vitest-environment node
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { routeThroughWater, stringPullThroughWater, type Cell } from "./router";
-import { loadShoals, makeShoals, withShoals } from "./shoals";
+import { buildShoals, loadShoals, makeShoals, segmentPenalties, withShoals } from "./shoals";
 import { measureClearance, type WaterGrid } from "./water-grid";
 
 const COLS = 60;
@@ -85,4 +88,44 @@ it("marks every finer cell a shoal touches", () => {
 
 it("says when there is no depth file", () => {
   expect(loadShoals("/nonexistent/shoals.json")).toBeNull();
+});
+
+it("does not simplify a clear path across even a short shoal corner", () => {
+  const shoal = new Uint8Array(COLS * ROWS);
+  shoal[20 * COLS + 18] = 1;
+  const grid = { ...sea(), shoal };
+  const a = { col: 10, row: 10 }, b = { col: 23, row: 28 };
+  for (const [from, to] of [[a, b], [b, a]] as const) {
+    const path = routeThroughWater(grid, from, to) as Cell[];
+    expect(crossed(grid, [from, to])).toBe(1);
+    expect(crossed(grid, path)).toBe(0);
+    expect(crossed(grid, stringPullThroughWater(grid, path, 3))).toBe(0);
+  }
+});
+
+it("prices only the shallow fraction in either direction, including clipped cells", () => {
+  const shoals = makeShoals(1, [[18, 20]]);
+  const penalties = segmentPenalties(shoals, [[10, 10], [23, 28], [10, 10], [10, 14]]);
+  expect(penalties?.[0]).toBeGreaterThan(0);
+  expect(penalties?.[1]).toEqual(penalties?.[0]);
+  expect(penalties?.[2]).toBeUndefined();
+  expect(segmentPenalties(shoals, [[18, 19], [18, 21]])).toEqual({ 0: 2.5 });
+  expect(segmentPenalties(shoals, [[17, 20], [18, 21]])).toBeUndefined();
+});
+
+it("requires shoals by default and skips even an existing file on explicit opt-out", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mesh-shoals-"));
+  const path = join(dir, "shoals.json");
+  try {
+    expect(() => buildShoals(path, false)).toThrow("MESH_WITHOUT_DEPTHS");
+    expect(buildShoals(path, true)).toBeNull();
+    writeFileSync(path, JSON.stringify({ step: 0.001, cells: [[1, 2]] }));
+    expect(buildShoals(path, false)?.cells.size).toBe(1);
+    expect(buildShoals(path, true)).toBeNull();
+    writeFileSync(path, JSON.stringify({ step: 0, cells: [] }));
+    expect(() => buildShoals(path, false)).toThrow("Invalid shoal grid spacing");
+    expect(buildShoals(path, true)).toBeNull();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -7,18 +7,13 @@
  * and relaxes automatically where there isn't — which is exactly how a
  * narrow pass should be drawn.
  */
+import { markedFraction, SHOAL_PENALTY } from "./shoals";
 import { CELL_METRES, type WaterGrid } from "./water-grid";
 
 /** How far off the shore a corridor tries to sit, in cells (~800 m). */
 const COMFORT_CELLS = 10;
 /** Cost multiplier at the water's edge relative to mid-channel. */
 const SHORE_PENALTY = 8;
-/**
- * Extra cost of a shallow cell, in deep mid-channel cells: how far to go
- * round rather than cross it. Finite, because many harbours are shallow.
- */
-const SHOAL_PENALTY = 5;
-
 const DIAGONAL = Math.SQRT2;
 
 const stepWeight = (clearance: number): number => {
@@ -515,24 +510,18 @@ export const stringPullThroughWater = (
   // A straight leg may cross no more shoal than the traced cells did, or
   // straightening would undo the search's way round it.
   const { shoal } = grid;
+  const marked = (col: number, row: number) => shoal?.[row * grid.cols + col] === 1;
+  const exposure = (a: Cell, b: Cell) =>
+    Math.hypot(b.col - a.col, b.row - a.row) * markedFraction(a.col, a.row, b.col, b.row, marked);
   const shoalBefore = [0];
-  for (const cell of cells) {
-    shoalBefore.push((shoalBefore.at(-1) as number) + (shoal?.[cell.row * grid.cols + cell.col] ?? 0));
-  }
-  const cutsShoal = (from: number, to: number): boolean => {
-    if (shoal === undefined) return false;
-    const a = cells[from] as Cell;
-    const b = cells[to] as Cell;
-    // Four samples a cell, so that a leg cannot clip a shoal's corner unseen.
-    const steps = 4 * Math.max(Math.abs(b.col - a.col), Math.abs(b.row - a.row));
-    let crossed = 0;
-    for (let step = 0; step <= steps; step++) {
-      const col = Math.round(a.col + (step / steps) * (b.col - a.col));
-      const row = Math.round(a.row + (step / steps) * (b.row - a.row));
-      crossed += shoal[row * grid.cols + col] as number;
+  if (shoal) {
+    for (let i = 1; i < cells.length; i++) {
+      shoalBefore.push(shoalBefore[i - 1]! + exposure(cells[i - 1]!, cells[i]!));
     }
-    return crossed > 4 * ((shoalBefore[to + 1] as number) - (shoalBefore[from] as number));
-  };
+  }
+  const cutsShoal = (from: number, to: number): boolean =>
+    shoal !== undefined &&
+    exposure(cells[from]!, cells[to]!) > shoalBefore[to]! - shoalBefore[from]! + 1e-9;
 
   const out: Cell[] = [cells[0] as Cell];
   let anchor = 0;

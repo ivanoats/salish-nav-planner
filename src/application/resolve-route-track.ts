@@ -49,10 +49,13 @@ export const resolveRouteTrack = (
       const fallback = buildDisplayedRouteLineCoordinates(
         { legs: [leg], totalNm: leg.nm, totalHrMin: leg.hrMin }, locationsBySlug, waypoints
       );
-      // Straight connectors to Agate Passage cut the breakwater and
-      // Bainbridge Island. Draw no line until the reviewed mesh is ready.
+      // These straight connectors cross land. With a stale or absent mesh
+      // leave the track empty, including while the network is loading.
+      const needsMesh = isIllaheeViaAgate(leg) ||
+        (leg.from === "french_creek" && leg.to === "malibu") ||
+        (leg.from === "malibu" && leg.to === "french_creek");
       const approximate = {
-        ...leg, track: { source: "approximate" as const, coordinates: isIllaheeViaAgate(leg) ? [] : fallback },
+        ...leg, track: { source: "approximate" as const, coordinates: needsMesh ? [] : fallback },
       };
       if (mesh === null || from === undefined || to === undefined) return approximate;
 

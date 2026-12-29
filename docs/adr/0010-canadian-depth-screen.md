@@ -37,8 +37,19 @@ finite because many harbours are shallow, and because a 111 m cell in a narrow
 pass is often mostly bank. The shoreline stays a hard limit. A cell without
 data counts as unknown and costs nothing extra.
 
-Legs between two US harbours, reviewed legs and the charted Swinomish line
-ignore these depths.
+Simplification compares the length inside marked cells before and after
+each shortcut. It splits at every cell boundary. For the final rounded
+geometry the builder records an extra cost per segment equal to five times
+the fraction over shallow cells. The graph search multiplies distance by
+one plus this cost in either direction. Published distances stay unchanged.
+Reviewed lines and the charted Swinomish line carry no depth penalty.
+
+For US-only trips the builder traces a second network on the same shoreline
+without depths. It excludes Canadian harbour spurs and harbour edges to
+avoid routing through Canadian marina entrances. The mesh stores this
+network as line IDs where geometry matches and coordinates otherwise.
+The client builds its index on the first US-only leg. Removing the depth
+cost alone would still leave depth-dependent junctions in the graph.
 
 A line without a finding is still unreviewed. NONNA has gaps, may omit
 hazards, and is not a navigational product. The script reports missing data
@@ -77,7 +88,9 @@ npm run mesh
 
 The list, `data/nonna-canada-bc/shoals.json`, is NONNA data and stays out of
 Git. Without it `npm run mesh` stops, because the shallow routes would come
-back. Set `MESH_WITHOUT_DEPTHS=1` to build without it on purpose.
+back. Set `MESH_WITHOUT_DEPTHS=1` to bypass the file even if it exists.
+Use a separate working directory for this comparison, since both builds
+write the same output file.
 
 ## Data terms
 

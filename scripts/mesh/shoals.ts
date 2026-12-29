@@ -5,6 +5,7 @@
  * in a directory Git ignores. No cell means deep enough *or* unknown.
  */
 import { existsSync, readFileSync } from "node:fs";
+import type { LonLat } from "./types";
 import type { WaterGrid } from "./water-grid";
 
 export interface Shoals {
@@ -23,6 +24,7 @@ export const makeShoals = (step: number, cells: Iterable<readonly [number, numbe
 export const loadShoals = (path: string): Shoals | null => {
   if (!existsSync(path)) return null;
   const file = JSON.parse(readFileSync(path, "utf8")) as { step: number; cells: [number, number][] };
+  if (!Number.isFinite(file.step) || file.step <= 0) throw new Error("Invalid shoal grid spacing");
   return makeShoals(file.step, file.cells);
 };
 
@@ -47,3 +49,58 @@ export const withShoals = (grid: WaterGrid, shoals: Shoals | null): WaterGrid =>
   }
   return { ...grid, shoal };
 };
+
+/** An explicit opt-out must also bypass a stale or malformed local file. */
+export function buildShoals(path: string, withoutDepths: boolean): Shoals | null {
+  if (withoutDepths) return null;
+  const shoals = loadShoals(path);
+  if (shoals === null) {
+    throw new Error(
+      `${path} is missing. See docs/adr/0010-canadian-depth-screen.md to make it, or set ` +
+        "MESH_WITHOUT_DEPTHS=1 to build a mesh that ignores Canadian depths."
+    );
+  }
+  return shoals;
+}
+
+/**
+ * Fraction of a segment inside marked cells. Integer coordinates are cell
+ * centres. Split at every half-integer boundary, including short corner clips.
+ * A vertex touch alone has zero length.
+ */
+export function markedFraction(
+  x: number, y: number, endX: number, endY: number,
+  marked: (col: number, row: number) => boolean
+): number {
+  const dx = endX - x, dy = endY - y;
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  let col = Math.floor(x + 0.5), row = Math.floor(y + 0.5);
+  let t = 0, fraction = 0;
+  while (t < 1) {
+    const tx = dx === 0 ? Infinity : (col + sx / 2 - x) / dx;
+    const ty = dy === 0 ? Infinity : (row + sy / 2 - y) / dy;
+    const next = Math.min(tx, ty, 1);
+    if (marked(col, row)) fraction += next - t;
+    if (tx <= ty) col += sx;
+    if (ty <= tx) row += sy;
+    t = next;
+  }
+  return fraction;
+}
+
+export const SHOAL_PENALTY = 5;
+
+/** Extra routing cost per segment of the final, rounded polyline. No soundings. */
+export function segmentPenalties(shoals: Shoals, line: readonly LonLat[]) {
+  const penalties: Record<number, number> = {};
+  const marked = (x: number, y: number) => shoals.cells.has(keyOf(x, y));
+  const { step } = shoals;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1] as LonLat, b = line[i] as LonLat;
+    const fraction = markedFraction(
+      a[0] / step, a[1] / step, b[0] / step, b[1] / step, marked
+    );
+    if (fraction > 0) penalties[i - 1] = Math.ceil(fraction * SHOAL_PENALTY * 10000) / 10000;
+  }
+  return Object.keys(penalties).length ? penalties : undefined;
+}
