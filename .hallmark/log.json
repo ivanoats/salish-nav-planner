@@ -1,0 +1,28 @@
+[
+ {
+  "mode": "redesign",
+  "scope": "app",
+  "depth": "full",
+  "shape": "app screen",
+  "theme": "brand",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "none",
+  "nav": "Planner and About",
+  "footer": "sources and planning disclaimer",
+  "imagery": "live map",
+  "photos": [],
+  "entry": "stops",
+  "fingerprint": "map-and-stops",
+  "sections": [
+   "Your route",
+   "Schedule",
+   "Boat and daily range",
+   "Itinerary",
+   "About"
+  ],
+  "signature": "Clustered Salish Sea stops",
+  "waived": [],
+  "prompt": "Make locations legible and review the whole navigation planner",
+  "date": "2026-12-28"
+ }
+]

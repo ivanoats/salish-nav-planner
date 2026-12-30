@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     // Generated project artifacts:
     "public/maplibre/**",
     "styled-system/**",
+    // Vendored CommonJS helpers installed by UIPro.
+    "{.agents/skills,.claude/skills,.gemini/skills,.github/prompts}/{brand,design-system}/scripts/*.cjs",
   ]),
 ]);
 

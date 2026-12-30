@@ -54,6 +54,7 @@ styled-system-studio
 ## sought, so this stays a local, regenerable cache (npm run scrape).
 ## See README.md.
 /data/raw/*
+/data/nonna-*
 !/data/raw/.gitkeep
 /public/data/*.geojson
 /public/data/edges.json
