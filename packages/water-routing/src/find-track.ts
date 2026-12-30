@@ -1,8 +1,9 @@
-import { shallowsFor, type Shallow } from "./depths.ts";
+import { fitsTrack, shallowsFor, type Shallow } from "./depths.ts";
 import { doubledBackNm, haversineNm, polylineLengthNm, projectOntoPolyline } from "./geo.ts";
 import {
   constrainedPathCoordinates,
   depthsAlong,
+  graphFor,
   graphForDepth,
   meshPathCoordinates,
   reviewedPathCoordinates,
@@ -311,18 +312,26 @@ export const findTrack = (network: MeshGraph, request: TrackRequest): TrackResul
   const { depthFeet } = request;
   if (depthFeet === undefined) return search(network, request);
   const mesh = graphForDepth(network, depthFeet);
-  const shallowsOn = (line: readonly LonLat[]) => shallowsFor(depthsAlong(mesh, line), depthFeet);
+  const checkedDepth = (candidate: FoundTrack, graph: MeshGraph): TrackResult => {
+    const steps = depthsAlong(graphFor(graph, request.from, request.to), candidate.coordinates);
+    const shallows = shallowsFor(steps, depthFeet);
+    return fitsTrack(steps, candidate.coordinates, depthFeet)
+      ? { ...candidate, shallows }
+      : { status: "blocked", spans: [], shallows };
+  };
   const result = search(mesh, request);
-  if (result.status === "blocked") return result;
-  const found = result.status === "found" ? { ...result, shallows: shallowsOn(result.coordinates) } : null;
-  if (found && matchesExpected(found.nm, request.expectedNm)) return found;
-  // Tell a boat that is too deep from a network without a track for anyone. A
-  // way round the shallows that is much longer than expected is no way either.
+  if (result.status === "found" && matchesExpected(result.nm, request.expectedNm)) {
+    return checkedDepth(result, mesh);
+  }
+  // A depth penalty can make a long detour cheaper than crossing an
+  // uncertain band. Keep the usual route if it passes all hard limits.
   const usual = search(network, request);
-  if (usual.status !== "found") return found ?? usual;
-  return found && matchesExpected(found.nm, usual.nm)
-    ? found
-    : { status: "blocked", spans: [], shallows: shallowsOn(usual.coordinates) };
+  if (usual.status === "found") {
+    if (result.status === "found" && matchesExpected(result.nm, usual.nm)) return checkedDepth(result, mesh);
+    return checkedDepth(usual, network);
+  }
+  if (result.status === "found") return checkedDepth(result, mesh);
+  return result.status === "blocked" ? result : usual;
 };
 
 /** Uses shortcuts only where they save enough, or where nothing else fits. */

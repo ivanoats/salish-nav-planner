@@ -1,5 +1,8 @@
 type LonLat = readonly [number, number];
 
+type SegmentDepths = Readonly<Record<number,
+  readonly (readonly [least: number, most: number | null, share: number, start?: number])[]>>;
+
 /** A GeoJSON network of navigable water. Pass it to `buildMeshGraph`. */
 export declare const network: {
   readonly type: "FeatureCollection";
@@ -16,11 +19,11 @@ export declare const network: {
       readonly segmentPenalties?: Readonly<Record<number, number>>;
       /**
        * Charted depths in US waters by segment index: the least and most feet at
-       * low tide, and the share of the segment they cover. The most is null where
+       * low tide, the covered fraction and the start fraction. The most is null where
        * the chart gives none, as beside a rock. A segment without an entry is at
        * least 17 ft deep or has no charted depth.
        */
-      readonly segmentDepths?: Readonly<Record<number, readonly (readonly [least: number, most: number | null, share: number])[]>>;
+      readonly segmentDepths?: SegmentDepths;
       /** True for a straight line across open water that only saves distance. */
       readonly shortcut?: boolean;
     };
@@ -32,6 +35,8 @@ export declare const lanes: {
   readonly source: string;
   readonly areas: readonly { readonly flow: number; readonly ring: readonly LonLat[] }[];
   readonly rails: readonly (readonly LonLat[])[];
+  readonly railDepths?: Readonly<Record<number, SegmentDepths>>;
+  readonly crossingDepths?: Readonly<Record<number, SegmentDepths>>;
   readonly crossings: readonly (readonly LonLat[])[];
 };
 

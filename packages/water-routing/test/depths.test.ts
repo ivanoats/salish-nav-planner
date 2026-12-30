@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from "vitest";
 import {
+  buildLaneNetwork,
   buildMeshGraph,
   findTrack,
   graphForDepth,
@@ -71,7 +72,7 @@ describe("findTrack with a depth", () => {
   });
 
   it("lets a boat out of a harbour that is too shallow", () => {
-    const result = find(network(["direct", direct, { 0: [[0, 3, 0.1]] }]), 8);
+    const result = find(network(["direct", direct, { 0: [[0, 3, 0.1, 0]] }]), 8);
     expect(result).toMatchObject({ status: "found", shallows: [{ leastFeet: 0, mostFeet: 3 }] });
   });
 
@@ -101,5 +102,64 @@ describe("graphForDepth", () => {
     expect(graphForDepth(graph, undefined)).toBe(graph);
     expect(graphForDepth(graph, 8)).toBe(graphForDepth(graph, 8));
     expect(graphForDepth(graph, 8)).not.toBe(graphForDepth(graph, 10));
+  });
+});
+
+describe.each([false, true])("depth limits in both directions (reverse=%s)", (reverse) => {
+  const trip = reverse ? { from: ends.to, to: ends.from } : ends;
+  const chord: LonLat[] = [[0, 0], [0.05, 0]];
+
+  it("exempts only the shallow part inside the half-mile approach", () => {
+    const test = (run: DepthRun) => find(network(["chord", chord, { 0: [run] }]), 8, trip);
+    expect(test([3, 6, 1]).status).toBe("blocked");
+    expect(test([3, 6, 0.1, 0.1]).status).toBe("blocked");
+    expect(test([3, 6, 0.1, 0]).status).toBe("found");
+    expect(test([3, 6, 0.1, 0.9]).status).toBe("found");
+  });
+
+  it("places the warning on the band and counts overlapping hazards once", () => {
+    const result = find(network(["chord", chord, { 0: [[6, 12, 0.1, 0], [3, null, 0.02, 0.03]] }]), 8, trip);
+    assert(result.status === "found");
+    expect(result.shallows).toHaveLength(1);
+    expect(result.shallows[0]?.lon).toBeCloseTo(0.002, 6);
+    expect(result.shallows[0]?.nm).toBeCloseTo(0.3, 3);
+  });
+
+  it("blocks a reviewed crossing when a middle step is too shallow", () => {
+    const features: MeshFeatureCollection = { features: [{
+      properties: { reviewed: true, segmentDepths: bar(3, 6) },
+      geometry: { type: "LineString", coordinates: direct },
+    }] };
+    const request = { ...trip, reviewedSpanIds: ["bridge"],
+      spans: [{ id: "bridge", lon: 0.025, lat: 0, clearanceFeet: 80, opens: false }] };
+    expect(find(features, 6, request).status).toBe("found");
+    expect(find(features, 8, request)).toMatchObject({ status: "blocked", shallows: [{ mostFeet: 6 }] });
+  });
+
+  it("keeps an uncertain crossing if the deep alternative is too long", () => {
+    const features = network(["direct", direct, bar(6, 12)], ["long", roundBy(0.035)]);
+    const result = find(features, 8, { ...trip, expectedNm: 3 });
+    expect(result).toMatchObject({ status: "found", shallows: [{ leastFeet: 6, mostFeet: 12 }] });
+    expect(lineOf(result)).toEqual(reverse ? direct.toReversed() : direct);
+  });
+
+  it("clips depths at lane junctions and checks both rails and crossings", () => {
+    const graph = buildMeshGraph(network(["line", chord, { 0: [[6, 12, 0.1, 0.05]] }]));
+    const { mesh } = buildLaneNetwork(graph, {
+      areas: [], rails: [[[0.01, -0.05], [0.01, 0.05]], [[0.04, -0.05], [0.04, 0.05]]],
+      crossings: [[[0.01, 0.02], [0.04, 0.02]]],
+      railDepths: { 0: { 0: [[5, 12, 0.1, 0.2]] } },
+      crossingDepths: { 0: { 0: [[4, 12, 0.1, 0.25]] } },
+    });
+    const check = (a: LonLat, b: LonLat) => {
+      const at = ([lon, lat]: LonLat) => ({ lon, lat, exact: true });
+      const result = findTrack(mesh, { from: at(reverse ? b : a), to: at(reverse ? a : b), depthFeet: 8 });
+      assert(result.status === "found");
+      return result.shallows;
+    };
+    expect(check([0, 0], [0.01, 0])[0]?.lon).toBeCloseTo(0.005, 6);
+    expect(check([0.01, 0], [0.04, 0])).toEqual([]);
+    expect(check([0.01, -0.05], [0.01, 0])[0]?.lat).toBeCloseTo(-0.025, 6);
+    expect(check([0.01, 0.02], [0.04, 0.02])[0]?.lon).toBeCloseTo(0.019, 6);
   });
 });

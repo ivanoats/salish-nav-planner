@@ -81,10 +81,14 @@ A network must not cross the 180° meridian.
 
 A line's `segmentDepths` property gives the charted depths along its segments, by
 segment index. Each entry is the least depth in feet, the most depth or `null`,
-and the share of the segment that lies in that band.
+the share of the segment that lies in that band and an optional start fraction
+measured from the segment's first coordinate. For older entries without a
+start, the whole segment must fit within the approaches for an exemption.
+Traffic lanes can supply the same per-segment data under `railDepths` and
+`crossingDepths`, keyed by the rail or crossing index.
 
 ```js
-const depths = { 1: [[6, 12, 0.4]] }; // 40% of the second segment is charted 6 to 12 ft
+const depths = { 1: [[6, 12, 0.4, 0.1]] }; // 10% to 50% along the second segment
 ```
 
 With `depthFeet` set:

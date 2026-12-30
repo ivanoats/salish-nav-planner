@@ -43,8 +43,11 @@ describe("segmentDepths", () => {
     expect(Object.keys(segmentDepths(water(() => FLAT), [[0.001, 0], [0.005, 0], ...straight.slice(1)]) ?? {})).toEqual(["1"]);
   });
 
-  it("leaves out a corner too short to trust", () => {
-    expect(segmentDepths(water(() => FLAT), [[0.001, 0], [0.00901, 0]])).toBeUndefined();
+  it.each([false, true])("retains a shallow stretch split into short edges (reverse=%s)", (reverse) => {
+    const path: LonLat[] = Array.from({ length: 7 }, (_, i) => [(95 + i) * STEP, 0]);
+    const runs = segmentDepths(water(() => FLAT), reverse ? path.reverse() : path);
+    expect(Object.values(runs ?? {})).toEqual(Array(6).fill([[0, 3, 1, 0]]));
+    expect(segmentDepths(water(() => FLAT), [[0.001, 0], [0.00901, 0]])?.[0]?.[0]?.[2]).toBeGreaterThan(0);
   });
 
   it("marks a rock as a least depth without a most", () => {

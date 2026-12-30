@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { assert, describe, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
+import { buildLaneNetwork, buildMeshGraph, findTrack, type LonLat, type MeshFeatureCollection } from "@ivanoats/water-routing";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}.json`, "utf8"));
 const collection: MeshFeatureCollection = read("salish-mesh");
@@ -60,5 +60,45 @@ describe("the published network", () => {
         expect(node?.edges.length, String(properties.id)).toBeGreaterThan(1);
       }
     }
+  });
+});
+
+const laneMesh = buildLaneNetwork(mesh, read("traffic-lanes")).mesh;
+describe.each([false, true])("charted draft regressions (reverse=%s)", (reverse) => {
+  const trip = (a: LonLat, b: LonLat) => {
+    const at = ([lon, lat]: LonLat) => ({ lon, lat, exact: true });
+    return { from: at(reverse ? b : a), to: at(reverse ? a : b), depthFeet: 8 };
+  };
+
+  it("keeps all six short Sandy Point steps in the US5WA1KO warning", () => {
+    const result = findTrack(mesh, trip([-122.7106, 48.7876], [-122.7118, 48.7876]));
+    assert(result.status === "found");
+    expect(result.shallows).toMatchObject([{ leastFeet: 0, mostFeet: 6 }]);
+    expect(result.shallows[0]!.nm * 1852).toBeCloseTo(88, 0);
+  });
+
+  it("locates the Blaine to Active Pass shoal near its eastern end", () => {
+    const result = findTrack(mesh, trip([-123.01901, 48.96576], [-123.14849, 48.96073]));
+    assert(result.status === "found");
+    expect(result.shallows).toHaveLength(1);
+    expect(result.shallows[0]!.lon).toBeCloseTo(-123.01955, 4);
+    expect(result.shallows[0]!.lat).toBeCloseTo(48.96574, 4);
+  });
+
+  it("retains the charted band on the lane rail", () => {
+    const result = findTrack(laneMesh, trip([-123.11352, 48.17993], [-123.11592, 48.17992]));
+    assert(result.status === "found");
+    expect(result.shallows).toMatchObject([{ leastFeet: 6, mostFeet: 18 }]);
+    expect(result.shallows[0]!.nm).toBeCloseTo(0.024, 3);
+  });
+
+  it("closes the reviewed La Conner to Oak Harbor route for an 11 ft draft", () => {
+    const request = {
+      ...trip([-122.4969, 48.40072], [-122.6495, 48.277]),
+      spans: read("obstructions"), airDraftFeet: 53, expectedNm: 16.3,
+      reviewedSpanIds: ["rainbow-bridge"], requiredSpanIds: ["rainbow-bridge"],
+    };
+    expect(findTrack(mesh, request).status).toBe("found");
+    expect(findTrack(mesh, { ...request, depthFeet: 13 })).toMatchObject({ status: "blocked", spans: [] });
   });
 });

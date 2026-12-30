@@ -5,6 +5,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Shoreline } from "./refine";
+import { loadCoastlineWays } from "./water-grid";
 import { deeperWays, stepKey } from "./deepen";
 import { loadDepths, segmentDepths } from "./depths";
 import { loadRuns, segmentPenalties } from "./shoals";
@@ -31,12 +33,15 @@ const lines = mesh.features.filter(({ geometry, properties }) =>
 const fixed = new Set(lines.filter(({ properties }) => CHARTED.has(properties.id))
   .flatMap(({ geometry: { coordinates } }) => coordinates.slice(1).map((to, index) => stepKey(coordinates[index] as LonLat, to))));
 const us = new Set(mesh.usLines);
+const shore = new Shoreline(loadCoastlineWays(here("data", "coastline")));
 const seen = new Set<string>();
 const added: Feature[] = [];
 for (const { geometry, properties } of lines) {
   properties.segmentDepths = segmentDepths(depths, geometry.coordinates);
   if (!properties.segmentDepths || properties.reviewed || CHARTED.has(properties.id)) continue;
   for (const [index, coordinates] of deeperWays(depths, geometry.coordinates, fixed).entries()) {
+    // The depth raster misses narrow breakwaters (Blakely Island Marina).
+    if (coordinates.slice(1).some((to, i) => shore.crosses(coordinates[i]!, to))) continue;
     const key = JSON.stringify(coordinates);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -60,6 +65,17 @@ const encoded = JSON.stringify({
   features: [...kept, ...added],
   usLines: [...us].filter((id) => !id.startsWith("deeper-") || addedIds.has(id)),
 });
+// Lane edges are added at runtime. Store their bands alongside their source
+// coordinates so the lane graph can clip them at each new junction.
+const lanesPath = here("public", "data", "traffic-lanes.json");
+const lanes = JSON.parse(readFileSync(lanesPath, "utf8")) as { rails: LonLat[][]; crossings: LonLat[][] };
+const bandsFor = (paths: LonLat[][]) => Object.fromEntries(paths.flatMap((line, index) => {
+  const bands = segmentDepths(depths, line);
+  return bands ? [[index, bands]] : [];
+}));
+writeFileSync(lanesPath, JSON.stringify({
+  ...lanes, railDepths: bandsFor(lanes.rails), crossingDepths: bandsFor(lanes.crossings),
+}));
 writeFileSync(MESH_PATH, encoded);
 console.log(
   `${lines.filter(({ properties }) => properties.segmentDepths).length} lines with charted depths, ` +

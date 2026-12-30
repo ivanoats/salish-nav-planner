@@ -1,8 +1,8 @@
-import { shallowsFor, type Shallow } from "./depths.ts";
+import { fitsTrack, shallowsFor, type Shallow } from "./depths.ts";
 import { findTrack, missesPassage, worthCutting, type TrackRequest, type TrackResult } from "./find-track.ts";
 import { polylineLengthNm, reversedOverlapNm, withoutSpurs } from "./geo.ts";
 import { laneMiles, laneMilesBySegment, type LaneNetwork, type TrafficLanes } from "./lanes.ts";
-import { depthsAlong, followsEdges, graphForDepth, meshPathCoordinates, type MeshGraph } from "./mesh.ts";
+import { depthsAlong, followsEdges, graphFor, graphForDepth, meshPathCoordinates, type MeshGraph } from "./mesh.ts";
 import { spansOnTrack, type Span } from "./spans.ts";
 import { toPoints, type LonLat } from "./types.ts";
 
@@ -161,16 +161,19 @@ const redrawn = (
   const turnsBack = (coordinates: readonly LonLat[]) =>
     reversedOverlapNm(toPoints(coordinates)) > reversedOverlapNm(toPoints(line)) + MAX_ADDED_BACKTRACK_NM;
 
-  const square = (coordinates: readonly LonLat[] | null): SquareTrack | null =>
-    coordinates === null || !crossesSquarely(coordinates, network.lanes) || turnsBack(coordinates)
-      ? null
-      : {
-          coordinates,
-          spans: spansFor(request, coordinates),
-          shallows: request.depthFeet === undefined
-            ? [] : shallowsFor(depthsAlong(network.mesh, coordinates), request.depthFeet),
-          extraNm: lengthOf(coordinates) - lengthOf(line),
-        };
+  const { depthFeet, from, to } = request;
+  const graph = graphFor(graphForDepth(network.mesh, depthFeet), from, to);
+  const square = (coordinates: readonly LonLat[] | null): SquareTrack | null => {
+    if (!coordinates || !crossesSquarely(coordinates, network.lanes) || turnsBack(coordinates)) return null;
+    const steps = depthFeet === undefined ? [] : depthsAlong(graph, coordinates);
+    if (depthFeet !== undefined && !fitsTrack(steps, coordinates, depthFeet)) return null;
+    return {
+      coordinates,
+      spans: spansFor(request, coordinates),
+      shallows: depthFeet === undefined ? [] : shallowsFor(steps, depthFeet),
+      extraNm: lengthOf(coordinates) - lengthOf(line),
+    };
+  };
 
   const repairs = MARGINS_NM.flatMap((margin) => square(repaired(request, line, network, margin)) ?? []);
   const least = Math.min(...repairs.map(({ extraNm }) => extraNm));

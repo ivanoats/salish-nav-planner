@@ -25,7 +25,9 @@ planned.
   track goes round it where that is short. If it still crosses, the leg says how
   much, where the worst is, and what the chart gives.
 - **Water that is too shallow throughout** is closed, except within half a mile
-  of either end. Many harbours are charted shallower than the boats in them. A
+  of either end. The entire shallow stretch must fit inside the approaches.
+  Reviewed routes and lane repairs use the same rule.
+  Many harbours are charted shallower than the boats in them. A
   leg with no other water of about the right length is dropped, like one under a
   bridge that is too low.
 - **Deeper ways.** The lines were traced for one boat, so many clip a shoal beside
@@ -33,6 +35,9 @@ planned.
   stretch and adds a line where it finds much better water. It keeps to charted
   water, off structures and out of areas closed to entry. It leaves Swinomish
   Channel, Skagit Bay and the Port Townsend Canal as drawn from the charts.
+  Reject detours that cross the OSM shoreline, including narrow breakwaters
+  missed by the depth grid. If the detour is too long, keep the usual route
+  with a warning only when it passes the hard depth limits.
 
 Canadian waters have no depths here. NOAA's stop at the border, and publishing
 CHS depths needs a separate decision on their licence.
@@ -41,27 +46,27 @@ A link keeps the draft as `f`. Older links have none and get 6 ft.
 
 ## Consequences
 
-Figures are for 4,104 published legs, one way each, with a 50 ft mast. They
-compare a boat with that draft to one with no draft set. 112 of the legs have no
-water route either way.
+The rebuilt network has 658 lines with charted depths and 215 deeper ways.
+The build keeps short encounters, including those spread across several
+segments. A warning marks the shallowest encounter. A missing depth entry can
+mean deep water or missing coverage.
 
-| Draft | Legs lost | Over 1 NM longer | Longest increase | With a warning | Warned over 0.5 NM from the ends |
-| --- | --- | --- | --- | --- | --- |
-| 4 ft | 0 | 0 | 1.0 NM | 1,102 | 261 |
-| 6 ft | 0 | 14 | 4.0 NM | 1,765 | 582 |
-| 8 ft | 0 | 30 | 7.9 NM | 1,841 | 539 |
-| 10 ft | 0 | 30 | 7.9 NM | 1,871 | 539 |
+### Two-way checks on 2026-12-30
 
-- With the default draft, 44% of the legs have a warning. Most are on the way
-  into a harbour, where the chart gives a band and not a sounding.
-- With no draft, no leg gains or loses a water route from the added lines.
-  Seven legs get over 0.2 NM longer, by up to 1.8 NM, and 29 get shorter.
-- The network file grows from 232 to 266 KB compressed.
-- Lines with a chart review keep their course. They can carry a warning.
-- A segment with no entry is deep or has no charted depth. The planner cannot
-  tell which, so no warning does not mean deep water.
+We screened the direct legs in both directions with a 50 ft mast and drafts
+of 6 and 11 ft. We used [NOAA ENC cells](https://www.charts.noaa.gov/ENCs/ENCProdCat.xml)
+with updates applied, taking the largest available scale first and using
+dredged areas before depth areas. We checked land, drying areas, structures,
+obstructions and depth bands against the returned tracks. Distances below
+are per direction. These checks cannot establish navigable clearance.
 
-This is a screen, not a chart review. Depths change, and a minus tide leaves less.
+| Leg | Result |
+| --- | --- |
+| Port Townsend to Blakely Island Marina via Thatcher Pass | No land, structure or drying hits. The depth band leaves clearance uncertain for 172 m near the entrance in US5WA1HN. |
+| Port Townsend to Friday Harbor | No land, structure, drying or shallow-band hits at either draft. |
+| La Conner to Oak Harbor | US5SEAPI has 29 m in a 1.8 to 3.6 m band. The 6 ft draft gets a warning and the 11 ft draft is blocked. |
+| Sandy Point to Bellingham | Inside the approach, 196 m is below the 8 ft requirement and 357 m below 13 ft. US5WA1KO still warrants a warning. |
+| Blaine to Active Pass | US5WA1NO shows shoreline construction at the marina. The 11 ft route also intersects an obstruction area for 305 m in US4WA1LI. NOAA coverage leaves 14.58 NM unchecked at 6 ft and 10.51 NM at 11 ft. |
 
 ## Rebuilding
 
@@ -69,9 +74,11 @@ Unpack the NOAA ENC cells for the area as for
 [ADR 0012](0012-us-depths-from-noaa-charts.md#updating-the-list).
 
 ```sh
+npm run mesh:coastline  # if the coastline cache is missing
 python3 scripts/mesh/enc_depths_test.py
 python3 scripts/mesh/enc-depths.py ENC_DIR
 npm run mesh:depths
 ```
 
 `us-depths.json` is committed. `npm run mesh` ends with the last step.
+Repeat that step after regenerating traffic lanes to refresh their depths.
