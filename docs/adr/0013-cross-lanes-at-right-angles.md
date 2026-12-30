@@ -103,16 +103,15 @@ in current.
 
 | Route, both directions | GPX (NM) | Lane result | Outside NOAA coverage (NM) |
 | --- | ---: | --- | ---: |
-| Kingston to Blake Island | 16.83 | Stays outside the lanes | 0 |
+| Kingston to Blake Island | 16.79 | Stays outside the lanes | 0 |
+| Kingston to Edmonds | 5.19 | Crosses both lanes on one segment in US5SEAIK | 0 |
 | Anacortes to False Creek | 74.39 | Within 0.56° of square in US5WA1KM and US5WA1KN | 25.77 |
 | Blaine to Active Pass | 25.46 | Within 0.14° of square in US3WA1EF | 0.60 |
 
-No covered segment intersected charted land. All three routes still
+No covered segment intersected charted land. Two routes still
 intersect depth areas with a lower bound below 7 ft at chart datum.
 These intersections were also on the original tracks with the option off.
 
-- Kingston to Blake Island crosses 18 m of a 1.8 m area at Kingston
-  (US5SEAIJ).
 - Anacortes to False Creek crosses 80 m of a 0 m area (US3WA1EF).
 - Blaine to Active Pass crosses about 1,423 m of 1.8 m areas (US5WA1NN,
   US5WA1NO and US4WA1LI) and two shoreline construction features near
@@ -124,7 +123,8 @@ directions against the December 29 NOAA cells before updating the GPX
 digest. The 80-point track stayed outside the lanes with no land
 crossings. The only depth finding was the same 18 m at Kingston.
 
-Kingston to Edmonds crosses 18 m of a 1.8 m area in both directions, with
-the option on or off (US5SEAIJ).
-These depth and approach findings remain open under #53. The lane check
-does not establish navigability.
+Both Kingston trips now use the
+[offshore approach](../gpx-route-verification.md#kingston-offshore-approach).
+The 18 m intersection is gone in both directions with the option on
+or off. The other depth and approach findings remain open under #53.
+The lane check does not establish navigability.

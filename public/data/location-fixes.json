@@ -1,5 +1,15 @@
 [
   {
+    "slug": "kingston",
+    "name": "Kingston",
+    "itineraryName": "Kingston (offshore approach)",
+    "region": "US",
+    "lat": 47.7916,
+    "lon": -122.498,
+    "requireWaterCell": true,
+    "reason": "End in Appletree Cove south of the 1.8 m depth area at the marina entrance in NOAA ENC US5SEAIJ."
+  },
+  {
     "slug": "longbranch",
     "name": "Longbranch, Filucy Bay",
     "itineraryName": "Longbranch, Filucy Bay (offshore approach)",
