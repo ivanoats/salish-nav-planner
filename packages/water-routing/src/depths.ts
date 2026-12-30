@@ -29,11 +29,13 @@ function* exposures(depths: readonly DepthRun[], depthFeet: number) {
   let covered = 0;
   const short = depths.filter(([least]) => least < depthFeet);
   // Legacy shares have no position. Report them once at the edge midpoint.
-  const legacy = short.filter((run) => run[3] === undefined);
-  if (legacy.length) {
-    covered = Math.min(1, legacy.reduce((sum, run) => sum + run[2], 0));
-    yield { run: legacy.reduce(shallower), added: covered };
+  let legacy: DepthRun | undefined;
+  for (const run of short) {
+    if (run[3] !== undefined) continue;
+    covered = Math.min(1, covered + run[2]);
+    legacy = legacy ? shallower(legacy, run) : run;
   }
+  if (legacy) yield { run: legacy, added: covered };
   for (const run of short.filter((band) => band[3] !== undefined).sort((a, b) => (a[3] ?? 0) - (b[3] ?? 0))) {
     const [, , share, offset] = run;
     const start = offset ?? covered;

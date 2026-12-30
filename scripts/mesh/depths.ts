@@ -95,7 +95,7 @@ export const segmentDepths = (
       const id = [least, most].join();
       const index = lastIndex.get(id);
       const last = index === undefined ? undefined : runs[index];
-      if (index !== undefined && last && last[3] !== undefined && Math.abs(last[3] + last[2] - position) < 1e-9) {
+      if (index !== undefined && last?.[3] !== undefined && Math.abs(last[3] + last[2] - position) < 1e-9) {
         runs[index] = [least, most, last[2] + share, last[3]];
       } else {
         lastIndex.set(id, runs.length);
