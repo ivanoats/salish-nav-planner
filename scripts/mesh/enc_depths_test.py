@@ -66,6 +66,13 @@ class EncDepths(unittest.TestCase):
         self.assertEqual({y - SOUTH: [(a - WEST, b - WEST) for a, b, _ in runs] for y, runs in closed.items()},
                          {2: [(1, 1)], 6: [(5, 7)]})
 
+    def test_refuses_more_bands_than_a_byte_holds(self):
+        bands = enc.Bands()
+        self.assertEqual([bands.code((0, most)) for most in range(1, 256)][-1], 255)
+        self.assertEqual(bands.code((0, 1)), 1)
+        with self.assertRaises(ValueError):
+            bands.code((0, 256))
+
     def test_packs_runs_one_after_another(self):
         self.assertEqual(enc.packed({4: [[10, 12, 1], [13, 13, 0], [20, 21, 1]]}), {4: [10, 0, 3, 1, 0, 1, 0, 6, 2, 1]})
 

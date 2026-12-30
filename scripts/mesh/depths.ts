@@ -99,7 +99,7 @@ export const segmentDepths = (
       const band = bands[bandAt(x, y)];
       if (band && band[0] < DEEP_FEET) add(band, share);
       const danger = dangers.get(cellKey(x, y));
-      if (danger !== undefined) add([danger, null], share);
+      if (danger !== undefined && danger < DEEP_FEET) add([danger, null], share);
     });
     const runs = [...shares.values()]
       .filter(({ share }) => share * metres >= MIN_METRES)

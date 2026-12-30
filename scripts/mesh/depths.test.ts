@@ -50,6 +50,8 @@ describe("segmentDepths", () => {
   it("marks a rock as a least depth without a most", () => {
     expect(segmentDepths(water(() => DEEP, { dangers: [[50, 1, 4]] }), straight)?.[0]?.[0]?.slice(0, 2)).toEqual([4, null]);
     expect(segmentDepths(water(() => DEEP, { dangers: [[50, 4, 4]] }), straight)).toBeUndefined();
+    // Deep enough for any boat the planner takes.
+    expect(segmentDepths(water(() => DEEP, { dangers: [[50, 1, 17]] }), straight)).toBeUndefined();
   });
 });
 

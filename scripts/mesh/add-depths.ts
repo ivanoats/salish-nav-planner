@@ -53,11 +53,12 @@ for (const { geometry, properties } of lines) {
     if (us.has(properties.id)) us.add(id);
   }
 }
+const addedIds = new Set(added.map(({ properties }) => properties.id));
 const kept = mesh.features.filter(({ properties }) => properties.kind !== "deeper");
 const encoded = JSON.stringify({
   ...mesh,
   features: [...kept, ...added],
-  usLines: [...us].filter((id) => !id.startsWith("deeper-") || added.some(({ properties }) => properties.id === id)),
+  usLines: [...us].filter((id) => !id.startsWith("deeper-") || addedIds.has(id)),
 });
 writeFileSync(MESH_PATH, encoded);
 console.log(

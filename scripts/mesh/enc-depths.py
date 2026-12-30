@@ -69,7 +69,10 @@ class Bands:
     def code(self, band):
         if band[0] >= DEEP_FEET:
             band = DEEP_FEET, None
-        return self.codes.setdefault(band, len(self.codes) + 1)
+        code = self.codes.setdefault(band, len(self.codes) + 1)
+        if code > 255:
+            raise ValueError("over 255 different depth bands, which do not fit in the grid's bytes")
+        return code
 
 
 def paint(grid, bands, layers, west, north):
