@@ -60,6 +60,15 @@ describe("findTrack without any published distance", () => {
     expect(lineOf({ ...ends, spans: [{ ...beside, withinNm: 0.05 }], airDraftFeet: 60 })).toEqual(south);
   });
 
+  it("does not let an adjacent span out of its own reach hide one the track passes", () => {
+    const main = { ...bridge, lat: 0.003 };
+    const side = { ...bridge, id: "side", lat: -0.002, adjacentTo: "bridge", withinNm: 0.05 };
+    expect(findTrack(water, { ...ends, spans: [main, side] })).toMatchObject({ spans: [{ id: "bridge" }] });
+    const near = { ...main, lat: -0.002, withinNm: 0.05 };
+    const far = { ...side, lat: 0.003, withinNm: undefined };
+    expect(findTrack(water, { ...ends, spans: [near, far] })).toMatchObject({ spans: [{ id: "side" }] });
+  });
+
   it("does not hold a track-only span against a track that was not expected to pass it", () => {
     // The mileage fits the northern way, so an unexpected bridge would send the track there.
     const request = { ...ends, expectedNm: 9.6, expectedSpanIds: [], airDraftFeet: 40 };

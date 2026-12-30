@@ -45,16 +45,15 @@ export const spansOnTrack = (
   line: readonly Coordinates[],
   reviewedSpanIds: readonly string[] = []
 ): Span[] => {
-  const offsets = new Map(
-    spans.map((span) => [span.id, projectOntoPolyline(span, line)?.offsetNm ?? Infinity])
-  );
+  // A span out of its own reach is not on the track, and so is no rival to one beside it.
+  const offsets = new Map(spans.flatMap((span) => {
+    const offsetNm = projectOntoPolyline(span, line)?.offsetNm ?? Infinity;
+    return offsetNm <= spanOffsetNm(span) ? [[span.id, offsetNm] as const] : [];
+  }));
   const offsetOf = (id: string) => offsets.get(id) ?? Infinity;
-  const reachOf = new Map(spans.map((span) => [span.id, spanOffsetNm(span)]));
-  const reviewedOnTrack = (id: string) =>
-    reviewedSpanIds.includes(id) && offsetOf(id) <= (reachOf.get(id) ?? SPAN_TRACK_OFFSET_NM);
-  return spans.filter((span) => {
-    const { id, adjacentTo } = span;
-    if (offsetOf(id) > spanOffsetNm(span)) return false;
+  const reviewedOnTrack = (id: string) => reviewedSpanIds.includes(id) && offsets.has(id);
+  return spans.filter(({ id, adjacentTo }) => {
+    if (!offsets.has(id)) return false;
     if (adjacentTo !== undefined && (reviewedOnTrack(adjacentTo) || offsetOf(adjacentTo) < offsetOf(id))) {
       return false;
     }

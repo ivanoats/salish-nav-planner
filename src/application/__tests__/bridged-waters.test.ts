@@ -68,7 +68,7 @@ describe("waters where bridges decide the way", () => {
     expect(leg?.shallows).not.toEqual([]);
   });
 
-  it("lists every Duwamish drawbridge as one that opens", () => {
+  it("has only the high West Seattle Bridge fixed on the Duwamish", () => {
     const spans: { id: string; opens: boolean }[] = read("obstructions.json");
     expect(spans.filter(({ id, opens }) => duwamish.includes(id) && !opens).map(({ id }) => id))
       .toEqual(["west-seattle-bridge"]);
