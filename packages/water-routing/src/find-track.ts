@@ -74,7 +74,7 @@ export interface TrackRequest {
    * so. Leave it out where nothing is known. An empty list means none.
    */
   readonly expectedSpanIds?: readonly string[];
-  /** Spans a searched track has to go under. */
+  /** Spans a track has to go under. */
   readonly requiredSpanIds?: readonly string[];
   /**
    * Spans whose crossing was checked on a chart. Naming one allows only the
@@ -205,10 +205,10 @@ const checkedDirect = (request: TrackRequest, coordinates: readonly LonLat[]): T
   if (request.accepts?.(coordinates) === false) return null;
   const { line, spans, nm } = measured(request, coordinates);
   const expected = request.expectedSpanIds === undefined ? null : expectedSpans(request);
-  const rightSpans = expected === null
-    ? requiredSpans(request).every((span) => has(spans, span.id))
-    : spans.length === expected.length && spans.every((span) => expected.includes(span));
-  const honest = rightSpans && !missesPassage(request, line) &&
+  const asExpected = expected === null ||
+    (spans.length === expected.length && spans.every((span) => expected.includes(span)));
+  const honest = asExpected && requiredSpans(request).every((span) => has(spans, span.id)) &&
+    !missesPassage(request, line) &&
     tooLowFor(request).every((span) => !has(spans, span.id)) && !returnsUnderSpan(line, spans);
   return honest ? { status: "found", coordinates, spans, nm } : null;
 };
@@ -333,7 +333,9 @@ function search(mesh: MeshGraph, request: TrackRequest): TrackResult {
 }
 
 function findOn(mesh: MeshGraph, request: TrackRequest): TrackResult {
-  const { from, to, reviewedSpanIds = [] } = request;
+  const { from, to, reviewedSpanIds = [], requiredSpanIds = [], spans = [] } = request;
+  if (requiredSpanIds.some((id) => !has(spans, id))) return { status: "none" };
+
   // A line that is not the reviewed one can pass near the bridge while it
   // crosses land, so nothing else may stand in for it.
   const requiresReview = reviewedSpanIds.length > 0;

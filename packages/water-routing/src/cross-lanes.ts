@@ -105,7 +105,8 @@ const repaired = (
     spansFor(request, coordinates).map(({ id }) => id).join();
   const sound = spanIds(result) === spanIds(line) &&
     !missesPassage(request, toPoints(result)) &&
-    lengthOf(result) <= lengthOf(line) * MAX_LENGTH_RATIO;
+    lengthOf(result) <= lengthOf(line) * MAX_LENGTH_RATIO &&
+    request.accepts?.(result) !== false;
   return sound ? result : null;
 };
 

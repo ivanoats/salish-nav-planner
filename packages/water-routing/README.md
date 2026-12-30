@@ -74,6 +74,8 @@ Set `shortcut: true` on a line that only saves distance, such as a straight one
 across open water. A track uses these lines if they save at least half a mile
 and 3% of its length, or if no track fits without them.
 
+A network must not cross the 180° meridian.
+
 ## Depths
 
 A line's `segmentDepths` property gives the charted depths along its segments, by
