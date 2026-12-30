@@ -26,6 +26,8 @@ const hop = (from: string, to: string, nm: number, via: string[] = []) =>
 // Retain the competing paths so a blocked shortcut has to produce a
 // real detour, and the day picker has to reject an apparently viable hop.
 const edges = [
+  hop("kingston", "blake_island", 15.6),
+  hop("kingston", "edmonds", 4.6),
   hop("port_hadlock", "port_ludlow", 8.4, ["Port Townsend Canal"]),
   hop("port_hadlock", "port_townsend", 4.5),
   hop("port_townsend", "sandy_hook", 21.6),
@@ -53,6 +55,10 @@ const trip = (startSlug: string, firstDestinationSlug: string, mastHeightFeet: n
 // The published Orcas leg has no via. Forcing Deception Pass tests a
 // different case which correctly disables export.
 const checked = [
+  { from: "kingston", to: "blake_island", mast: 50, bridges: [],
+    digest: "3b95973340526e590f25b68ab4985a2d0f14351cd989f4bb9d29b83c45a06b65" },
+  { from: "kingston", to: "edmonds", mast: 50, bridges: [],
+    digest: "29a62bbcb0d5efe66323621ba7e63bd45c53222970908dd4a14b7350e2053a0f" },
   { from: "shilshole", to: "longbranch", mast: 176, bridges: ["tacoma-narrows-bridge"],
     digest: "756ba03e6f2f42ac8d4bc01eb529638df3fc044af9cceb7b44f1d5783b2b8d32" },
   { from: "port_hadlock", to: "port_ludlow", mast: 54, bridges: ["port-townsend-canal"],

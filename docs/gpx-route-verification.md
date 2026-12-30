@@ -338,6 +338,37 @@ The checks above do not assess transit permissions, traffic, tide or
 current. Charted regulated areas intersect the tracks, including the
 Admiralty Inlet Entrance naval restricted area on the Orcas trip.
 
+### Kingston offshore approach
+
+On 2026-12-29 I checked the complete GPX tracks from Kingston to Blake
+Island and Edmonds in both directions with a 50 ft mast. With either
+lane setting, the old Kingston point on `75c15d4` put 18.17 m of each
+track inside a 1.8 m depth area in [NOAA ENC US5SEAIJ](https://www.charts.noaa.gov/ENCs/US5SEAIJ.zip).
+
+The new point at 47.79160, -122.49800 lies about 196 m southeast of the
+old one in Appletree Cove, in an area with a 5.4 m lower depth bound.
+The itinerary and GPX label it **Kingston (offshore approach)**. The
+check ends there and excludes the final run into the marina.
+
+| Trip, both directions | Usual GPX (NM) | Right-angle option (NM) | With the option enabled |
+| --- | ---: | ---: | --- |
+| Kingston to Blake Island | 16.70 | 16.79 | Outside the traffic lanes |
+| Kingston to Edmonds | 4.78 | 5.19 | Crosses both lanes on one segment in US5SEAIK |
+
+All eight exports had continuous charted depth coverage of at least
+7 ft (2.1336 m) and no intersections with land, shoreline construction,
+pontoons, wrecks, underwater rocks or obstructions. Each return track
+reversed the outbound points exactly. The first nautical mile of each
+of the 24 Kingston mesh connections also passed the depth and land checks.
+
+I applied updates with GDAL and intersected full segments within the
+coverage of ten 1:12,000 cells from the December 29 NOAA catalog,
+excluding no-coverage polygons. The cells were US5SEAEJ, US5SEAEK,
+US5SEAFJ, US5SEAFK, US5SEAGJ, US5SEAGK, US5SEAHK, US5SEAIJ, US5SEAIK
+and US5SEAIL. Distances use the WGS84 ellipsoid. Both trips intersect
+charted ferry routes and regulated areas. These checks do not assess
+traffic, permissions, tides or currents.
+
 ### Other La Conner legs
 
 **Land crossings corrected on 2026-12-24. Depth review remains open.** The

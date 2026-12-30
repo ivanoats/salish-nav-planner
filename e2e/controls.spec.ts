@@ -60,6 +60,7 @@ test("right-angle lane crossings redraw the track and stay in the link", async (
   await pickLocation(page, "Start", "Kingston");
   await pickLocation(page, "Destination", "Edmonds");
   const day = dayItems(page).first();
+  await expect(day).toContainText("Kingston (offshore approach)");
   await expect(day).toContainText("4.4 nm");
   await expect.poll(async () => (await drawnRoute(page))[0]?.approximate).toBe(false);
 

@@ -53,7 +53,12 @@ it.each([["kingston", "edmonds"], ["edmonds", "kingston"]])(
     expect(square.track.coordinates.at(-1)).toEqual(usual.track.coordinates.at(-1));
     expect(square.nm).toBe(usual.nm);
     expect(square.obstructionIds).toEqual(usual.obstructionIds);
-    expect(buildGpxExport(days, new Map(data.locations.map((l) => [l.slug, l])), "ready").status).toBe("ready");
+    const result = buildGpxExport(days, new Map(data.locations.map((l) => [l.slug, l])), "ready");
+    if (result.status !== "ready") throw new Error(result.reason);
+    const points = result.routes[0]?.points;
+    expect(points?.at(from === "kingston" ? 0 : -1)).toEqual({
+      name: "Kingston (offshore approach)", coordinates: [-122.498, 47.7916],
+    });
   });
 
 it("leaves a leg that never enters the lanes alone", () => {
@@ -85,7 +90,9 @@ const places = new Map(locations.map((location) => [location.slug, location]));
 // Pin the full GPX lines checked against the ENCs in ADR 0013.
 const trips = [
   { from: "kingston", to: "blake_island", nm: 15.6, via: [],
-    digest: "c7c3fae47c49b3f862b7deab2cb8dc72b2dbc70011f187ec8d440b804fc9472e" },
+    digest: "c622b5d389dc65c4db12060c17dc214fd785e6a8547974e1492ddcef29276348" },
+  { from: "kingston", to: "edmonds", nm: 4.6, via: [],
+    digest: "bc68847cf883dabaee061bb34c46e585a6df785602611094392a222d118e4d42" },
   { from: "anacortes", to: "false_creek", nm: 66.7, via: [],
     digest: "ac79d1caf4e476ff2c292b6d57052944da8a6b5593e9b1e69f1b6eeccbe34ed5" },
   { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
