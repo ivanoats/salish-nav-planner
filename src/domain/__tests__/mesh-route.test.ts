@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildMeshGraph,
@@ -142,4 +143,9 @@ it("keeps depth costs in both networks and leaves Canadian lines out of the US o
   expect(meshPathCoordinates(graph, west, canadian)).toEqual([[0, 0], [2, 0]]);
   expect(meshPathCoordinates(graph, west, end)).toEqual([[0, 0], [1, 1], [2, 0]]);
   expect(meshPathCoordinates(graph, end, west)).toEqual([[2, 0], [1, 1], [0, 0]]);
+});
+
+// Nobody has asked nwcruising.net for permission to redistribute its tables.
+it("keeps published distances out of the committed mesh", () => {
+  expect(readFileSync("public/data/salish-mesh.json", "utf8")).not.toContain("publishedNm");
 });

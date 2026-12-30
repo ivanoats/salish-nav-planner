@@ -666,7 +666,6 @@ interface BuiltEdge {
   readonly reviewed?: true;
   readonly from: string;
   readonly to: string;
-  readonly publishedNm: number;
   line: LonLat[];
   /** Vertices at each end that follow a charted channel and must not move. */
   readonly charted?: readonly [number, number];
@@ -728,7 +727,7 @@ const traceHarbourEdges = (
     const to = bySlug.get(pair.to) as LocationRecord;
     const reviewed = reviewedHarbourEdge(from, to);
     if (reviewed !== null) {
-      edges.push({ from: pair.from, to: pair.to, publishedNm: pair.nm, line: reviewed, reviewed: true });
+      edges.push({ from: pair.from, to: pair.to, line: reviewed, reviewed: true });
       continue;
     }
     // Some legs follow a charted channel to its end, and only the water
@@ -757,7 +756,6 @@ const traceHarbourEdges = (
     edges.push({
       from: pair.from,
       to: pair.to,
-      publishedNm: pair.nm,
       line: [
         ...(leaving ?? [[from.lon, from.lat] as const]),
         ...line,
@@ -1213,7 +1211,6 @@ function traceNetwork(
         id: `edge-${edge.from}-${edge.to}`,
         from: edge.from,
         to: edge.to,
-        publishedNm: edge.publishedNm,
         lengthNm: Math.round(lengthNm(edge.line) * 10) / 10,
       },
       geometry: {
