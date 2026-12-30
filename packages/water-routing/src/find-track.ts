@@ -140,6 +140,9 @@ const matchesExpected = (
 ): boolean => expectedNm === undefined ||
   Math.abs(nm - expectedNm) <= Math.max(LENGTH_TOLERANCE_NM, expectedNm * difference);
 
+/** How far a track is from the expected mileage. Without one, shorter is better. */
+const missBy = ({ expectedNm = 0 }: TrackRequest, { nm }: FoundTrack): number => Math.abs(nm - expectedNm);
+
 /** Whether the track skips a fixed span that the request expects. */
 const dropsFixedSpan = (request: TrackRequest, onTrack: readonly Span[]): boolean =>
   expectedSpans(request).some((span) => !span.opens && !has(onTrack, span.id));
@@ -228,7 +231,7 @@ const findWithoutRetracing = (
   const [first, second] = [again, back].map((steps) =>
     findWithoutRetracing(request, search, [...closed, ...steps], tries - 1));
   if (!first || !second) return first ?? second ?? null;
-  return first.nm <= second.nm ? first : second;
+  return missBy(request, first) <= missBy(request, second) ? first : second;
 };
 
 /**
@@ -240,7 +243,7 @@ const findWithoutRetracing = (
  * clear of the bridge.
  */
 const searchTrack = (request: TrackRequest, mesh: MeshGraph): FoundTrack | null => {
-  const { from, to, expectedSpanIds = [], expectedNm = 0 } = request;
+  const { from, to, expectedSpanIds = [] } = request;
   const expected = new Set(expectedSpanIds);
   const tooLow = tooLowFor(request);
   const unlisted = spansOf(request).filter(({ id, adjacentTo }) =>
@@ -252,8 +255,7 @@ const searchTrack = (request: TrackRequest, mesh: MeshGraph): FoundTrack | null 
   const clear = find([...unlisted, ...tooLow]);
   const under = find(tooLow);
   if (clear === null || under === null) return clear ?? under;
-  const error = ({ nm }: FoundTrack) => Math.abs(nm - expectedNm);
-  return error(clear) <= error(under) + LENGTH_TOLERANCE_NM ? clear : under;
+  return missBy(request, clear) <= missBy(request, under) + LENGTH_TOLERANCE_NM ? clear : under;
 };
 
 /**
