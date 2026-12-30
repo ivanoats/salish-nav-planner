@@ -1,6 +1,7 @@
 {
   "name": "@ivanoats/salish-water-data",
   "version": "0.1.0",
+  "private": true,
   "description": "Navigable water, bridges, tidal passes and shipping lanes for the Salish Sea and the BC Inside Passage. For planning, not for navigation.",
   "keywords": ["salish-sea", "puget-sound", "boating", "marine", "navigation", "geojson"],
   "license": "ODbL-1.0",

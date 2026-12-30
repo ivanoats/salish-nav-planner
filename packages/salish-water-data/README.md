@@ -7,9 +7,9 @@ bridges, tidal passes and shipping lanes. It is the data behind
 It is for planning, not for navigation. The lines clear no rocks and may cross
 shoals. Navigate from current charts.
 
-```bash
-npm install @ivanoats/salish-water-data @ivanoats/water-routing
-```
+This package is not on npm. Its `private` flag stops `npm publish` until it is
+settled that the lines and penalties derived from Canadian depths may be
+published there. See the notice from the Canadian Hydrographic Service below.
 
 ```js
 import { network, spans } from "@ivanoats/salish-water-data";

@@ -1,4 +1,4 @@
-# 0014. Publish the routing engine and its map data as npm packages
+# 0014. Split the routing engine and its map data into npm packages
 
 Status: Accepted for development
 
@@ -20,7 +20,9 @@ Keep two npm workspaces in this repository.
   coordinates. A mileage, the spans to expect and any extra rule are optional.
 - `@ivanoats/salish-water-data` is the data, under the ODbL. Its build copies
   the files from `public/data/`, so there is one source for each. It leaves
-  out nwcruising.net's mileages.
+  out nwcruising.net's mileages. It stays `private`, so that npm refuses to
+  publish it, until it is settled that lines and penalties derived from
+  Canadian Hydrographic Service depths may go there.
 
 The planner keeps everything that names a place. `leg-request.ts` turns a leg
 of the route tables into a request for the engine, including the rules for La

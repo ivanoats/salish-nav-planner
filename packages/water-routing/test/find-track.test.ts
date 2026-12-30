@@ -139,6 +139,23 @@ describe.each(directions)("$name constraints", ({ from, to, reverse }) => {
   });
 });
 
+it("takes the way out of a spur that is closer to the expected distance", () => {
+  // The passage is up a spur. A track can leave it by the east (12 NM) or
+  // reach it from the west (14.4 NM) without turning back.
+  const tip: LonLat = [0.05, 0.04];
+  const spur = buildMeshGraph(network(south, [[0.05, 0], tip],
+    [tip, [0.05, 0.05], [0.1, 0.05], [0.1, 0]], [[0, 0], [0, 0.07], [0.05, 0.07], [0.05, 0.05]]));
+  const trip = { ...ends, passages: [[{ lon: tip[0], lat: tip[1] }]] };
+  const nmFor = (expectedNm?: number) => {
+    const result = findTrack(spur, { ...trip, ...(expectedNm !== undefined && { expectedNm }) });
+    assert(result.status === "found");
+    return result.nm;
+  };
+  expect(nmFor()).toBeCloseTo(12, 1);
+  expect(nmFor(12)).toBeCloseTo(12, 1);
+  expect(nmFor(14.4)).toBeCloseTo(14.4, 1);
+});
+
 it("turns down a searched track far from the expected distance", () => {
   const round = { ...ends, spans: [bridge], airDraftFeet: 60 };
   expect(lineOf({ ...round, expectedNm: 9 })).toEqual(north);
