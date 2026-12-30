@@ -10,9 +10,9 @@ Usage:
     print(result["text"])
 
     # With persistence (Master + Overrides pattern)
-    result = generate_design_system("SaaS dashboard", "My Project", persist=True, output_dir="/path/to/project")
+    result = generate_design_system("SaaS dashboard", "My Project", persist=True, output_dir="my-project")
     result["persistence"]  # {"status": "success"|"skipped_exists", "created_files": [...], ...}
-    result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="/path/to/project")
+    result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="my-project")
 """
 
 import csv
@@ -929,7 +929,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         output_format: "ascii" (default) or "markdown"
         persist: If True, save design system to design-system/ folder
         page: Optional page name for page-specific override file
-        output_dir: Optional output directory (defaults to current working directory)
+        output_dir: Optional subdirectory of the current working directory
         variance: Optional 1-10 DESIGN_VARIANCE dial (1=centered/minimal, 10=bold/asymmetric)
         motion: Optional 1-10 MOTION_INTENSITY dial, pulls a matching GSAP snippet from motion.csv
         density: Optional 1-10 VISUAL_DENSITY dial, overrides the spacing scale (1=spacious, 10=dense)
@@ -1000,7 +1000,7 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     Args:
         design_system: The generated design system dictionary
         page: Optional page name for page-specific override file
-        output_dir: Optional output directory (defaults to current working directory)
+        output_dir: Optional subdirectory of the current working directory
         page_query: Optional query string for intelligent page override generation
         force: If True, overwrite an existing MASTER.md. If False (default) and
                MASTER.md already exists, persistence is skipped so prior design
@@ -1010,7 +1010,10 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
         dict with created file paths and status. status is "skipped_exists" if
         MASTER.md already existed and force was not set.
     """
-    base_dir = Path(output_dir) if output_dir else Path.cwd()
+    workspace = Path.cwd().resolve()
+    base_dir = Path(output_dir or ".").resolve()
+    if not base_dir.is_relative_to(workspace):
+        raise ValueError("Output directory must be inside the working directory")
 
     # Use project name for project-specific folder. Coalesce falsy values
     # (missing key, explicit None, or "") so the .lower() below can't crash.
@@ -1024,8 +1027,11 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
 
     created_files = []
 
-    # Create directories
-    design_system_dir.mkdir(parents=True, exist_ok=True)
+    # A safe slug alone cannot stop an existing symlink from redirecting
+    # the master or page writes. Check both before creating either.
+    for directory in (design_system_dir, pages_dir):
+        if directory.resolve() != directory:
+            raise ValueError("Design-system directories cannot be symlinks")
     pages_dir.mkdir(parents=True, exist_ok=True)
 
     # Exclusive creation makes the default no-overwrite contract safe when

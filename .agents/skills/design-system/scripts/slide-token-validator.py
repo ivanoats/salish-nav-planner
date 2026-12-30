@@ -9,27 +9,10 @@ For new usage, prefer:
   python html-token-validator.py                       # All HTML assets
 """
 
-import sys
-import subprocess
-from pathlib import Path
-
-SCRIPT_DIR = Path(__file__).parent
-UNIFIED_VALIDATOR = SCRIPT_DIR / 'html-token-validator.py'
+from importlib import import_module
 
 
-def main():
-    """Delegate to unified html-token-validator.py with --type slides."""
-    args = sys.argv[1:]
-
-    # If no files specified, default to slides type
-    if not args or all(arg.startswith('-') for arg in args):
-        cmd = [sys.executable, str(UNIFIED_VALIDATOR), '--type', 'slides'] + args
-    else:
-        cmd = [sys.executable, str(UNIFIED_VALIDATOR)] + args
-
-    result = subprocess.run(cmd)
-    sys.exit(result.returncode)
-
-
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    # Use the same argument parser and path checks, without forwarding argv
+    # to a subprocess. The legacy command defaults to slides only.
+    import_module("html-token-validator").main(default_type="slides")

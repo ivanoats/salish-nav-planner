@@ -18,8 +18,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple, Optional
 
-# Project root relative to this script
-PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
+from project_paths import PROJECT_ROOT, project_file
 TOKENS_JSON_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.json'
 TOKENS_CSS_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.css'
 
@@ -79,7 +78,7 @@ def load_css_variables() -> Dict[str, str]:
     """Load CSS variables from design-tokens.css."""
     variables = {}
     if TOKENS_CSS_PATH.exists():
-        content = TOKENS_CSS_PATH.read_text()
+        content = project_file(TOKENS_CSS_PATH, ".css").read_text()
         # Extract --var-name: value patterns
         for match in re.finditer(r'(--[\w-]+):\s*([^;]+);', content):
             variables[match.group(1)] = match.group(2).strip()
@@ -184,18 +183,21 @@ def validate_html(content: str, file_path: Path, verbose: bool = False) -> Valid
 
 def validate_file(file_path: Path, verbose: bool = False) -> ValidationResult:
     """Validate a single HTML file."""
-    if not file_path.exists():
+    try:
+        file_path = project_file(file_path, ".html")
+        content = file_path.read_text(encoding="utf-8")
+    except (OSError, ValueError) as error:
         result = ValidationResult(file_path)
-        result.add_error("File not found")
+        result.add_error(str(error))
         return result
-
-    content = file_path.read_text()
     return validate_html(content, file_path, verbose)
 
 
 def validate_directory(dir_path: Path, verbose: bool = False) -> List[ValidationResult]:
     """Validate all HTML files in a directory."""
     results = []
+    if not dir_path.resolve().is_relative_to(PROJECT_ROOT):
+        raise ValueError("Asset directory must be inside the project")
     if dir_path.exists():
         for html_file in sorted(dir_path.glob('*.html')):
             results.append(validate_file(html_file, verbose))
@@ -257,12 +259,13 @@ def print_summary(all_results: Dict[str, List[ValidationResult]]):
     return total_errors == 0
 
 
-def main():
+def main(default_type="all"):
     """CLI entry point."""
     import argparse
 
     parser = argparse.ArgumentParser(
-        description='Validate HTML assets for design token compliance',
+        description='Validate project HTML assets for design token compliance',
+        allow_abbrev=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -275,7 +278,7 @@ Examples:
     )
     parser.add_argument('files', nargs='*', help='Specific HTML files to validate')
     parser.add_argument('-t', '--type', choices=['slides', 'infographics', 'all'],
-                        default='all', help='Asset type to validate')
+                        default=default_type, help='Asset type to validate')
     parser.add_argument('-v', '--verbose', action='store_true', help='Show warnings')
     parser.add_argument('--colors', action='store_true', help='Print CSS variables from tokens')
     parser.add_argument('--fix', action='store_true', help='Auto-fix issues (experimental)')
@@ -297,16 +300,7 @@ Examples:
 
     # Validate specific files
     if args.files:
-        results = []
-        for file_path in args.files:
-            path = Path(file_path)
-            if path.exists():
-                results.append(validate_file(path, args.verbose))
-            else:
-                result = ValidationResult(path)
-                result.add_error("File not found")
-                results.append(result)
-        all_results['specified'] = results
+        all_results['specified'] = [validate_file(Path(name), args.verbose) for name in args.files]
     else:
         # Validate by type
         types_to_check = ASSET_DIRS.keys() if args.type == 'all' else [args.type]

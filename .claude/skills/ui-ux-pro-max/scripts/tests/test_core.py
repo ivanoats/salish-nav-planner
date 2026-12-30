@@ -251,7 +251,7 @@ class TestDomainDetection(unittest.TestCase):
 
 class TestPersistence(unittest.TestCase):
     def test_concurrent_non_force_persist_has_one_writer(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             search_script = SCRIPTS_DIR / "search.py"
             processes = [subprocess.Popen(
                 [sys.executable, str(search_script), f"saas dashboard {index}",
@@ -269,7 +269,7 @@ class TestPersistence(unittest.TestCase):
             self.assertEqual(statuses.count("skipped_exists"), 7)
 
     def test_persist_then_skip_then_force(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             result = generate_design_system("saas dashboard", "Test Project", persist=True, output_dir=tmp)
             self.assertEqual(result["persistence"]["status"], "success")
             master = Path(result["persistence"]["master_file"])
@@ -304,7 +304,7 @@ class TestPersistence(unittest.TestCase):
             self.assertEqual(result3["persistence"]["status"], "success")
 
     def test_persist_writes_only_under_output_dir(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             generate_design_system("saas dashboard", "Scoped Project", persist=True, output_dir=tmp)
             expected = Path(tmp) / "design-system" / "scoped-project" / "MASTER.md"
             self.assertTrue(expected.exists())

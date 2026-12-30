@@ -8,6 +8,7 @@ Wraps shadcn CLI for programmatic component installation.
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -72,8 +73,10 @@ class ShadcnInstaller:
                 pkg = json.loads(pkg_json.read_text())
                 for section in ("dependencies", "devDependencies"):
                     version = pkg.get(section, {}).get("shadcn")
-                    if version:
-                        return version.lstrip("^~>=<").split()[0]
+                    if isinstance(version, str):
+                        match = re.fullmatch(r"[~^]?(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?)", version)
+                        if match:
+                            return match.group(1)
             except (json.JSONDecodeError, KeyError):
                 pass
         return "2.3.0"  # pinned fallback; update when newer stable release is needed
@@ -93,6 +96,10 @@ class ShadcnInstaller:
         """
         if not components:
             return False, "No components specified"
+
+        # Only registry names, never flags, paths, URLs or package specs.
+        if any(not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) for name in components):
+            return False, "Expected lowercase component names such as button or alert-dialog"
 
         if not self.check_shadcn_config():
             return (
@@ -211,6 +218,7 @@ def main():
     """CLI entry point."""
     parser = argparse.ArgumentParser(
         description="Add shadcn/ui components to your project",
+        allow_abbrev=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -272,9 +280,11 @@ Examples:
 
     args = parser.parse_args()
 
-    # Initialize installer
+    project = (args.project_root or Path.cwd()).resolve()
+    if not project.is_relative_to(Path.cwd().resolve()):
+        parser.error("Project root must be inside the working directory")
     installer = ShadcnInstaller(
-        project_root=args.project_root,
+        project_root=project,
         dry_run=args.dry_run,
     )
 

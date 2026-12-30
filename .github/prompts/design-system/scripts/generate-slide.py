@@ -12,6 +12,8 @@ from html import escape
 from pathlib import Path
 from datetime import datetime
 
+from project_paths import PROJECT_ROOT, project_file
+
 
 def _e(value, default=''):
     """HTML-escape a user-supplied value for safe embedding in HTML content."""
@@ -31,9 +33,9 @@ def _safe_url(url, default='#'):
 # Paths
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR.parent / "data"
-TOKENS_CSS = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.css"
-TOKENS_JSON = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.json"
-OUTPUT_DIR = Path(__file__).resolve().parents[4] / "assets" / "designs" / "slides"
+TOKENS_CSS = PROJECT_ROOT / "assets" / "design-tokens.css"
+TOKENS_JSON = PROJECT_ROOT / "assets" / "design-tokens.json"
+OUTPUT_DIR = PROJECT_ROOT / "assets" / "designs" / "slides"
 
 # ============ BRAND-COMPLIANT SLIDE TEMPLATE ============
 # ALL values reference CSS variables from design-tokens.css
@@ -657,8 +659,8 @@ def generate_deck(slides_data, title="Pitch Deck"):
 
 def main():
     parser = argparse.ArgumentParser(description="Generate brand-compliant slides")
-    parser.add_argument("--json", "-j", help="JSON file with slide data")
-    parser.add_argument("--output", "-o", help="Output HTML file path")
+    parser.add_argument("--json", "-j", help="Project JSON file with slide data")
+    parser.add_argument("--output", "-o", help="Output .html file inside the project")
     parser.add_argument("--demo", action="store_true", help="Generate demo deck")
 
     args = parser.parse_args()
@@ -746,24 +748,26 @@ def main():
 
         html = generate_deck(demo_slides, "ClaudeKit Marketing - Pitch Deck")
 
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        output_path = OUTPUT_DIR / f"demo-pitch-{datetime.now().strftime('%y%m%d')}.html"
-        output_path.write_text(html, encoding='utf-8')
-        print(f"Demo deck generated: {output_path}")
-
+        output = OUTPUT_DIR / f"demo-pitch-{datetime.now().strftime('%y%m%d')}.html"
     elif args.json:
-        with open(args.json, 'r') as f:
-            data = json.load(f)
-
+        try:
+            source = project_file(args.json, ".json")
+            data = json.loads(source.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
         html = generate_deck(data.get('slides', []), data.get('title', 'Presentation'))
-
-        output_path = Path(args.output) if args.output else OUTPUT_DIR / f"deck-{datetime.now().strftime('%y%m%d-%H%M')}.html"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(html, encoding='utf-8')
-        print(f"Deck generated: {output_path}")
-
+        output = args.output or OUTPUT_DIR / f"deck-{datetime.now().strftime('%y%m%d-%H%M')}.html"
     else:
         parser.print_help()
+        return
+
+    try:
+        output_path = project_file(output, ".html")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(html, encoding="utf-8")
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    print(f"Deck generated: {output_path}")
 
 
 if __name__ == "__main__":
