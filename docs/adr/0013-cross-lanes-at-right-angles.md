@@ -7,7 +7,7 @@
 
 The navigation mesh follows the middle of open water, which is where the
 shipping lanes run. Of 4,104 published route rows, each checked in one
-direction with a 50 ft mast, 1,217 have a track that spends more than
+direction with a 50 ft mast, 1,215 have a track that spends more than
 0.05 nautical miles in a lane or separation zone at an angle more than 10
 degrees from square. Many follow a lane for miles.
 
@@ -69,7 +69,7 @@ repair and the whole-leg search.
 
 ## Consequences
 
-- Of the 1,217 rows, 1,215 now cross squarely. Tacoma to Desolation Sound,
+- Of the 1,215 rows, 1,213 now cross squarely. Tacoma to Desolation Sound,
   listed twice, keeps its usual track with a warning. These are single-leg
   checks. A trip can use a different sequence of legs.
 - Independent Shapely intersections on the exported lane polygons found at most
