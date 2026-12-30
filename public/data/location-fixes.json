@@ -1,5 +1,25 @@
 [
   {
+    "slug": "longbranch",
+    "name": "Longbranch, Filucy Bay",
+    "itineraryName": "Longbranch, Filucy Bay (offshore approach)",
+    "region": "US",
+    "lat": 47.209,
+    "lon": -122.75,
+    "requireWaterCell": true,
+    "reason": "End east of the 1.8 m depth area and both pontoons in NOAA ENC US5OLMDF."
+  },
+  {
+    "slug": "narrows_marina",
+    "name": "Narrows Marina",
+    "itineraryName": "Narrows Marina (offshore approach)",
+    "region": "US",
+    "lat": 47.2495,
+    "lon": -122.565,
+    "requireWaterCell": true,
+    "reason": "Keep the shared junction outside the marina and the 0 m depth area in NOAA ENC US5OLMDH."
+  },
+  {
     "slug": "shilshole",
     "name": "Shilshole Bay, Seattle",
     "region": "US",
