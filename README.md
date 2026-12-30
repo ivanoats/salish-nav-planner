@@ -203,6 +203,7 @@ npm run dataset      # fetch hosted route data (needs the R2_* vars)
 npm run build:passes # rebuild public/data/passes.json from NOAA + CHS
 npm run mesh:coastline # cache the OSM shoreline the mesh is traced from
 npm run mesh         # rebuild public/data/salish-mesh.json
+npm run mesh:bridges # redraw only the waters where bridges decide the way (then run mesh:depths)
 npm run mesh:open-water # redo only its straight lines across open water (then run mesh:depths)
 npm run mesh:depths  # redo only its charted depths and deeper ways
 python3 scripts/mesh/traffic-lanes.py CELLS # rebuild public/data/traffic-lanes.json

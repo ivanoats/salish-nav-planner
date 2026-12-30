@@ -18,6 +18,8 @@ export interface Obstruction extends Span {
   readonly name: string;
   /** The locks separate the railroad bridge from the spans east of Salmon Bay. */
   readonly shipCanalSection?: "sound-to-locks" | "locks-to-lake";
+  /** Stops that no other water leads to. */
+  readonly soleAccessTo?: readonly string[];
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
   /** The optional via name distinguishes alternate passages between the same harbours. */
@@ -77,6 +79,7 @@ export const isKnownCrossing = (
 ): boolean => {
   const names = new Set([span.name, ...(span.aliases ?? [])].map(normalizeName));
   return crossesShipCanalSection(span.shipCanalSection, leg) ||
+    (span.soleAccessTo?.some((slug) => slug === leg.from || slug === leg.to) ?? false) ||
     hasReviewedCrossing(span, leg) ||
     leg.via.some((name) => names.has(normalizeName(name)));
 };

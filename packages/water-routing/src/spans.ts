@@ -16,10 +16,19 @@ export interface Span extends Coordinates {
   readonly adjacentTo?: string;
   /** Id of a span on the same stretch of water, so that a track passes both or neither. */
   readonly alongside?: string;
+  /** How close a track has to come to count as passing it, where `SPAN_TRACK_OFFSET_NM` is too wide. */
+  readonly withinNm?: number;
+  /**
+   * True where only the track can tell whether it goes under this span. The
+   * span is then never held against a track for missing from `expectedSpanIds`.
+   */
+  readonly trackOnly?: boolean;
 }
 
 /** A track this close to a span counts as passing it. */
 export const SPAN_TRACK_OFFSET_NM = 0.25;
+
+export const spanOffsetNm = ({ withinNm = SPAN_TRACK_OFFSET_NM }: Pick<Span, "withinNm">): number => withinNm;
 
 /** Whether the span is fixed and too low for a boat this tall. */
 export const blocksPassage = (
@@ -40,10 +49,12 @@ export const spansOnTrack = (
     spans.map((span) => [span.id, projectOntoPolyline(span, line)?.offsetNm ?? Infinity])
   );
   const offsetOf = (id: string) => offsets.get(id) ?? Infinity;
+  const reachOf = new Map(spans.map((span) => [span.id, spanOffsetNm(span)]));
   const reviewedOnTrack = (id: string) =>
-    reviewedSpanIds.includes(id) && offsetOf(id) <= SPAN_TRACK_OFFSET_NM;
-  return spans.filter(({ id, adjacentTo }) => {
-    if (offsetOf(id) > SPAN_TRACK_OFFSET_NM) return false;
+    reviewedSpanIds.includes(id) && offsetOf(id) <= (reachOf.get(id) ?? SPAN_TRACK_OFFSET_NM);
+  return spans.filter((span) => {
+    const { id, adjacentTo } = span;
+    if (offsetOf(id) > spanOffsetNm(span)) return false;
     if (adjacentTo !== undefined && (reviewedOnTrack(adjacentTo) || offsetOf(adjacentTo) < offsetOf(id))) {
       return false;
     }

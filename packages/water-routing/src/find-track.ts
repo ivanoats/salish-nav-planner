@@ -11,7 +11,7 @@ import {
   type MeshGraph,
   type MeshMark,
 } from "./mesh.ts";
-import { blocksPassage, SPAN_TRACK_OFFSET_NM, spansOnTrack, type Span } from "./spans.ts";
+import { blocksPassage, spanOffsetNm, spansOnTrack, type Span } from "./spans.ts";
 import { toPoints, type Coordinates, type Endpoint, type LonLat } from "./types.ts";
 
 /** A track must come this close to every passage in the request. */
@@ -153,7 +153,7 @@ const returnsUnderSpan = (
   line: readonly Coordinates[],
   onTrack: readonly Span[]
 ): boolean => onTrack.some((span) => doubledBackNm(line, span, {
-  withinNm: SAME_WATER_NM, nearNm: SPAN_TRACK_OFFSET_NM,
+  withinNm: SAME_WATER_NM, nearNm: spanOffsetNm(span),
 }) > MAX_RETRACED_NM);
 
 const longestFor = (expectedNm: number) =>
@@ -213,7 +213,8 @@ const checkedDirect = (request: TrackRequest, coordinates: readonly LonLat[]): T
   const { line, spans, nm } = measured(request, coordinates);
   const expected = request.expectedSpanIds === undefined ? null : expectedSpans(request);
   const asExpected = expected === null ||
-    (spans.length === expected.length && spans.every((span) => expected.includes(span)));
+    (expected.every((span) => spans.includes(span)) &&
+      spans.every((span) => span.trackOnly || expected.includes(span)));
   const honest = asExpected && requiredSpans(request).every((span) => has(spans, span.id)) &&
     !missesPassage(request, line) &&
     tooLowFor(request).every((span) => !has(spans, span.id)) && !returnsUnderSpan(line, spans);
@@ -221,14 +222,14 @@ const checkedDirect = (request: TrackRequest, coordinates: readonly LonLat[]): T
 };
 
 const avoiding = (spans: readonly Span[]): MeshMark[] =>
-  spans.map(({ lat, lon }) =>
-    ({ lat, lon, withinNm: SPAN_TRACK_OFFSET_NM * (1 + SEARCH_MARGIN) }));
+  spans.map((span) =>
+    ({ lat: span.lat, lon: span.lon, withinNm: spanOffsetNm(span) * (1 + SEARCH_MARGIN) }));
 
 /** Each required span, then the middle of each passage, without near duplicates. */
 const marksToVisit = (request: TrackRequest): MeshMark[] => {
   const mark = ({ lat, lon }: Coordinates, nm: number): MeshMark =>
     ({ lat, lon, withinNm: nm * (1 - SEARCH_MARGIN) });
-  const spans = requiredSpans(request).map((span) => mark(span, SPAN_TRACK_OFFSET_NM));
+  const spans = requiredSpans(request).map((span) => mark(span, spanOffsetNm(span)));
   const passages = (request.passages ?? []).flatMap((points) => {
     const middle = points[Math.floor(points.length / 2)];
     return middle === undefined ? [] : [mark(middle, PASSAGE_OFFSET_NM)];
@@ -275,8 +276,8 @@ const searchTrack = (request: TrackRequest, mesh: MeshGraph): Track | null => {
   const { from, to, expectedSpanIds = [] } = request;
   const expected = new Set(expectedSpanIds);
   const tooLow = tooLowFor(request);
-  const unlisted = spansOf(request).filter(({ id, adjacentTo }) =>
-    !expected.has(id) && !(adjacentTo !== undefined && expected.has(adjacentTo)));
+  const unlisted = spansOf(request).filter(({ id, adjacentTo, trackOnly }) =>
+    !trackOnly && !expected.has(id) && !(adjacentTo !== undefined && expected.has(adjacentTo)));
   const visit = marksToVisit(request);
   const find = (avoid: readonly Span[]) => findWithoutRetracing(request, (closedSteps) =>
     constrainedPathCoordinates(mesh, from, to, { avoid: avoiding(avoid), visit, closedSteps }));
@@ -298,7 +299,10 @@ const spansBlocking = (request: TrackRequest, mesh: MeshGraph, direct: readonly 
   const low = measured(request, direct).spans.filter(({ id }) => has(tooLow, id));
   if (low.length === 0) return [];
   const around = constrainedPathCoordinates(mesh, from, to, { avoid: avoiding(tooLow), visit: [] });
-  return around !== null && matchesExpected(polylineLengthNm(toPoints(around)), expectedNm) ? [] : low;
+  if (around === null) return low;
+  // A way round that leaves out a passage the request names is another trip.
+  const line = toPoints(around);
+  return matchesExpected(polylineLengthNm(line), expectedNm) && !missesPassage(request, line) ? [] : low;
 };
 
 /**

@@ -55,7 +55,7 @@ has a network for the Salish Sea and the BC Inside Passage. It is not on npm.
 | --- | --- |
 | `from`, `to` | Coordinates of the two ends. An end moves to the nearest water within two miles, unless you set `exact: true`. |
 | `passages` | One list of positions per passage. The track comes within a mile of them all. |
-| `spans` | Every bridge and cable in the area. |
+| `spans` | Every bridge and cable in the area. A track within a quarter mile of one counts as passing it, unless the span sets its own `withinNm`. Set `trackOnly` on a span that `expectedSpanIds` never covers. |
 | `airDraftFeet` | Height that has to fit. Add your own margin, because the engine adds none. |
 | `depthFeet` | Charted depth the boat needs. Add your own margin under the keel. See [Depths](#depths). |
 | `expectedNm` | A published distance. A searched track must then be within 25% or 1 nm of it. |

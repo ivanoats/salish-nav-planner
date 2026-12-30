@@ -133,7 +133,7 @@ const obstructionsOnEdge = (
 
   for (const obstruction of geometry.obstructions) {
     if (obstruction.alongside !== undefined || found.has(obstruction.id)) continue;
-    if (obstruction.shipCanalSection) continue;
+    if (obstruction.shipCanalSection || obstruction.trackOnly) continue;
     if (bypassesAdjacentSpan(obstruction, edge, geometry.obstructions)) continue;
     if (obstruction.lat < minLat || obstruction.lat > maxLat) continue;
     if (obstruction.lon < minLon || obstruction.lon > maxLon) continue;

@@ -51,6 +51,9 @@ export declare const spans: readonly {
   readonly opens: boolean;
   readonly adjacentTo?: string;
   readonly alongside?: string;
+  readonly withinNm?: number;
+  readonly trackOnly?: boolean;
+  readonly soleAccessTo?: readonly string[];
   readonly aliases?: readonly string[];
   readonly note?: string;
 }[];
