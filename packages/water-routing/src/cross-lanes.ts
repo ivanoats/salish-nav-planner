@@ -1,7 +1,7 @@
-import { findTrack, missesPassage, type TrackRequest, type TrackResult } from "./find-track.ts";
+import { findTrack, missesPassage, worthCutting, type TrackRequest, type TrackResult } from "./find-track.ts";
 import { polylineLengthNm, reversedOverlapNm, withoutSpurs } from "./geo.ts";
 import { laneMiles, laneMilesBySegment, type LaneNetwork, type TrafficLanes } from "./lanes.ts";
-import { meshPathCoordinates, type MeshGraph } from "./mesh.ts";
+import { followsEdges, meshPathCoordinates, type MeshGraph } from "./mesh.ts";
 import { spansOnTrack, type Span } from "./spans.ts";
 import { toPoints, type LonLat } from "./types.ts";
 
@@ -135,11 +135,17 @@ export const crossLanesSquarely = (
   search: (mesh: MeshGraph, request: TrackRequest) => TrackResult = findTrack
 ): SquareTrack | null => {
   if (crossesSquarely(line, network.lanes)) return null;
-  // Shortcuts have to save enough to be used, so a track that has none was
-  // better off without them. Redraw it without them too, where that works.
-  const traced = network.withoutShortcuts?.();
-  const keepsToTraced = traced && line.every(([lon, lat]) => traced.mesh.byKey.has(`${lon},${lat}`));
-  return (keepsToTraced ? redrawn(request, line, traced, search) : null) ?? redrawn(request, line, network, search);
+  // Adding rails and removing shortcuts can both change the nearest vertex.
+  // A redraw must start and finish at the same positions as the original.
+  const endpoint = (point: LonLat, end: TrackRequest["from"]) =>
+    ({ ...end, lon: point[0], lat: point[1], exact: true });
+  const fixed = { ...request, from: endpoint(line[0]!, request.from), to: endpoint(line.at(-1)!, request.to) };
+  const full = redrawn(fixed, line, network, search);
+  const traced = network.tracedMesh?.();
+  if (!traced || !network.withoutShortcuts || !followsEdges(traced, fixed.from, fixed.to, line)) return full;
+  const original = redrawn(fixed, line, network.withoutShortcuts(), search);
+  if (!original || !full) return original ?? full;
+  return worthCutting(lengthOf(full.coordinates), lengthOf(original.coordinates)) ? full : original;
 };
 
 const redrawn = (
