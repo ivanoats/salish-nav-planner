@@ -288,12 +288,14 @@ export interface LaneNetwork {
   readonly mesh: MeshGraph;
   /** The same without the network's shortcuts, if it has any. */
   readonly withoutShortcuts?: () => LaneNetwork;
+  /** Traced edges before lane intersections split them. */
+  readonly tracedMesh?: () => MeshGraph;
 }
 
 export const buildLaneNetwork = (mesh: MeshGraph, lanes: TrafficLanes): LaneNetwork => {
   const { withoutShortcuts } = mesh;
   return {
     lanes, mesh: withLaneCrossings(mesh, lanes),
-    ...(withoutShortcuts && { withoutShortcuts: once(() => buildLaneNetwork(withoutShortcuts(), lanes)) }),
+    ...(withoutShortcuts && { tracedMesh: withoutShortcuts, withoutShortcuts: once(() => buildLaneNetwork(withoutShortcuts(), lanes)) }),
   };
 };

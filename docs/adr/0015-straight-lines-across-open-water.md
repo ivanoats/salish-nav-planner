@@ -47,8 +47,15 @@ Figures are for all 4,982 published legs, both ways, with a 50 ft mast.
 - The new lines cross no charted US shallows and no coastline.
 - Legs with over 200 m in charted US shallows fall from 554 to 526. Sixteen
   legs have 56 m more, because they now use the Port Townsend Canal.
-- Port Townsend to Blakely Island Marina now crosses the coastline once, both
-  ways, on a line near the marina that was already in the network.
+- A first build selected a spur that crossed 29.7 m of land on NOAA
+  US5WA1HN (edition 1, update 0). The corrected spur turns north only after
+  clearing the breakwater. The full 34.09 NM Port Townsend to Blakely
+  Island Marina leg via Thatcher Pass cleared land, structures and drying
+  areas in both directions in the 2026-12-30 ENC check. About 187 m remains
+  in a depth band that cannot confirm 8 ft of water. The 32.48 NM Friday
+  Harbor leg from Port Townsend also cleared those checks both ways.
+  The check used the most detailed NOAA coverage at each point, with
+  updates applied. It does not establish navigational clearance.
 - Quarter samples with 30, 60 and 140 ft masts lost no water route and
   went under no fixed bridge that is too low.
 - With right-angle lane crossings on, 950 of 956 sampled legs that need

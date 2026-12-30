@@ -6,6 +6,7 @@ import {
   graphForDepth,
   meshPathCoordinates,
   reviewedPathCoordinates,
+  snappedEnds,
   type MeshGraph,
   type MeshMark,
 } from "./mesh.ts";
@@ -39,6 +40,8 @@ const MAX_RETRACE_TRIES = 3;
  */
 const WORTH_CUTTING_NM = 0.5;
 const WORTH_CUTTING = 0.03;
+export const worthCutting = (candidate: number, traced: number) =>
+  traced - candidate >= Math.max(WORTH_CUTTING_NM, traced * WORTH_CUTTING);
 /** Two passes this close are in the same water, even on separately traced lines. */
 const SAME_WATER_NM = 0.05;
 
@@ -324,12 +327,16 @@ export const findTrack = (network: MeshGraph, request: TrackRequest): TrackResul
 
 /** Uses shortcuts only where they save enough, or where nothing else fits. */
 function search(mesh: MeshGraph, request: TrackRequest): TrackResult {
-  const result = findOn(mesh, request);
-  const traced = mesh.withoutShortcuts && findOn(mesh.withoutShortcuts(), request);
-  if (traced?.status !== "found") return result;
+  if (!mesh.withoutShortcuts || request.reviewedSpanIds?.length) return findOn(mesh, request);
+  const ends = snappedEnds(mesh, request.from, request.to);
+  if (!ends) return { status: "none" };
+  const fixed = { ...request, ...ends };
+  const result = findOn(mesh, fixed);
+  const traced = findOn(mesh.withoutShortcuts(), fixed);
+  if (traced.status !== "found") return result;
   // Shortcuts can also leave nothing that fits, by making it shorter to touch
   // a passage and turn back than to go through.
-  return result.status === "found" && result.nm < traced.nm - Math.max(WORTH_CUTTING_NM, traced.nm * WORTH_CUTTING)
+  return result.status === "found" && worthCutting(result.nm, traced.nm)
     ? result
     : traced;
 }

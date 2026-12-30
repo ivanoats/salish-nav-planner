@@ -324,6 +324,13 @@ export function chartedDeparture(slug: string, line: LonLat[], to?: string): Lon
     return [...approach, ...line.slice(index)];
   };
 
+  // US5WA1HN. The spur must leave the marina through the gap south of
+  // the breakwater before it turns north. The direct chord crosses land.
+  if (slug === "blakely_island_marina" && !to) {
+    return join([[-122.81462, 48.58569], [-122.81515, 48.58584], [-122.8165, 48.58588]],
+      ([lon, lat]) => Math.round(lon * 1e5) === -12281683 && Math.round(lat * 1e5) === 4858631);
+  }
+
   // US5WA1HL. Pass west of the 1.8 m area outside Orcas.
   if (slug === "orcas") {
     return join([[-122.94464, 48.59697], [-122.94565, 48.59682], [-122.94565, 48.59615]],

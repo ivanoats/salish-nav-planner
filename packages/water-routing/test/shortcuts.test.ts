@@ -81,3 +81,40 @@ describe("crossLanesSquarely with shortcuts", () => {
     expect(crossLanesSquarely(request, slant, stuck)?.coordinates).toEqual(level);
   });
 });
+
+describe.each([false, true])("shortcut endpoint and edge identity (reverse=%s)", (reverse) => {
+  const orient = (line: LonLat[]) => reverse ? [...line].reverse() : line;
+  const trip = (line: LonLat[]) => {
+    const at = ([lon, lat]: LonLat) => ({ lon, lat, region: "US" });
+    return { from: at(line[0]!), to: at(line.at(-1)!) };
+  };
+
+  it("keeps the nearest point even when only the shortcut reaches it", () => {
+    const cut: LonLat[] = [[-0.018, 0], [0, 0], [0.2, 0]];
+    const graph = buildMeshGraph({ ...network(straight, cut), usLines: ["traced", "cut"] });
+    const line = orient(cut);
+    const request = trip(line);
+    for (const lat of [0, 0.001]) {
+      const result = findTrack(graph, { ...request, from: { ...request.from, lat }, to: { ...request.to, lat } });
+      expect(result).toMatchObject({ status: "found", coordinates: line });
+    }
+  });
+
+  it("recognizes a shortcut between traced vertices when squaring a crossing", () => {
+    const cut: LonLat[] = [[-0.05, 0], [0.05, 0.08]];
+    const traced: LonLat[] = [cut[0]!, [-0.04, 0.15], [0.04, 0.15], cut[1]!];
+    const graph = buildMeshGraph(network(traced, cut));
+    const lanes: TrafficLanes = {
+      areas: [{ flow: 0, ring: [[-0.01, -0.2], [0.01, -0.2], [0.01, 0.2], [-0.01, 0.2]] }],
+      rails: [[[-0.012, -0.2], [-0.012, 0.2]], [[0.012, -0.2], [0.012, 0.2]]],
+      crossings: [[[-0.012, 0.04], [0.012, 0.04]]],
+    };
+    const line = orient(cut);
+    const request = trip(line);
+    expect(findTrack(graph, request)).toMatchObject({ status: "found", coordinates: line });
+    const square = crossLanesSquarely(request, line, buildLaneNetwork(graph, lanes));
+    assert(square);
+    expect(square.extraNm).toBeLessThan(1);
+    expect(square.coordinates).toContainEqual([0.012, 0.04]);
+  });
+});
