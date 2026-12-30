@@ -645,9 +645,9 @@ separate package, under the ODbL. See
 npm run test:packages # pack both, install them in an empty project, and find a route
 ```
 
-To release, raise the version in the package's `package.json`, then run
-`npm publish --workspace packages/water-routing` (or
-`packages/salish-water-data`).
+To release the engine, raise the version in its `package.json`, then run
+`npm publish --workspace packages/water-routing`. The data package is marked
+`private`, so npm refuses to publish it. Its README says why.
 
 ## License
 

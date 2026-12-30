@@ -79,6 +79,23 @@ export interface LaneMiles {
   readonly obliqueNm: number;
 }
 
+/**
+ * Where a segment meets the edges of the rings, as fractions along it in
+ * order, with both its ends.
+ */
+const cutsAlong = (from: LonLat, to: LonLat, rings: readonly (readonly LonLat[])[]): number[] => {
+  const cuts = new Set([0, 1]);
+  for (const ring of rings) {
+    let previous = ring.at(-1);
+    for (const point of ring) {
+      const hit = previous && meeting(from, to, previous, point);
+      if (hit) cuts.add(hit[0]);
+      previous = point;
+    }
+  }
+  return [...cuts].sort((a, b) => a - b);
+};
+
 /** Miles of one straight segment spent in the lanes, and at the wrong angle. */
 const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
   const box = boxOf([from, to]);
@@ -88,22 +105,12 @@ const inLanes = (from: LonLat, to: LonLat, lanes: TrafficLanes): LaneMiles => {
   // Split at every polygon boundary. Membership is constant between cuts,
   // including where a concave lane is entered more than once. A new mesh
   // vertex must not move the sampling grid and hide a clipped corner.
-  const cuts = new Set([0, 1]);
-  for (const { ring } of near) {
-    let previous = ring.at(-1);
-    for (const point of ring) {
-      if (previous) {
-        const hit = meeting(from, to, previous, point);
-        if (hit) cuts.add(hit[0]);
-      }
-      previous = point;
-    }
-  }
+  const cuts = cutsAlong(from, to, near.map(({ ring }) => ring));
 
   let nm = 0;
   let obliqueNm = 0;
   let start = from;
-  for (const t of [...cuts].sort((a, b) => a - b)) {
+  for (const t of cuts) {
     const end = between(from, to, t);
     // Shared polygon vertices can produce two cuts a few ulps apart.
     const distance = lengthNm(start, end);

@@ -43,10 +43,11 @@ if (result.status === "found") {
 
 Build the graph once and reuse it. The other results are `"blocked"`, with the
 fixed spans that stand in the way, and `"none"`, when the network has no track
-that fits.
+that fits. Two ends that share the same nearest point of the network also give
+`"none"`, because there is no line to draw between them.
 
-For the Salish Sea and the BC Inside Passage, use the network in
-[@ivanoats/salish-water-data](https://www.npmjs.com/package/@ivanoats/salish-water-data).
+[salish-water-data](https://github.com/ivanoats/salish-nav-planner/tree/main/packages/salish-water-data)
+has a network for the Salish Sea and the BC Inside Passage. It is not on npm.
 
 ## Options
 

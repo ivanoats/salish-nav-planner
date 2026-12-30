@@ -10,7 +10,8 @@ export interface Span extends Coordinates {
   readonly opens: boolean;
   /**
    * Id of the main span beside this one, where a small island splits the
-   * channel. A track through either passes close to both.
+   * channel. A track through either passes close to both. Set it on the side
+   * span only, never on both.
    */
   readonly adjacentTo?: string;
   /** Id of a span on the same stretch of water, so that a track passes both or neither. */

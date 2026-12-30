@@ -15,5 +15,5 @@
 | [0011. Search the network for a track that fits each leg](0011-search-for-leg-tracks.md) | Accepted for development |
 | [0012. Route US legs round water NOAA charts as shallow](0012-us-depths-from-noaa-charts.md) | Accepted for development |
 | [0013. Cross shipping lanes at right angles on request](0013-cross-lanes-at-right-angles.md) | Accepted for development |
-| [0014. Publish the routing engine and its map data as npm packages](0014-routing-packages.md) | Accepted for development |
+| [0014. Split the routing engine and its map data into npm packages](0014-routing-packages.md) | Accepted for development |
 | [0015. Cut straight across open water](0015-straight-lines-across-open-water.md) | Accepted for development |
