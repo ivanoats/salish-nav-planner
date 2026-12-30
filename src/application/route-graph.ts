@@ -1,5 +1,5 @@
 import { minutesToHrMin, hrMinToMinutes } from "@/domain/hr-min";
-import { bearingDegrees, haversineNm, projectOntoPolyline } from "@/domain/geo";
+import { bearingDegrees, haversineNm, projectOntoPolyline } from "@ivanoats/water-routing";
 import { airDraftFor, bypassesAdjacentSpan, isKnownCrossing, type Obstruction } from "@/domain/obstruction";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";

@@ -1,11 +1,10 @@
-import { haversineNm } from "./geo";
-import type { Coordinates } from "./location";
-import type { MeshGraph } from "./mesh-route";
-import type { LonLat } from "./route-line";
+import { haversineNm } from "./geo.ts";
+import type { MeshGraph } from "./mesh.ts";
+import type { Coordinates, LonLat } from "./types.ts";
 
 /**
- * Charted traffic separation schemes, from `public/data/traffic-lanes.json`.
- * `scripts/mesh/traffic-lanes.py` builds the file from NOAA charts.
+ * Charted traffic separation schemes, with the lines a track needs to stay
+ * out of them and to cross them at right angles.
  */
 export interface TrafficLanes {
   /** Lanes and separation zones, each with its direction of flow in degrees true. */

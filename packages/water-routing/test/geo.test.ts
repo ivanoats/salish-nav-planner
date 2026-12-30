@@ -8,7 +8,7 @@ import { alongTrackNm,
   projectOntoPolyline,
   reversedOverlapNm,
   withoutSpurs,
-} from "../geo";
+} from "../src/geo.ts";
 
 const SHILSHOLE = { lat: 47.6775, lon: -122.4112 };
 const FRIDAY_HARBOR = { lat: 48.5344, lon: -123.0139 };

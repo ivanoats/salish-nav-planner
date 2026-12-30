@@ -1,22 +1,13 @@
-import { haversineNm, projectOntoPolyline } from "./geo";
-import type { Coordinates, Location } from "./location";
-import type { LonLat } from "./route-line";
+import { haversineNm, projectOntoPolyline } from "./geo.ts";
+import type { Coordinates, Endpoint, LonLat } from "./types.ts";
 
 /**
- * Route geometry taken from `public/data/salish-mesh.json`.
+ * A network of traced, navigable water, and the shortest ways through it.
  *
- * The planner's own tables say how far apart two harbours are and which
- * passages lie between them; they say nothing about the shape of the
- * water, so a leg drawn from its endpoints runs over whatever land is
- * in the way. The mesh is a network of traced, navigable water, and
- * walking it turns a leg into a line a boat could follow.
- *
- * Route *choice* is not this module's business — `route-graph.ts` still
- * decides which harbours a trip visits, from the published distances.
- * This only draws the water between two already-chosen points.
+ * Two lines join only where they share a coordinate exactly.
  */
 
-/** The subset of the mesh file this needs. */
+/** The parts of a GeoJSON network this reads. Points are ignored. */
 export interface MeshFeatureCollection {
   /** IDs of the lines a trip between US harbours may use. */
   readonly usLines?: readonly string[];
@@ -25,6 +16,10 @@ export interface MeshFeatureCollection {
       | { readonly type: "LineString"; readonly coordinates: readonly LonLat[] }
       | { readonly type: "Point"; readonly coordinates: LonLat };
     readonly properties: Readonly<Record<string, unknown>> & {
+      /**
+       * Extra cost by segment index, as a fraction of the segment's length.
+       * Shallow water carries one, so that a search prefers deeper water.
+       */
       readonly segmentPenalties?: Readonly<Record<number, number>>;
     };
   }[];
@@ -117,10 +112,8 @@ function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
 
 /**
  * How far a position may be from the network and still be considered on
- * it. Every harbour in the dataset has a spur terminating on its exact
- * published position, so this only ever catches a point the mesh does
- * not cover — and snapping such a point to the nearest node regardless
- * would draw a confident line from somewhere it never was.
+ * it. Snapping a point further off would draw a confident line from
+ * somewhere it never was.
  */
 const MAX_SNAP_NM = 2;
 
@@ -128,20 +121,15 @@ const MAX_SNAP_NM = 2;
  * Nearest mesh node to a position, or null when the nearest is too far
  * to honestly call the same place.
  *
- * A harbour normally hits its own node exactly — the mesh stores harbour
- * positions to five decimal places and its spurs terminate on them — so
- * the scan is the fallback for everything else.
+ * Networks store positions to five decimal places, so a harbour that ends
+ * a line hits its own node exactly. The scan is for everything else.
  */
-type Endpoint = Coordinates & Partial<Pick<Location, "region" | "itineraryName">>;
-
 const nearestNode = (graph: MeshGraph, at: Endpoint): number | null => {
   const exact = graph.byKey.get(
     key([Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5])
   );
   if (exact !== undefined) return exact;
-  // A named approach promises a particular endpoint in the itinerary and
-  // GPX. Never silently move it to a neighbouring vertex of a stale mesh.
-  if (at.itineraryName !== undefined) return null;
+  if (at.exact) return null;
 
   let best: number | null = null;
   let bestNm = MAX_SNAP_NM;
@@ -195,11 +183,6 @@ class Frontier {
   }
 }
 
-/**
- * The shortest way through the water from one position to another, or
- * null when the mesh cannot serve the pair — which the caller should
- * treat as "fall back to the straight line", not as an error.
- */
 /** Follows the came-from trail back from the goal, and turns it around. */
 const walkBack = (cameFrom: Int32Array, start: number, goal: number): number[] => {
   const path: number[] = [];
@@ -257,6 +240,10 @@ const coordinatesOf = (graph: MeshGraph, path: readonly number[]): LonLat[] =>
     return [at.lon, at.lat] as LonLat;
   });
 
+/**
+ * The shortest way through the water from one position to another, or
+ * null when the mesh cannot serve the pair.
+ */
 export const meshPathCoordinates = (
   mesh: MeshGraph,
   from: Endpoint,
@@ -328,8 +315,7 @@ const findSegmentsNear = (graph: MeshGraph, mark: MeshMark): ReadonlySet<string>
  * The shortest path that stays clear of some marks and comes near others.
  *
  * A search state is a node plus the set of marks already reached, stored as
- * bits. That finds the best order itself, which matters because the route
- * tables list the same passages in either direction.
+ * bits, so it finds the best order itself.
  */
 export const constrainedPathCoordinates = (
   mesh: MeshGraph,

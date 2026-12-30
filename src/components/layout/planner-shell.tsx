@@ -23,10 +23,10 @@ import {
 import { decodeSharedTrip } from "@/application/shareable-trip-url";
 import { buildGpxExport } from "@/application/gpx-export";
 import { isTripStop, type Location, type Waypoint } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@/domain/mesh-route";
+import { buildMeshGraph, type MeshFeatureCollection, type MeshGraph } from "@ivanoats/water-routing";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
-import { buildLaneNetwork, type LaneNetwork, type TrafficLanes } from "@/domain/traffic-lanes";
+import { buildLaneNetwork, type LaneNetwork, type TrafficLanes } from "@ivanoats/water-routing";
 import type { RouteEdge } from "@/domain/route";
 import type { WindZone } from "@/domain/wind-zone";
 

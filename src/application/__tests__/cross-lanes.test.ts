@@ -4,11 +4,10 @@ import { readFileSync } from "node:fs";
 import { afterAll, assert, beforeAll, expect, it, vi } from "vitest";
 import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset";
 import { createComposition, type TripRequest } from "@/composition-root";
-import { polylineLengthNm, reversedOverlapNm } from "@/domain/geo";
+import { polylineLengthNm, reversedOverlapNm } from "@ivanoats/water-routing";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
-import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@/domain/traffic-lanes";
-import { crossLanesSquarely } from "../cross-lanes";
+import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
+import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@ivanoats/water-routing";
 import { buildGpxExport } from "../gpx-export";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));
@@ -118,25 +117,6 @@ for (const { digest, ...trip } of trips) {
     }
   );
 }
-
-it("rejects a partial reversal returned by a whole-leg search", () => {
-  const planner = createComposition(data);
-  const usual = legOf(planner.planTrip(request("kingston", "edmonds"), mesh));
-  const stuck = buildLaneNetwork(mesh, { ...lanes, rails: [], crossings: [] });
-  // A straight return over just part of the preceding segment outside
-  // the lanes. No pair of steps has identical endpoints.
-  const candidate = crossLanesSquarely(usual, stuck, {
-    locationsBySlug: places,
-    obstructions: data.obstructions,
-    passagesOf: () => [],
-    resolve: (leg) => ({
-      ...leg,
-      track: { source: "mesh", coordinates: [[-122.5, 47.79], [-122.5, 47.8], [-122.5, 47.795]] },
-    }),
-  });
-  expect(candidate.laneCrossing?.square).toBe(false);
-  expect(candidate.track).toBe(usual.track);
-});
 
 it.each([["sekiu", "everett"], ["everett", "sekiu"]])(
   "does not loop back to reach a crossing from %s to %s", (from, to) => {

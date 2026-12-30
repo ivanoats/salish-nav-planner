@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { assert, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
 import { buildGpxExport } from "../gpx-export";
 import { buildRouteGraph, rankNextDestinations } from "../route-graph";
 

@@ -1,4 +1,4 @@
-import type { MeshGraph } from "@/domain/mesh-route";
+import type { MeshGraph } from "@ivanoats/water-routing";
 import type { PlannedRoute, RouteLeg } from "@/domain/route";
 
 export type ResolveTrack = (

@@ -1,4 +1,4 @@
-import { haversineNm } from "./geo";
+import { haversineNm } from "@ivanoats/water-routing";
 import type { Coordinates } from "./location";
 
 /**

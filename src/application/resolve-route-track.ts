@@ -1,26 +1,12 @@
-import {
-  missesPassage,
-  returnsUnderSpan,
-  searchTrack,
-  spansBlocking,
-  spansOnLeg,
-  type LegToTrack,
-} from "@/application/find-leg-track";
-import { projectOntoPolyline } from "@/domain/geo";
-import { meshPathCoordinates, reviewedPathCoordinates, type MeshGraph } from "@/domain/mesh-route";
+import { findTrack, projectOntoPolyline, type MeshGraph, type TrackRequest } from "@ivanoats/water-routing";
+import { requestForLeg, trackedLeg } from "@/application/leg-request";
 import type { Coordinates, Location, Waypoint } from "@/domain/location";
-import {
-  blocksPassage,
-  hasReviewedCrossing,
-  spansOnTrack,
-  type Obstruction,
-} from "@/domain/obstruction";
+import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import { isNamedPass, NAMED_PASS_MAX_OFFSET_NM } from "@/domain/pass-transit";
 import { isIllaheeViaAgate, type PlannedRoute, type RouteLeg } from "@/domain/route";
 import { buildDisplayedRouteLineCoordinates, type LonLat } from "@/domain/route-line";
 import { normalizeName } from "@/domain/slug";
-import { strayFromSwinomishChannel } from "@/domain/swinomish-channel";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 
 const asPoints = (line: readonly LonLat[]) => line.map(([lon, lat]) => ({ lon, lat }));
@@ -44,48 +30,6 @@ const needsMesh = (leg: RouteLeg): boolean =>
   (leg.from === "french_creek" && leg.to === "malibu") ||
   (leg.from === "malibu" && leg.to === "french_creek");
 
-const onMesh = (
-  leg: RouteLeg,
-  coordinates: readonly LonLat[],
-  spans: readonly Obstruction[]
-): RouteLeg => ({
-  ...leg,
-  obstructionIds: spans.map(({ id }) => id),
-  track: { source: "mesh", coordinates },
-});
-
-/** The spans passed, if the line keeps to the leg's named passages and its own spans. */
-const spansIfAgreed = (
-  request: LegToTrack,
-  coordinates: readonly LonLat[]
-): readonly Obstruction[] | null => {
-  const line = asPoints(coordinates);
-  const onTrack = spansOnTrack(request.spans, request.leg, line);
-  const onLeg = spansOnLeg(request.leg, request.spans);
-  const sameSpans = onTrack.length === onLeg.length && onTrack.every((span) => onLeg.includes(span));
-  return sameSpans && !missesPassage(request, line) && !returnsUnderSpan(line, onTrack) ? onTrack : null;
-};
-
-const trackOnMesh = (request: LegToTrack, mesh: MeshGraph, approximate: RouteLeg): RouteLeg => {
-  const { leg, from, to, spans } = request;
-  // A stale raster edge can pass near the bridge while crossing land.
-  // Only the reviewed line may satisfy a chart-confirmed crossing.
-  const requiresReview = spans.some((span) => hasReviewedCrossing(span, leg));
-  const direct = requiresReview
-    ? reviewedPathCoordinates(mesh, from, to)
-    : meshPathCoordinates(mesh, from, to);
-  if (direct && !strayFromSwinomishChannel(leg, direct)) {
-    const agreed = spansIfAgreed(request, direct);
-    if (agreed) return onMesh(leg, direct, agreed);
-  }
-  if (requiresReview || !direct) return approximate;
-
-  const found = searchTrack(request, mesh);
-  if (found) return onMesh(leg, found.coordinates, found.spans);
-  const blockedBy = spansBlocking(request, mesh);
-  return blockedBy.length > 0 ? { ...approximate, blockedBy } : approximate;
-};
-
 /** Finds the positions of every passage a leg names. A track must pass them all. */
 export const buildPassageLookup = (
   locationsBySlug: ReadonlyMap<string, Location>,
@@ -94,7 +38,7 @@ export const buildPassageLookup = (
 ) => {
   const index = buildCoordinateIndex([...locationsBySlug.values()], waypoints);
   const corridorsByName = buildCorridorLookup(waypoints);
-  return (leg: RouteLeg): LegToTrack["passages"] => {
+  return (leg: RouteLeg): NonNullable<TrackRequest["passages"]> => {
     const fallbackLine = asPoints(buildDisplayedRouteLineCoordinates(
       { legs: [leg], totalNm: leg.nm, totalHrMin: leg.hrMin }, locationsBySlug, waypoints
     ));
@@ -126,9 +70,6 @@ export const resolveRouteTrack = (
   mastHeightFeet?: number
 ): PlannedRoute => {
   const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
-  const tooLow = mastHeightFeet === undefined
-    ? []
-    : obstructions.filter((span) => blocksPassage(span, mastHeightFeet));
 
   return {
     ...route,
@@ -143,7 +84,13 @@ export const resolveRouteTrack = (
       };
       if (mesh === null || from === undefined || to === undefined) return approximate;
 
-      return trackOnMesh({ leg, from, to, passages: passagesOf(leg), spans: obstructions, tooLow }, mesh, approximate);
+      const found = findTrack(mesh, requestForLeg({
+        leg, from, to, passages: passagesOf(leg), obstructions, mastHeightFeet,
+      }));
+      if (found.status === "found") return trackedLeg(leg, found);
+      return found.status === "blocked"
+        ? { ...approximate, blockedBy: found.spans.map(({ id }) => id) }
+        : approximate;
     }),
   };
 };

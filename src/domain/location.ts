@@ -1,9 +1,8 @@
-export type Region = "US" | "CA";
+import type { Coordinates } from "@ivanoats/water-routing";
 
-export interface Coordinates {
-  readonly lat: number;
-  readonly lon: number;
-}
+export type { Coordinates };
+
+export type Region = "US" | "CA";
 
 export interface Location extends Coordinates {
   readonly slug: string;

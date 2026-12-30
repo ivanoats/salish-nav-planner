@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterEach, assert, expect, it, vi } from "vitest";
 import { loadDataset } from "@/adapters/inbound/next/load-dataset";
-import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
 import { passTransitsForDay } from "@/domain/pass-transit";
 import { buildGpxExport } from "../gpx-export";
 import { resolveRouteTrack } from "../resolve-route-track";

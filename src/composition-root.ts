@@ -6,6 +6,7 @@ import {
   type DayPassTransits,
 } from "@/application/day-conditions";
 import { crossLanesSquarely, rememberLaneCrossings } from "@/application/cross-lanes";
+import { requestForLeg } from "@/application/leg-request";
 import { candidatesForDay, type PlanTripInput } from "@/application/plan-trip";
 import { planTrackedTrip } from "@/application/plan-tracked-trip";
 import { rememberTracks } from "@/application/remember-tracks";
@@ -18,12 +19,12 @@ import {
 import type { LocationRepository } from "@/application/ports/location-repository";
 import type { IsoDate } from "@/domain/calendar";
 import type { Location, Waypoint } from "@/domain/location";
-import type { MeshGraph } from "@/domain/mesh-route";
+import type { MeshGraph } from "@ivanoats/water-routing";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import type { PlannedRoute, RouteEdge } from "@/domain/route";
 import type { CurrentEvent } from "@/domain/tidal";
-import type { LaneNetwork } from "@/domain/traffic-lanes";
+import type { LaneNetwork } from "@ivanoats/water-routing";
 import type { TripDay } from "@/domain/trip";
 import type { WindField } from "@/domain/wind-field";
 import type { WindZone } from "@/domain/wind-zone";
@@ -102,14 +103,12 @@ export const createComposition = ({
   ));
   const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
   const crossLanes = rememberLaneCrossings((leg, network, mastHeightFeet) =>
-    crossLanesSquarely(leg, network, {
-      locationsBySlug,
-      obstructions,
-      passagesOf,
-      resolve: (candidate) => resolveRouteTrack(
-        { legs: [candidate], totalNm: candidate.nm, totalHrMin: candidate.hrMin },
-        locationsBySlug, waypoints, passes, obstructions, network.mesh, mastHeightFeet
-      ).legs[0] ?? candidate,
+    crossLanesSquarely(leg, network, (candidate) => {
+      const from = locationsBySlug.get(candidate.from);
+      const to = locationsBySlug.get(candidate.to);
+      return from && to
+        ? requestForLeg({ leg: candidate, from, to, passages: passagesOf(candidate), obstructions, mastHeightFeet })
+        : null;
     }));
   const trackedTrip = (input: TripRequest, mesh: MeshGraph | null) =>
     planTrackedTrip({ ...input, graph }, (route) => resolve(route, mesh, input.mastHeightFeet));

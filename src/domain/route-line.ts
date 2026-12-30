@@ -1,11 +1,10 @@
-import { alongTrackNm, haversineNm } from "./geo";
+import { alongTrackNm, haversineNm, type LonLat } from "@ivanoats/water-routing";
 import type { Coordinates, Location, Waypoint } from "./location";
 import type { PlannedRoute } from "./route";
 import { normalizeName } from "./slug";
 import { buildCoordinateIndex } from "./via-resolution";
 
-/** [lon, lat] as GeoJSON expects. */
-export type LonLat = readonly [number, number];
+export type { LonLat };
 
 const toLonLat = (c: Coordinates): LonLat => [c.lon, c.lat];
 

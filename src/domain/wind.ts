@@ -1,4 +1,4 @@
-import { angleBetweenDegrees } from "./geo";
+import { angleBetweenDegrees } from "@ivanoats/water-routing";
 import type { IsoDate } from "./calendar";
 
 export interface Wind {

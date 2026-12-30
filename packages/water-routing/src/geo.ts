@@ -1,4 +1,4 @@
-import type { Coordinates } from "./location";
+import type { Coordinates } from "./types.ts";
 
 /** Mean Earth radius in nautical miles. */
 const EARTH_RADIUS_NM = 3440.065;
@@ -47,9 +47,8 @@ export const angleBetweenDegrees = (a: number, b: number): number => {
 /**
  * Local flat-earth projection about `origin`, in nautical miles. Over
  * the few tens of miles a single route leg spans, the error against a
- * great circle is far smaller than the precision of the underlying
- * distance tables, and it makes the projection-onto-a-segment maths
- * below plain 2D geometry.
+ * great circle is small, and it makes the projection-onto-a-segment
+ * maths below plain 2D geometry.
  */
 const project = (point: Coordinates, origin: Coordinates): readonly [number, number] => {
   const nmPerDegreeLat = 60;
@@ -61,10 +60,8 @@ const project = (point: Coordinates, origin: Coordinates): readonly [number, num
  * How far along the `from`→`to` axis a point falls, in nautical miles,
  * measured from `from`. Negative when the point lies behind it.
  *
- * Exists to put a leg's via notes into travel order. The route tables
- * name a passage the same way whichever direction you transit it, so a
- * southbound leg can arrive with its notes listed backwards; drawing them
- * in that order sends the line up the sound and back down again.
+ * Puts named passages into travel order. A list that is the same in both
+ * directions would otherwise send a line up a sound and back down again.
  */
 export const alongTrackNm = (
   point: Coordinates,

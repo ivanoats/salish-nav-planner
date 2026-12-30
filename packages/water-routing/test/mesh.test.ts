@@ -3,8 +3,8 @@ import {
   buildMeshGraph,
   meshPathCoordinates,
   type MeshFeatureCollection,
-} from "../mesh-route";
-import type { Location } from "../location";
+} from "../src/mesh.ts";
+import type { Endpoint } from "../src/types.ts";
 
 /**
  * A toy mesh shaped like the real one: two harbours joined by a dogleg
@@ -39,17 +39,11 @@ const mesh: MeshFeatureCollection = {
   ],
 };
 
-const at = (slug: string, lon: number, lat: number): Location => ({
-  slug,
-  name: slug,
-  region: "US",
-  lon,
-  lat,
-});
+const at = (lon: number, lat: number): Endpoint => ({ region: "US", lon, lat });
 
-const west = at("west", 0, 0);
-const east = at("east", 2, 1);
-const marooned = at("marooned", 5, 5);
+const west = at(0, 0);
+const east = at(2, 1);
+const marooned = at(5, 5);
 
 describe("buildMeshGraph", () => {
   it("treats a coordinate shared between features as one node", () => {
@@ -137,7 +131,7 @@ it("keeps depth costs in both networks and leaves Canadian lines out of the US o
     ],
     usLines: ["shortcut", "detour"],
   });
-  const end = at("end", 2, 0);
+  const end = at(2, 0);
   const canadian = { ...end, region: "CA" as const };
   expect(meshPathCoordinates(graph, west, canadian)).toEqual([[0, 0], [2, 0]]);
   expect(meshPathCoordinates(graph, west, end)).toEqual([[0, 0], [1, 1], [2, 0]]);

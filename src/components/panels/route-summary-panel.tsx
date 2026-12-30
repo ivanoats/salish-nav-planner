@@ -5,7 +5,7 @@ import { PassTransitList } from "./pass-transit-list";
 import { WindBadge } from "./wind-badge";
 import { formatDayLabel } from "@/domain/calendar";
 import { formatClock } from "@/domain/clock";
-import { bearingDegrees } from "@/domain/geo";
+import { bearingDegrees } from "@ivanoats/water-routing";
 import { nmToHrMin } from "@/domain/hr-min";
 import { clearanceVerdict, crossingNote, type Obstruction } from "@/domain/obstruction";
 import type { DayConditions } from "@/application/day-conditions";

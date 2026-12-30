@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset";
 import { createComposition } from "@/composition-root";
 import { useTripPlan } from "@/components/use-trip-plan";
-import { buildMeshGraph } from "@/domain/mesh-route";
+import { buildMeshGraph } from "@ivanoats/water-routing";
 import { buildRouteGraph, findRoute, shortestDistancesFrom } from "../route-graph";
 import { decodeSharedTrip, encodeSharedTrip } from "../shareable-trip-url";
 

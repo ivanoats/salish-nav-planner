@@ -1,4 +1,4 @@
-import { bearingDegrees, polylineLengthNm, projectOntoPolyline } from "./geo";
+import { bearingDegrees, polylineLengthNm, projectOntoPolyline } from "@ivanoats/water-routing";
 import { buildDisplayedRouteLineCoordinates, type LonLat } from "./route-line";
 import { normalizeName } from "./slug";
 import type { Coordinates, Location, Waypoint } from "./location";
