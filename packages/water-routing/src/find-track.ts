@@ -342,7 +342,12 @@ function search(mesh: MeshGraph, request: TrackRequest): TrackResult {
   const fixed = { ...request, ...ends };
   const result = findOn(mesh, fixed);
   const traced = findOn(mesh.withoutShortcuts(), fixed);
-  if (traced.status !== "found") return result;
+  if (traced.status !== "found") {
+    if (result.status === "found") return result;
+    // An end can lie nearest to a shortcut that does not fit the request.
+    const resnapped = findOn(mesh.withoutShortcuts(), request);
+    return resnapped.status === "found" ? resnapped : result;
+  }
   // Shortcuts can also leave nothing that fits, by making it shorter to touch
   // a passage and turn back than to go through.
   return result.status === "found" && worthCutting(result.nm, traced.nm)

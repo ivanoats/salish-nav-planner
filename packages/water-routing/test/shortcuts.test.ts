@@ -43,6 +43,15 @@ describe("shortcuts", () => {
     expect(lineOn(network(roundBy(0.05), straight), { passages: [passage] })).toEqual(roundBy(0.05));
   });
 
+  it("do not strand a trip that starts nearest to one, where only the other lines fit", () => {
+    const cut: LonLat[] = [[-0.01, 0], [0.2, 0]];
+    const passages = [[{ lon: 0.1, lat: 0.05 }]];
+    const near = { lon: -0.01, lat: 0 };
+    expect(lineOn(network(roundBy(0.05), cut), { from: near, passages })).toEqual(roundBy(0.05));
+    expect(lineOn(network(roundBy(0.05), cut), { from: ends.to, to: near, passages }))
+      .toEqual(roundBy(0.05).toReversed());
+  });
+
   it("do not join the US network unless it lists them", () => {
     const us = { from: { ...ends.from, region: "US" as const }, to: { ...ends.to, region: "US" as const } };
     const features = network(roundBy(0.05), straight);

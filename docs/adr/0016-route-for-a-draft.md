@@ -51,6 +51,26 @@ The build keeps short encounters, including those spread across several
 segments. A warning marks the shallowest encounter. A missing depth entry can
 mean deep water or missing coverage.
 
+### Published legs
+
+4,104 published legs, one way each, with a 50 ft mast, against the same boat with
+no draft set. 112 of them have no water route either way.
+
+| Draft | Legs lost | Over 1 NM longer | Longest increase | With a warning | Warned over 0.5 NM from the ends |
+| --- | --- | --- | --- | --- | --- |
+| 4 ft | 16 | 0 | 0.9 NM | 1,292 | 252 |
+| 6 ft | 16 | 15 | 4.0 NM | 1,937 | 749 |
+| 8 ft | 16 | 31 | 7.9 NM | 2,005 | 711 |
+| 10 ft | 16 | 31 | 7.9 NM | 2,030 | 711 |
+| 11 ft | 232 | 60 | 6.5 NM | 1,939 | 712 |
+
+- The 16 legs all go to South Park, on the Duwamish. The traced line crosses the
+  shore beside the East Waterway, so the depth limit closes it. No deeper way
+  replaces it: the East Waterway has fixed bridges with no charted clearance, and
+  the mouth of the West Waterway is an area with restricted entry (33 CFR
+  165.1340). South Park needs a line drawn from the charts, with its bridges.
+- An 11 ft draft needs 13 ft, so every 6 to 12 ft band away from the ends closes.
+
 ### Two-way checks on 2026-12-30
 
 We screened the direct legs in both directions with a 50 ft mast and drafts
