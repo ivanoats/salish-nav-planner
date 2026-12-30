@@ -1,7 +1,7 @@
-import { findTrack, missesPassage, type TrackRequest, type TrackResult } from "./find-track.ts";
+import { findTrack, missesPassage, worthCutting, type TrackRequest, type TrackResult } from "./find-track.ts";
 import { polylineLengthNm, reversedOverlapNm, withoutSpurs } from "./geo.ts";
 import { laneMiles, laneMilesBySegment, type LaneNetwork, type TrafficLanes } from "./lanes.ts";
-import { meshPathCoordinates, type MeshGraph } from "./mesh.ts";
+import { followsEdges, meshPathCoordinates, type MeshGraph } from "./mesh.ts";
 import { spansOnTrack, type Span } from "./spans.ts";
 import { toPoints, type LonLat } from "./types.ts";
 
@@ -135,6 +135,25 @@ export const crossLanesSquarely = (
   search: (mesh: MeshGraph, request: TrackRequest) => TrackResult = findTrack
 ): SquareTrack | null => {
   if (crossesSquarely(line, network.lanes)) return null;
+  // Adding rails and removing shortcuts can both change the nearest vertex.
+  // A redraw must start and finish at the same positions as the original.
+  const endpoint = (point: LonLat, end: TrackRequest["from"]) =>
+    ({ ...end, lon: point[0], lat: point[1], exact: true });
+  const fixed = { ...request, from: endpoint(line[0]!, request.from), to: endpoint(line.at(-1)!, request.to) };
+  const full = redrawn(fixed, line, network, search);
+  const traced = network.tracedMesh?.();
+  if (!traced || !network.withoutShortcuts || !followsEdges(traced, fixed.from, fixed.to, line)) return full;
+  const original = redrawn(fixed, line, network.withoutShortcuts(), search);
+  if (!original || !full) return original ?? full;
+  return worthCutting(lengthOf(full.coordinates), lengthOf(original.coordinates)) ? full : original;
+};
+
+const redrawn = (
+  request: TrackRequest,
+  line: readonly LonLat[],
+  network: LaneNetwork,
+  search: (mesh: MeshGraph, request: TrackRequest) => TrackResult
+): SquareTrack | null => {
   const turnsBack = (coordinates: readonly LonLat[]) =>
     reversedOverlapNm(toPoints(coordinates)) > reversedOverlapNm(toPoints(line)) + MAX_ADDED_BACKTRACK_NM;
 

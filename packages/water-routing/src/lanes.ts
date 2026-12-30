@@ -1,5 +1,5 @@
 import { haversineNm } from "./geo.ts";
-import type { MeshGraph } from "./mesh.ts";
+import { once, type MeshGraph } from "./mesh.ts";
 import type { Coordinates, LonLat } from "./types.ts";
 
 /**
@@ -284,7 +284,16 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
 export interface LaneNetwork {
   readonly lanes: TrafficLanes;
   readonly mesh: MeshGraph;
+  /** The same without the network's shortcuts, if it has any. */
+  readonly withoutShortcuts?: () => LaneNetwork;
+  /** Traced edges before lane intersections split them. */
+  readonly tracedMesh?: () => MeshGraph;
 }
 
-export const buildLaneNetwork = (mesh: MeshGraph, lanes: TrafficLanes): LaneNetwork =>
-  ({ lanes, mesh: withLaneCrossings(mesh, lanes) });
+export const buildLaneNetwork = (mesh: MeshGraph, lanes: TrafficLanes): LaneNetwork => {
+  const { withoutShortcuts } = mesh;
+  return {
+    lanes, mesh: withLaneCrossings(mesh, lanes),
+    ...(withoutShortcuts && { tracedMesh: withoutShortcuts, withoutShortcuts: once(() => buildLaneNetwork(withoutShortcuts(), lanes)) }),
+  };
+};

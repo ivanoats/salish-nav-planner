@@ -106,9 +106,15 @@ measure the polyline. The itinerary still uses published distances.
 | Endpoints | Track (NM) | Depth screen |
 | --- | ---: | --- |
 | French Creek and Malibu Rapids via Pender Harbour | 64.26 | NONNA, 14.37 NM unknown |
-| Tsehum Harbour and Victoria | 26.49 | NONNA, full sampled coverage |
-| Friday Harbor and Port Angeles | 47.53 | NOAA ENC depth areas |
-| Friday Harbor and Sekiu | 76.94 | NOAA ENC depth areas |
+| Tsehum Harbour and Victoria | 24.81 | NONNA, full sampled coverage |
+| Friday Harbor and Port Angeles | 36.78 | NOAA ENC depth areas |
+| Friday Harbor and Sekiu | 66.74 | NOAA ENC depth areas |
+
+The last three changed with the [open water lines][open-water] and were
+checked again on 2026-12-30 against NONNA and the NOAA ENCs. The OpenFreeMap
+check below was of the earlier tracks.
+
+[open-water]: gpx-route-verification.md#tracks-changed-by-open-water-lines
 
 OpenFreeMap found no land intersection on the eight tracks at a zero-metre
 threshold. Intersecting each segment with the NONNA shallow grid found no

@@ -21,6 +21,11 @@ export interface MeshFeatureCollection {
        * Shallow water carries one, so that a search prefers deeper water.
        */
       readonly segmentPenalties?: Readonly<Record<number, number>>;
+      /**
+       * True for a line that only saves distance. `findTrack` uses these where
+       * they save enough to be worth leaving the other lines.
+       */
+      readonly shortcut?: boolean;
     };
   }[];
 }
@@ -35,6 +40,8 @@ export interface MeshGraph {
   readonly nodes: readonly Node[];
   /** The network for a trip between US harbours. */
   readonly us?: () => MeshGraph;
+  /** The network without its shortcuts, if it has any. */
+  readonly withoutShortcuts?: () => MeshGraph;
   /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
   readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
   /** Node index by the original "lon,lat" coordinate pair. */
@@ -51,19 +58,32 @@ const pairKey = (from: LonLat, to: LonLat) => `${key(from)}|${key(to)}`;
  * first coordinate *is* a coordinate of the corridor it hangs off.
  */
 export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
-  const graph = indexMesh(mesh);
-  const { usLines } = mesh;
-  if (!usLines) return graph;
-  // Construct the second index only when a US-only trip needs it. Substituting
-  // geometry after the search would leave the wrong junctions in the path.
-  let us: MeshGraph | undefined;
-  const usGraph = () => {
-    if (us) return us;
-    const ids = new Set<unknown>(usLines);
-    us = indexMesh({ features: mesh.features.filter(({ properties }) => ids.has(properties.id)) });
-    return us;
+  const { usLines, features } = mesh;
+  // Construct each further index only when a trip needs it.
+  const traced = features.filter(({ properties }) => properties.shortcut !== true);
+  return {
+    ...indexMesh(mesh),
+    ...(traced.length < features.length && {
+      withoutShortcuts: once(() => buildMeshGraph({ ...mesh, features: traced })),
+    }),
+    // Substituting geometry after the search would leave the wrong junctions
+    // in the path, so US trips search a network of their own.
+    ...(usLines && {
+      us: once(() => {
+        const ids = new Set<unknown>(usLines);
+        return indexMesh({ features: features.filter(({ properties }) => ids.has(properties.id)) });
+      }),
+    }),
   };
-  return { ...graph, us: usGraph };
+};
+
+/** Makes a value the first time it is asked for, and keeps it. */
+export const once = <T>(make: () => T): (() => T) => {
+  let made: { readonly value: T } | undefined;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
 };
 
 function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
@@ -225,6 +245,27 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
 
 const graphFor = (mesh: MeshGraph, from: Endpoint, to: Endpoint): MeshGraph =>
   from.region === "US" && to.region === "US" ? mesh.us?.() ?? mesh : mesh;
+
+/** Resolve both endpoints once, before comparing networks with different vertices. */
+export const snappedEnds = (mesh: MeshGraph, from: Endpoint, to: Endpoint) => {
+  const graph = graphFor(mesh, from, to);
+  const snap = (point: Endpoint) => {
+    const index = nearestNode(graph, point);
+    return index === null ? null : { ...point, ...graph.nodes[index]!.at, exact: true };
+  };
+  const start = snap(from), finish = snap(to);
+  return start && finish ? { from: start, to: finish } : null;
+};
+
+/** Lane intersections can split a traced edge, so test the original network. */
+export const followsEdges = (mesh: MeshGraph, from: Endpoint, to: Endpoint, line: readonly LonLat[]) => {
+  const graph = graphFor(mesh, from, to);
+  return line.slice(1).every((point, i) => {
+    const start = graph.byKey.get(key(line[i]!));
+    const end = graph.byKey.get(key(point));
+    return start !== undefined && graph.nodes[start]!.edges.some((edge) => edge.to === end);
+  });
+};
 
 export const reviewedPathCoordinates = (mesh: MeshGraph, from: Endpoint, to: Endpoint) =>
   graphFor(mesh, from, to).reviewed.get(pairKey([from.lon, from.lat], [to.lon, to.lat]));

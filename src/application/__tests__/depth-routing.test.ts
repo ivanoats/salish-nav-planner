@@ -30,11 +30,11 @@ const cases = [
   { from: "french_creek", to: "malibu", via: ["Pender Harbour"], nm: 63.7,
     digest: "86b1facb0195f8b58501bbc8045801a5671e59716b7e434ae56e2cfef3863c6d" },
   { from: "tsehum_hbr", to: "victoria", via: [], nm: 25,
-    digest: "76788270087a27eb9d42aae058a1bb3546b66e2165b8c4bc70c2f9e72b54772d" },
+    digest: "64979aa290fb5c532ce14f8e864764c1d8f0344c9c93c6a874b6c2c282b7510e" },
   { from: "friday", to: "port_angeles", via: ["San Juan Channel"], nm: 36.7,
-    digest: "d6f8de2e09ceaaea04f793b11496fa44e10e39b5a257d918db0db5434786ac27" },
+    digest: "e5479fbb47c561fa76afc5bd816f370be0f90633f7e29b7a317da161fbe7dda2" },
   { from: "friday", to: "sekiu", via: [], nm: 64.2,
-    digest: "0a018e8e67a445a1f953400c1385e488a1ca0c718f68a07f5023db1686c1b1ac" },
+    digest: "9475fe74f3312f5624f14e2ebe475f48883cd53738c9e102af50818534a6f491" },
 ];
 
 for (const edge of cases) {

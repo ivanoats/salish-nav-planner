@@ -20,22 +20,26 @@ OUT = HERE.parents[1] / "data/nonna-canada-bc/shoals.json"
 STEP = 0.001  # Degrees. NONNA-100 cells south of 68 N, centred on multiples.
 
 
-def shoals(directory, positive, min_depth=review.MIN_DEPTH):
-    """Return sorted (x, y) of shallow cells, counted in steps from 0,0."""
+def depths(directory, positive):
+    """Yield (first x, last y, depths) of each tile, counted in steps from 0,0. No data is NaN."""
     if positive not in ("down", "up"):
         raise ValueError("Expected positive down or up")
-    found = set()
     for tile in review.read_tiles(directory):
         x0, y0 = (tile.west + STEP / 2) / STEP, (tile.north - STEP / 2) / STEP
         if abs(tile.dx - STEP) > 1e-9 or abs(tile.dy - STEP) > 1e-9 or abs(x0 - round(x0)) + abs(y0 - round(y0)) > 0.02:
             raise ValueError(f"Expected NONNA-100 cells centred on multiples of {STEP}: {tile.path}")
         with rasterio.open(tile.path) as src:
             depth = src.read(1, masked=True).astype(float).filled(np.nan)
-        if positive == "up":
-            depth = -depth
+        yield round(x0), round(y0), -depth if positive == "up" else depth
+
+
+def shoals(directory, positive, min_depth=review.MIN_DEPTH):
+    """Return sorted (x, y) of shallow cells, counted in steps from 0,0."""
+    found = set()
+    for x0, y0, depth in depths(directory, positive):
         # NaN compares false: no data is unknown, not shallow.
         row, col = np.nonzero(depth < min_depth)
-        found.update(zip((round(x0) + col).tolist(), (round(y0) - row).tolist()))
+        found.update(zip((x0 + col).tolist(), (y0 - row).tolist()))
     return sorted(found)
 
 

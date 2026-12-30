@@ -89,10 +89,9 @@ describe.each([
   });
 });
 
-it("takes a tall rig from Port Ludlow to Sequim round Marrowstone Island", () => {
-  const edge = { from: "port_ludlow", to: "sequim", nm: 29.5, via: [] };
-  expect(legFor(edge, 50)?.obstructionIds).toEqual(["port-townsend-canal"]);
-  const leg = legFor(edge, 60);
+// The way outside is 1.2 NM shorter than the canal, so a low rig takes it too.
+it.each([50, 60])("goes from Port Ludlow to Sequim round Marrowstone Island with a %s ft mast", (mast) => {
+  const leg = legFor({ from: "port_ludlow", to: "sequim", nm: 29.5, via: [] }, mast);
   expect(leg?.obstructionIds).toEqual([]);
   expect(leg?.track?.source).toBe("mesh");
   expect(Math.max(...(leg?.track?.coordinates ?? []).map(([lon]) => lon))).toBeGreaterThan(-122.67);

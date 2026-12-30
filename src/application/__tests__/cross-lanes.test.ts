@@ -75,7 +75,9 @@ it("leaves a leg that never enters the lanes alone", () => {
 it("says so when no square track fits, and keeps the usual one", () => {
   const planner = createComposition(data);
   const usual = legOf(planner.planTrip(request("kingston", "edmonds"), mesh));
-  const stuck = buildLaneNetwork(mesh, { ...lanes, rails: [], crossings: [] });
+  // The open water shortcuts would give it a square way across.
+  assert.isDefined(mesh.withoutShortcuts);
+  const stuck = buildLaneNetwork(mesh.withoutShortcuts(), { ...lanes, rails: [], crossings: [] });
   const leg = legOf(planner.planTrip(request("kingston", "edmonds"), mesh, stuck));
   expect(leg.track).toEqual(usual.track);
   expect(leg.laneCrossing).toEqual({ square: false, extraNm: 0 });
@@ -98,12 +100,13 @@ const trips = [
     digest: "c622b5d389dc65c4db12060c17dc214fd785e6a8547974e1492ddcef29276348" },
   { from: "kingston", to: "edmonds", nm: 4.6, via: [],
     digest: "bc68847cf883dabaee061bb34c46e585a6df785602611094392a222d118e4d42" },
-  { from: "anacortes", to: "false_creek", nm: 66.7, via: [],
-    digest: "ac79d1caf4e476ff2c292b6d57052944da8a6b5593e9b1e69f1b6eeccbe34ed5" },
+  // Its usual track passes outside the lanes, so nothing has to be redrawn.
+  { from: "anacortes", to: "false_creek", nm: 66.7, via: [], unchanged: true,
+    digest: "ce9d70decc0f491b27df69c799dc5ddee064b7d92e98b887f17a8cf6257bc3c9" },
   { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
     digest: "28ea68ae62ea1e43f43709843086f621c9c8d6b4db72d58cb0f2ca4aa7bb246e" },
 ];
-for (const { digest, ...trip } of trips) {
+for (const { digest, unchanged, ...trip } of trips) {
   it.each([[trip.from, trip.to], [trip.to, trip.from]])(
     "exports %s to %s without reversing or crossing obliquely", (from, to) => {
       const planner = createComposition({
@@ -115,7 +118,7 @@ for (const { digest, ...trip } of trips) {
       if (result.status !== "ready") throw new Error(result.reason);
       const points = result.routes[0]?.points.map((p) => p.coordinates);
       assert.isDefined(points);
-      expect(leg.laneCrossing?.square).toBe(true);
+      expect(leg.laneCrossing?.square).toBe(unchanged ? undefined : true);
       expect(reversedOverlapNm(points.map(([lon, lat]) => ({ lon, lat })))).toBeLessThanOrEqual(0.1);
       expect(laneMiles(points, lanes).obliqueNm).toBe(0);
       const ordered = from === trip.from ? points : points.toReversed();

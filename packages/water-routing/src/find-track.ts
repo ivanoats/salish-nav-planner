@@ -3,6 +3,7 @@ import {
   constrainedPathCoordinates,
   meshPathCoordinates,
   reviewedPathCoordinates,
+  snappedEnds,
   type MeshGraph,
   type MeshMark,
 } from "./mesh.ts";
@@ -30,6 +31,14 @@ const LENGTH_TOLERANCE_NM = 1;
 const MAX_RETRACED_NM = 0.1;
 /** How many times to search again after a track that retraces. */
 const MAX_RETRACE_TRIES = 3;
+/**
+ * Leave the traced lines for shortcuts only to save this many miles and this
+ * share of the track. The traced lines keep to named channels.
+ */
+const WORTH_CUTTING_NM = 0.5;
+const WORTH_CUTTING = 0.03;
+export const worthCutting = (candidate: number, traced: number) =>
+  traced - candidate >= Math.max(WORTH_CUTTING_NM, traced * WORTH_CUTTING);
 /** Two passes this close are in the same water, even on separately traced lines. */
 const SAME_WATER_NM = 0.05;
 
@@ -276,9 +285,30 @@ const spansBlocking = (request: TrackRequest, mesh: MeshGraph, direct: readonly 
  * Finds a track through the water that fits the request.
  *
  * It takes the shortest line where that agrees with the passages and spans,
- * and searches for one that does where it disagrees.
+ * and searches for one that does where it disagrees. Shortcuts are used only
+ * where they save enough, or where nothing else fits.
  */
 export const findTrack = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
+  if (!mesh.withoutShortcuts || request.reviewedSpanIds?.length) return findOn(mesh, request);
+  const ends = snappedEnds(mesh, request.from, request.to);
+  if (!ends) return { status: "none" };
+  const fixed = { ...request, ...ends };
+  const result = findOn(mesh, fixed);
+  const traced = findOn(mesh.withoutShortcuts(), fixed);
+  if (traced.status !== "found") {
+    if (result.status === "found") return result;
+    // An end can lie nearest to a shortcut that does not fit the request.
+    const resnapped = findOn(mesh.withoutShortcuts(), request);
+    return resnapped.status === "found" ? resnapped : result;
+  }
+  // Shortcuts can also leave nothing that fits, by making it shorter to touch
+  // a passage and turn back than to go through.
+  return result.status === "found" && worthCutting(result.nm, traced.nm)
+    ? result
+    : traced;
+};
+
+const findOn = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
   const { from, to, reviewedSpanIds = [], requiredSpanIds = [], spans = [] } = request;
   if (requiredSpanIds.some((id) => !has(spans, id))) return { status: "none" };
 

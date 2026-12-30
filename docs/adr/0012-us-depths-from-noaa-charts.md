@@ -61,6 +61,7 @@ and shapely.
 ```sh
 python3 scripts/mesh/enc_shoals_test.py
 python3 scripts/mesh/enc-shoals.py ENC_DIR
+python3 scripts/mesh/open-water-depths.py --enc ENC_DIR
 npm run mesh
 ```
 

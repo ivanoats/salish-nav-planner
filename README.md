@@ -197,6 +197,7 @@ npm run dataset      # fetch hosted route data (needs the R2_* vars)
 npm run build:passes # rebuild public/data/passes.json from NOAA + CHS
 npm run mesh:coastline # cache the OSM shoreline the mesh is traced from
 npm run mesh         # rebuild public/data/salish-mesh.json
+npm run mesh:open-water # redo only its straight lines across open water
 python3 scripts/mesh/traffic-lanes.py CELLS # rebuild public/data/traffic-lanes.json
 ```
 
@@ -421,7 +422,7 @@ navigable water between the 220 harbours: deep-water corridors, the
 tidal passes along them, and an entrance spur from every harbour out to
 the nearest corridor. It is committed, and `npm run mesh` rebuilds it.
 
-Three kinds of feature, all in one `FeatureCollection`:
+These kinds of feature, all in one `FeatureCollection`:
 
 - **`kind: "corridor"`** — a `LineString` for a named waterway, with a
   `corridorClass` of `trunk` (a shipping-scale channel), `secondary` (an
@@ -445,6 +446,10 @@ Three kinds of feature, all in one `FeatureCollection`:
   a network rather than a tree: the named corridors describe the water a
   navigator would name, but only the tables say which harbours are a
   morning apart.
+- **`kind: "open-water"`** — straight `LineString`s across wide, deep
+  water, marked `shortcut: true`. A route takes them if they save at least
+  half a mile and 3%, or if nothing else fits. See
+  [ADR 0015](docs/adr/0015-straight-lines-across-open-water.md).
 - **`kind: "harbour"` / `kind: "pass"`** — `Point`s for the harbours and
   for every entry in `passes.json`, so the file stands on its own.
 
@@ -515,6 +520,10 @@ Contains information licensed under the
 US waters work the same way, with a committed list of the cells that NOAA
 charts at under 1.8 m. Stretches that still cross them are traced again at
 10 m. See [ADR 0012](docs/adr/0012-us-depths-from-noaa-charts.md).
+
+Last, `scripts/mesh/add-open-water.ts` adds the straight lines across open
+water. It keeps to water charted deeper than 9.1 m on NOAA's charts, or
+20 m on the Canadian grids.
 
 Three checks run on every build and are the reason to trust the output.
 A set of points well inland must come out dry, which catches a hole in

@@ -84,12 +84,15 @@ The build reads a list of shallow cells, made from NONNA-100 tiles:
 ```sh
 python3 scripts/mesh/nonna_shoals_test.py
 python3 scripts/mesh/nonna-shoals.py --positive up data/nonna-canada-bc/Bathymetry
+python3 scripts/mesh/open-water-depths.py --positive up \
+  --nonna data/nonna-canada-bc/Bathymetry
 npm run mesh
 ```
 
-The list, `data/nonna-canada-bc/shoals.json`, is NONNA data and stays out of
-Git. Without it `npm run mesh` stops, because the shallow routes would come
-back. Set `MESH_WITHOUT_DEPTHS=1` to bypass the file even if it exists.
+The two lists, `shoals.json` and `open-water.json` in `data/nonna-canada-bc/`,
+are NONNA data and stay out of Git. Without them `npm run mesh` stops,
+because the shallow routes would come back. Set `MESH_WITHOUT_DEPTHS=1` to
+bypass them even if they exist.
 Use a separate working directory for this comparison, since both builds
 write the same output file.
 
