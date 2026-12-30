@@ -298,18 +298,41 @@ The tests in `charted-trips.test.ts`
 pin the GPX points in both directions. Recheck changed tracks before
 updating those digests.
 
-**Longbranch remains open for depth review under #53.** US5SEABI gives
+### Shilshole to Longbranch via Narrows Marina
+
+US5SEABI gives
 54.8 m at both central Tacoma Narrows spans. With 3 ft for gear the
 planner permits a 176 ft mast and blocks 177 ft and taller on this trip.
 At 185 ft the day picker skips the apparently available route through
 Gig Harbor and offers Oak Harbor instead.
 
-The 176 ft Shilshole to Longbranch control failed the depth screen in
+The 176 ft control on commit `3676774` failed the depth screen in
 both directions. The track crossed 14.8 m of a 0 m lower-bound area at
 Narrows Marina (US5OLMDH) and 335.6 m
 of a 1.8 m area at Longbranch (US5OLMDF), including two pontoon crossings.
-The track also intersects an obstruction charted at 9.1 m in US5OLMDH. Bridge
-clearance alone does not establish a usable approach.
+The track also crossed a 9.1 m obstruction in US5OLMDH.
+
+The rebuilt route joins at the Narrows Marina offshore approach
+(47.24950, -122.56500) and ends in Filucy Bay (47.20900, -122.75000).
+Both are offshore planning points. The marina entrance and the final
+run to the Longbranch floats are outside this check. The line crosses
+the traffic lanes south of West Point on one segment, passes east of
+Blake Island, follows Colvos Passage and passes south of the obstruction.
+
+On 2026-12-29 I repeated the NOAA screen above on the exported GPX
+in both directions with 50 ft and 176 ft masts. All four tracks used
+the same 33 points, reversed on return. The 38.96 NM centreline
+(WGS84 ellipsoid) had continuous depth coverage of at least 7 ft and
+no intersections with charted land, shoreline construction, pontoons,
+wrecks, underwater rocks or obstructions. It crosses two 60.9 m
+overhead cables in US5SEABJ, both central bridge spans in US5SEABI
+and a regulated navigation area in US5SEAGK.
+
+The 14 cells used were US5SEAGK, US5SEAGJ, US5SEAFK, US5SEAFJ,
+US5SEAEK, US5SEAEJ, US5SEADJ, US5SEACJ, US5SEACI, US5SEABJ,
+US5SEABI, US5OLMDH, US5OLMDG and US5OLMDF. Recheck the actual GPX
+after mesh changes. A shorter path through shared vertices can leave
+the reviewed line and cut across the obstruction.
 
 The checks above do not assess transit permissions, traffic, tide or
 current. Charted regulated areas intersect the tracks, including the

@@ -201,7 +201,50 @@ const shilsholeToIllahee: readonly LonLat[] = [
   [-122.5918, 47.6006],
 ];
 
+// NOAA ENC checks in docs/gpx-route-verification.md. Cross the traffic
+// lanes on a single segment, then take Colvos Passage west of Vashon.
+const shilsholeToNarrows: readonly LonLat[] = [
+  ...shilsholeToIllahee.slice(0, 5),
+  [-122.42383, 47.6765],
+  [-122.44428, 47.66788],
+  [-122.44, 47.638],
+  [-122.479, 47.63523],
+  [-122.473, 47.57],
+  [-122.47267, 47.53636],
+  [-122.47381, 47.53133],
+  [-122.47835, 47.52199],
+  [-122.48517, 47.51121],
+  [-122.49993, 47.48678],
+  [-122.50788, 47.47743],
+  [-122.52151, 47.45731],
+  [-122.52606, 47.41851],
+  [-122.53855, 47.39695],
+  [-122.52946, 47.37179],
+  [-122.55559, 47.32796],
+  [-122.55445, 47.30783],
+  [-122.53969, 47.28699],
+  // Both central spans in US5SEABI, then the offshore marina junction.
+  [-122.54877, 47.27118],
+  [-122.565, 47.2495],
+];
+
+const narrowsToLongbranch: readonly LonLat[] = [
+  [-122.565, 47.2495],
+  [-122.58, 47.223],
+  // South of the 9.1 m obstruction in US5OLMDH.
+  [-122.605, 47.2035],
+  [-122.65, 47.19],
+  [-122.686, 47.188],
+  [-122.704, 47.1935],
+  [-122.73, 47.199],
+  [-122.746, 47.2045],
+  // Stop east of the Filucy Bay shallows and pontoons in US5OLMDF.
+  [-122.75, 47.209],
+];
+
 const reviewedEdges = [
+  { from: "shilshole", to: ["narrows_marina"], line: shilsholeToNarrows },
+  { from: "narrows_marina", to: ["longbranch"], line: narrowsToLongbranch },
   { from: "shilshole", to: ["illahee"], line: shilsholeToIllahee },
   { from: "la_conner", to: ["port_angeles"], line: laConnerToPortAngeles },
   { from: "la_conner", to: ["victoria"], line: laConnerToVictoria },

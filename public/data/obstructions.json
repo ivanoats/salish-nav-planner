@@ -60,6 +60,7 @@
     "id": "tacoma-narrows-bridge",
     "name": "Tacoma Narrows Bridges",
     "aliases": ["Tacoma Narrows", "The Narrows"],
+    "reviewedPairs": [["shilshole", "narrows_marina"]],
     "lat": 47.2694,
     "lon": -122.5517,
     "clearanceFeet": 179.7,

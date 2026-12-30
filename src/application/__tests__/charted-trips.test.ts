@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { assert, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
+import type { Location } from "@/domain/location";
 import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
 import { buildGpxExport } from "../gpx-export";
 import { buildRouteGraph, rankNextDestinations } from "../route-graph";
@@ -10,11 +11,13 @@ import { buildRouteGraph, rankNextDestinations } from "../route-graph";
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}.json`, "utf8"));
 const collection: MeshFeatureCollection = read("salish-mesh");
 const mesh = buildMeshGraph(collection);
+const fixes: Location[] = read("location-fixes");
 const locations = collection.features.flatMap(({ properties, geometry }) => {
   if (properties.kind !== "harbour" || properties.region !== "US" || geometry.type !== "Point") return [];
   const slug = String(properties.slug);
   const [lon, lat] = geometry.coordinates;
-  return [{ slug, name: slug, region: "US" as const, lon, lat }];
+  const fix = fixes.find((place) => place.slug === slug);
+  return [fix ?? { slug, name: slug, region: "US" as const, lon, lat }];
 });
 const places = new Map(locations.map((p) => [p.slug, p]));
 const hop = (from: string, to: string, nm: number, via: string[] = []) =>
@@ -50,6 +53,8 @@ const trip = (startSlug: string, firstDestinationSlug: string, mastHeightFeet: n
 // The published Orcas leg has no via. Forcing Deception Pass tests a
 // different case which correctly disables export.
 const checked = [
+  { from: "shilshole", to: "longbranch", mast: 176, bridges: ["tacoma-narrows-bridge"],
+    digest: "756ba03e6f2f42ac8d4bc01eb529638df3fc044af9cceb7b44f1d5783b2b8d32" },
   { from: "port_hadlock", to: "port_ludlow", mast: 54, bridges: ["port-townsend-canal"],
     digest: "7c6008681a54b549dbf5e31a181aeaf6c69c2076e963d161f14b0521ac148e5b" },
   { from: "port_hadlock", to: "port_ludlow", mast: 55, bridges: [],
@@ -77,6 +82,22 @@ for (const { from, to, mast, bridges, digest } of checked) {
     expect(createHash("sha256").update(JSON.stringify(ordered)).digest("hex")).toBe(digest);
   });
 }
+
+it.each([["shilshole", "longbranch"], ["longbranch", "shilshole"]])(
+  "labels both offshore approaches on the GPX from %s to %s", (from, to) => {
+    const days = planner.planTrip(trip(from, to, 50), mesh);
+    const result = buildGpxExport(days, places, "ready");
+    if (result.status !== "ready") throw new Error(result.reason);
+    const points = result.routes[0]?.points;
+    assert.isDefined(points);
+    const ordered = from === "shilshole" ? points : points.toReversed();
+    expect(ordered.filter((point) => point.name).slice(1)).toEqual([
+      { name: "Narrows Marina (offshore approach)", coordinates: [-122.565, 47.2495] },
+      { name: "Longbranch, Filucy Bay (offshore approach)", coordinates: [-122.75, 47.209] },
+    ]);
+    expect(ordered.at(-1)?.coordinates).toEqual([-122.75, 47.209]);
+  }
+);
 
 it.each([["shilshole", "longbranch"], ["longbranch", "shilshole"]])(
   "applies the Tacoma Narrows clearance to every path from %s to %s", (from, to) => {

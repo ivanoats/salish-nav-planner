@@ -46,13 +46,22 @@ test("locations expand, set a start and hide together", async ({ page, pageError
     const handle = await page.waitForFunction((kind) => {
       const map = (window as Window & { __navPlannerMap?: MapLibreMap }).__navPlannerMap;
       if (!map?.getLayer("all-locations-circles") || map.isMoving()) return;
-      const feature = map.queryRenderedFeatures(undefined, { layers: ["all-locations-circles"] })
-        .find((item) => Boolean(item.properties.cluster) === (kind === "cluster"));
-      if (feature?.geometry.type !== "Point") return;
-      const [lon, lat] = feature.geometry.coordinates;
-      if (lon === undefined || lat === undefined) return;
-      const { x, y } = map.project([lon, lat]);
-      return { x, y, zoom: map.getZoom() };
+      const layer = { layers: ["all-locations-circles"] };
+      const canvas = map.getCanvas();
+      const bounds = canvas.getBoundingClientRect();
+      for (const feature of map.queryRenderedFeatures(undefined, layer)) {
+        if (feature.geometry.type !== "Point" || Boolean(feature.properties.cluster) !== (kind === "cluster")) continue;
+        const [lon, lat] = feature.geometry.coordinates;
+        if (lon === undefined || lat === undefined) continue;
+        const point = map.project([lon, lat]);
+        // MapLibre returns partially visible icons even when their centres
+        // fall outside the canvas. Skip clipped, covered and stacked targets.
+        const { x, y } = point;
+        if (document.elementFromPoint(bounds.left + x, bounds.top + y) !== canvas) continue;
+        if (map.queryRenderedFeatures(point, layer).length !== 1) continue;
+        return { x, y, zoom: map.getZoom() };
+      }
+      return undefined;
     }, kind);
     const result = await handle.jsonValue();
     if (!result) throw new Error("Missing marker");
