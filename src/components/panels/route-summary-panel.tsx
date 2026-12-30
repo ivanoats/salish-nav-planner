@@ -71,6 +71,23 @@ function LegObstructions({
   );
 }
 
+/** What asking for right-angle crossings did to a leg that needed them. */
+function LaneCrossingNote({ crossing }: { readonly crossing: NonNullable<RouteLeg["laneCrossing"]> }) {
+  const { square, extraNm } = crossing;
+  const miles = Math.abs(extraNm).toFixed(1);
+  const change = extraNm > 0 ? "longer" : "shorter";
+  return (
+    <p className={css({ fontSize: "label", lineHeight: "label", color: square ? "ink.muted" : "warning" })}>
+      {square
+        ? "Track redrawn to keep out of shipping lanes except to cross at right angles."
+        : "No right-angle crossing fits this leg. Its track still cuts shipping lanes at an angle."}
+      {miles === "0.0"
+        ? ""
+        : ` It is ${miles} nm ${change} than the usual track, which the distance above does not include.`}
+    </p>
+  );
+}
+
 const nameOf = (locationsBySlug: ReadonlyMap<string, Location>, slug: string) =>
   itineraryNameOf(locationsBySlug, slug) ?? slug;
 
@@ -172,6 +189,7 @@ export function RouteSummaryPanel({
                       Victoria harbour transit is excluded. Check depths, hazards and traffic lanes on current Canadian charts.
                     </p>
                   ) : null}
+                  {leg.laneCrossing ? <LaneCrossingNote crossing={leg.laneCrossing} /> : null}
                   <LegObstructions
                     leg={leg}
                     obstructions={obstructionsFor(leg.obstructionIds ?? [])}

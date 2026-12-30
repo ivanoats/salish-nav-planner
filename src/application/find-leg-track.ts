@@ -119,7 +119,7 @@ const matchesPublished = (
 const dropsFixedSpan = ({ leg, spans }: LegToTrack, onTrack: readonly Obstruction[]): boolean =>
   spansOnLeg(leg, spans).some((span) => !span.opens && !has(onTrack, span.id));
 
-export const missesPassage = ({ passages }: LegToTrack, line: readonly Coordinates[]): boolean =>
+export const missesPassage = ({ passages }: Pick<LegToTrack, "passages">, line: readonly Coordinates[]): boolean =>
   passages.flat().some((point) =>
     (projectOntoPolyline(point, line)?.offsetNm ?? Infinity) > NAMED_TRACK_OFFSET_NM);
 

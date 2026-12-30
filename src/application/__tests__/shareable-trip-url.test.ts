@@ -20,6 +20,7 @@ const sharedTrip: SharedTripState = {
   departureMinutes: 510,
   mastHeightFeet: 50,
   windAware: true,
+  squareLanes: false,
   roundTrip: false,
   customEndSlug: "custom-end",
   stopSlugs: ["home", "first-stop", "pinned-stop", "custom-end"],
@@ -104,6 +105,19 @@ describe("shareable trip URL codec", () => {
     expect(decodeSharedTrip(legacy, locations).state).toEqual(state);
     expect(decodeSharedTrip(compact, locations).state).toEqual(state);
     expect(compact.toString().length).toBeLessThanOrEqual(legacy.toString().length * 0.6);
+  });
+
+  it("carries right-angle lane crossings only when they are on", () => {
+    expect(encodeSharedTrip(sharedTrip).has("x")).toBe(false);
+    const state = { ...sharedTrip, squareLanes: true };
+    const query = encodeSharedTrip(state);
+    expect(query.get("x")).toBe("1");
+    expect(decodeSharedTrip(query, knownSlugs).state).toEqual(state);
+
+    query.set("x", "yes");
+    expect(decodeSharedTrip(query, knownSlugs).issues).toEqual([
+      expect.objectContaining({ code: "invalid-value", parameter: "x" }),
+    ]);
   });
 
   it("distinguishes a normal URL from a malformed shared URL", () => {

@@ -190,5 +190,21 @@
       "Admiralty Inlet"
     ],
     "routeUrl": "e2e-fixture"
+  },
+  {
+    "from": "kingston",
+    "to": "edmonds",
+    "nm": 4.4,
+    "hrMin": "0:38",
+    "via": [],
+    "routeUrl": "e2e-fixture"
+  },
+  {
+    "from": "edmonds",
+    "to": "kingston",
+    "nm": 4.4,
+    "hrMin": "0:38",
+    "via": [],
+    "routeUrl": "e2e-fixture"
   }
 ]

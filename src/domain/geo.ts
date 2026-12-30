@@ -194,6 +194,91 @@ export const doubledBackNm = (
   return doubled.reduce((total, { nm }) => total + nm, 0) / 2;
 };
 
+interface Segment {
+  readonly ax: number;
+  readonly ay: number;
+  readonly x: number;
+  readonly y: number;
+  readonly east: number;
+  readonly north: number;
+}
+
+// Allow for slightly different rounding of junctions to five decimal places.
+const SAME_TRACE_NM = 3 / 1852;
+
+function reverseOverlap(a: Segment, b: Segment): number {
+  // Only compare headings within about eight degrees of opposite.
+  if (a.east * b.east + a.north * b.north > -0.99) return 0;
+
+  // Bisect the forward and reversed headings. Along this axis the two
+  // segments have equal and opposite slopes, so neither is privileged.
+  const dx = a.east - b.east;
+  const dy = a.north - b.north;
+  const norm = Math.hypot(dx, dy);
+  const along = (x: number, y: number) => (x * dx + y * dy) / norm;
+  const across = (x: number, y: number) => (y * dx - x * dy) / norm;
+  const startA = along(a.ax, a.ay);
+  const startB = along(b.x, b.y);
+  const start = Math.max(startA, startB);
+  const end = Math.min(along(a.x, a.y), along(b.ax, b.ay));
+  if (end <= start) return 0;
+
+  // Clip the common extent to where the lateral gap is within tolerance.
+  // The gap changes linearly at twice the slope of the first segment.
+  const slope = across(a.east, a.north) / along(a.east, a.north);
+  const gap = across(a.ax - b.x, a.ay - b.y) + slope * (2 * start - startA - startB);
+  if (slope === 0) return Math.abs(gap) <= SAME_TRACE_NM ? end - start : 0;
+
+  const first = (-SAME_TRACE_NM - gap) / (2 * slope);
+  const last = (SAME_TRACE_NM - gap) / (2 * slope);
+  const enter = Math.max(0, Math.min(first, last));
+  const leave = Math.min(end - start, Math.max(first, last));
+  return Math.max(0, leave - enter);
+}
+
+/**
+ * Length retraced in reverse, including partial overlaps. Project both
+ * steps onto their common axis so splitting either at a junction makes
+ * no difference. Allow for rounding of mesh vertices to five decimals.
+ */
+export const reversedOverlapNm = (line: readonly Coordinates[]): number => {
+  const origin = line[0];
+  if (!origin) return 0;
+  const flat = line.map((point) => project(point, origin));
+  const segments = flat.slice(1).flatMap(([x, y], i) => {
+    const [ax, ay] = flat[i] as readonly [number, number];
+    const nm = Math.hypot(x - ax, y - ay);
+    return nm === 0 ? [] : [{ ax, ay, x, y, east: (x - ax) / nm, north: (y - ay) / nm }];
+  });
+
+  let overlap = 0;
+  for (const [i, a] of segments.entries()) {
+    for (let j = 0; j < i; j++) {
+      const b = segments[j];
+      if (b) overlap += reverseOverlap(a, b);
+    }
+  }
+  return overlap;
+};
+
+/**
+ * The polyline without the spurs where it turns straight back along itself.
+ * Joining a new stretch into a track leaves one where the new line branches
+ * off part of the way along a segment that the track already followed.
+ */
+export const withoutSpurs = <T>(points: readonly T[], at: (point: T) => Coordinates): T[] => {
+  const kept: T[] = [];
+  const isSpur = (from: T, tip: T, to: T): boolean =>
+    reversedOverlapNm([from, tip, to].map(at)) >=
+      Math.min(haversineNm(at(from), at(tip)), haversineNm(at(tip), at(to))) * 0.99;
+  for (const point of points) {
+    while (kept.length > 1 && isSpur(kept.at(-2) as T, kept.at(-1) as T, point)) kept.pop();
+    const last = kept.at(-1);
+    if (last === undefined || haversineNm(at(last), at(point)) > 0) kept.push(point);
+  }
+  return kept;
+};
+
 /** Total length of a polyline in nautical miles. */
 export const polylineLengthNm = (polyline: readonly Coordinates[]): number => {
   let total = 0;
