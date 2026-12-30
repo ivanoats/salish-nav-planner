@@ -98,8 +98,12 @@ class ShadcnInstaller:
             return False, "No components specified"
 
         # Only registry names, never flags, paths, URLs or package specs.
-        if any(not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) for name in components):
-            return False, "Expected lowercase component names such as button or alert-dialog"
+        names = []
+        for component in components:
+            match = re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", component)
+            if not match:
+                return False, "Expected lowercase component names such as button or alert-dialog"
+            names.append(match.group(0))
 
         if not self.check_shadcn_config():
             return (
@@ -109,7 +113,7 @@ class ShadcnInstaller:
 
         # Check which components already exist
         installed = self.get_installed_components()
-        already_installed = [c for c in components if c in installed]
+        already_installed = [c for c in names if c in installed]
 
         if already_installed and not overwrite:
             return (
@@ -120,10 +124,10 @@ class ShadcnInstaller:
 
         # Build command
         shadcn_version = self._get_shadcn_version()
-        cmd = ["npx", f"shadcn@{shadcn_version}", "add"] + components
-
+        cmd = ["npx", f"shadcn@{shadcn_version}", "add"]
         if overwrite:
             cmd.append("--overwrite")
+        cmd.extend(["--", *names])
 
         if self.dry_run:
             return True, f"Would run: {' '.join(cmd)}"
@@ -138,7 +142,7 @@ class ShadcnInstaller:
                 check=True,
             )
 
-            success_msg = f"Successfully added components: {', '.join(components)}"
+            success_msg = f"Successfully added components: {', '.join(names)}"
             if result.stdout:
                 success_msg += f"\n\nOutput:\n{result.stdout}"
 

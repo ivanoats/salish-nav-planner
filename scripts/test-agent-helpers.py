@@ -75,7 +75,9 @@ class AgentHelpers(unittest.TestCase):
             with self.subTest(root=root):
                 install = ROOT / root / "ui-styling/scripts/shadcn_add.py"
                 output = self.command(install, "--dry-run", "button", "alert-dialog")
-                self.assertIn("add button alert-dialog", output)
+                self.assertIn("add -- button alert-dialog", output)
+                overwrite = self.command(install, "--dry-run", "--overwrite", "button")
+                self.assertIn("add --overwrite -- button", overwrite)
                 self.command(install, "--dry-run", "--project-root", "link", "button", ok=False)
                 for invalid in ("--all", "--overwrite", "two words", "../file", "https://example.org/card"):
                     self.command(install, "--dry-run", "--", "button", invalid, ok=False)
