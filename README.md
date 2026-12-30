@@ -349,6 +349,8 @@ HTML cache in `data/raw/`) is gitignored — regenerate it locally with
 `npm run scrape` rather than expecting it in a fresh checkout.
 `public/data/waypoints.json` (hand-authored, not scraped) is the one
 scraper-adjacent data file that is committed.
+The committed mesh holds no published distances, but it does carry the
+harbour names and positions, and it traces the pairs the tables list.
 
 `public/data/passes.json` and `public/data/wind-zones.json` are also
 committed, on the same reasoning that keeps the scrape out. The zones are
@@ -438,8 +440,9 @@ These kinds of feature, all in one `FeatureCollection`:
   That last leg is drawn, not traced — treat it as a pointer at the
   harbour rather than as water.
 - **`kind: "edge"`** — a `LineString` for one leg nwcruising.net
-  publishes a direct distance for, up to 25 nm, tagged `from`, `to`,
-  `publishedNm` and the traced `lengthNm`. These are what make the mesh
+  publishes a direct distance for, up to 25 nm, tagged `from`, `to`
+  and the traced `lengthNm`. The published distance stays out of this
+  committed file. These legs are what make the mesh
   a network rather than a tree: the named corridors describe the water a
   navigator would name, but only the tables say which harbours are a
   morning apart.
