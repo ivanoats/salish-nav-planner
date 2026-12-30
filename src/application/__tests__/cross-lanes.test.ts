@@ -4,10 +4,16 @@ import { readFileSync } from "node:fs";
 import { afterAll, assert, beforeAll, expect, it, vi } from "vitest";
 import { loadDataset, type Dataset } from "@/adapters/inbound/next/load-dataset";
 import { createComposition, type TripRequest } from "@/composition-root";
-import { polylineLengthNm, reversedOverlapNm } from "@ivanoats/water-routing";
+import {
+  buildLaneNetwork,
+  buildMeshGraph,
+  laneMiles,
+  type MeshFeatureCollection,
+  polylineLengthNm,
+  reversedOverlapNm,
+  type TrafficLanes,
+} from "@ivanoats/water-routing";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
-import { buildLaneNetwork, laneMiles, type TrafficLanes } from "@ivanoats/water-routing";
 import { buildGpxExport } from "../gpx-export";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));

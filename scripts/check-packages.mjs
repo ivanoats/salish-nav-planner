@@ -12,6 +12,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
+// `npm run` sets this. It runs the same npm, wherever PATH points.
+const NPM = process.env.npm_execpath;
+assert(NPM, "Run this with `npm run test:packages`");
 const PACKAGES = ["packages/water-routing", "packages/salish-water-data"];
 
 const consumer = `
@@ -36,7 +39,7 @@ console.log(JSON.stringify({
 const dir = mkdtempSync(join(tmpdir(), "water-routing-"));
 try {
   const tarballs = PACKAGES.map((path) => {
-    const output = execFileSync("npm", ["pack", "--json", "--pack-destination", dir], {
+    const output = execFileSync(process.execPath, [NPM, "pack", "--json", "--pack-destination", dir], {
       cwd: join(ROOT, path), encoding: "utf8", stdio: ["ignore", "pipe", "inherit"],
     });
     const [{ filename, size, files }] = JSON.parse(output.slice(output.indexOf("[\n")));
@@ -49,7 +52,7 @@ try {
 
   writeFileSync(join(dir, "package.json"), JSON.stringify({ type: "module", private: true }));
   writeFileSync(join(dir, "consumer.ts"), consumer);
-  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--offline", ...tarballs], { cwd: dir, stdio: "inherit" });
+  execFileSync(process.execPath, [NPM, "install", "--no-audit", "--no-fund", "--offline", ...tarballs], { cwd: dir, stdio: "inherit" });
   execFileSync(process.execPath, [
     join(ROOT, "node_modules", "typescript", "bin", "tsc"), "--strict", "--target", "es2023",
     "--module", "nodenext", "--lib", "es2023,dom", "consumer.ts",

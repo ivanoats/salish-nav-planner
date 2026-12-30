@@ -19,12 +19,11 @@ import {
 import type { LocationRepository } from "@/application/ports/location-repository";
 import type { IsoDate } from "@/domain/calendar";
 import type { Location, Waypoint } from "@/domain/location";
-import type { MeshGraph } from "@ivanoats/water-routing";
+import type { LaneNetwork, MeshGraph } from "@ivanoats/water-routing";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import type { PlannedRoute, RouteEdge } from "@/domain/route";
 import type { CurrentEvent } from "@/domain/tidal";
-import type { LaneNetwork } from "@ivanoats/water-routing";
 import type { TripDay } from "@/domain/trip";
 import type { WindField } from "@/domain/wind-field";
 import type { WindZone } from "@/domain/wind-zone";

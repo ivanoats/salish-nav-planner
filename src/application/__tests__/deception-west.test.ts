@@ -2,9 +2,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
-import { projectOntoPolyline } from "@ivanoats/water-routing";
+import { buildMeshGraph, type MeshFeatureCollection, projectOntoPolyline } from "@ivanoats/water-routing";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
 import { deceptionWestJoin } from "../../../scripts/mesh/deception-west";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));

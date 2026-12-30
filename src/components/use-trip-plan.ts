@@ -19,8 +19,7 @@ import {
 } from "@/domain/trip";
 import type { DayConditions } from "@/application/day-conditions";
 import type { Coordinates } from "@/domain/location";
-import type { MeshGraph } from "@ivanoats/water-routing";
-import type { LaneNetwork } from "@ivanoats/water-routing";
+import type { LaneNetwork, MeshGraph } from "@ivanoats/water-routing";
 import type { SharedTripState } from "@/application/shareable-trip-url";
 
 /**
