@@ -40,6 +40,8 @@ const COMPACT_REQUIRED_KEYS = ["v", "s", "d", "t", "a", "b", "k", "m", "w"] as c
 const COMPACT_OPTIONAL_KEYS = ["r", "e", "p", "x", "f"] as const;
 
 type LegacyQueryKey = (typeof LEGACY_QUERY_KEYS)[number];
+/** The older names, which compact links are read into, and the keys only those have. */
+type FieldKey = LegacyQueryKey | "x" | "f";
 type SharedTripQueryKey =
   | LegacyQueryKey
   | (typeof COMPACT_REQUIRED_KEYS)[number]
@@ -157,7 +159,7 @@ const readFields = <Key extends SharedTripQueryKey>(
 const readCompactFields = (
   query: SearchParamsReader,
   issues: SharedTripIssue[]
-): Partial<Record<LegacyQueryKey | "x" | "f", string>> => {
+): Partial<Record<FieldKey, string>> => {
   const fields = readFields(query, issues, COMPACT_REQUIRED_KEYS, COMPACT_OPTIONAL_KEYS);
   const stops = fields.s?.split(".");
   return {
@@ -400,7 +402,7 @@ const parseDeparture = (
 };
 
 const parseSharedTripFields = (
-  fields: Partial<Record<LegacyQueryKey | "x" | "f", string>>,
+  fields: Partial<Record<FieldKey, string>>,
   knownSlugs: ReadonlySet<string>,
   issues: SharedTripIssue[],
   compact: boolean
@@ -506,7 +508,7 @@ export const decodeSharedTrip = (
 
   const issues: SharedTripIssue[] = [];
   const compact = query.getAll("v")[0] === COMPACT_URL_VERSION;
-  const fields: Partial<Record<LegacyQueryKey | "x" | "f", string>> = compact
+  const fields: Partial<Record<FieldKey, string>> = compact
     ? readCompactFields(query, issues)
     : readFields(query, issues, LEGACY_QUERY_KEYS);
   if (!compact) validateVersion(fields.v, issues);

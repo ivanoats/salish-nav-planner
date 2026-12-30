@@ -47,8 +47,9 @@ export const shallowsFor = (steps: readonly DepthStep[], depthFeet: number): Sha
   const found: { worst: DepthRun; shallow: Shallow; end: Coordinates }[] = [];
   for (const { from, to, depths } of steps) {
     const short = depths.filter(([least]) => least < depthFeet);
-    if (short.length === 0) continue;
-    const worst = short.reduce(shallower);
+    const [first] = short;
+    if (first === undefined) continue;
+    const worst = short.reduce((a, b) => shallower(a, b), first);
     const [start, end] = [pointAt(from), pointAt(to)];
     const nm = haversineNm(start, end) * shallowShare(short, depthFeet);
     const last = found.at(-1);

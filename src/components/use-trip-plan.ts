@@ -161,7 +161,7 @@ export const useTripPlan = (
     initialState?.mastHeightFeet ?? DEFAULT_MAST_HEIGHT_FEET
   );
 
-  const [draftFeet, setDraftState] = useState(initialState?.draftFeet ?? DEFAULT_DRAFT_FEET);
+  const [draftFeet, setDraftFeet] = useState(initialState?.draftFeet ?? DEFAULT_DRAFT_FEET);
 
   const releaseSharedLocks = useCallback(() => {
     setSharedLocks((previous) => (previous.size === 0 ? previous : new Map()));
@@ -172,9 +172,9 @@ export const useTripPlan = (
     setMastHeightState(clampMastHeight(feet));
   }, [releaseSharedLocks]);
 
-  const setDraftFeet = useCallback((feet: number) => {
+  const changeDraft = useCallback((feet: number) => {
     releaseSharedLocks();
-    setDraftState(clampDraft(feet));
+    setDraftFeet(clampDraft(feet));
   }, [releaseSharedLocks]);
 
   // Speed feeds the planner here: the hour window the user set converts
@@ -443,7 +443,7 @@ export const useTripPlan = (
     setStartDate,
     setDepartureMinutes,
     setMastHeightFeet,
-    setDraftFeet,
+    setDraftFeet: changeDraft,
     setWindAware,
     setSquareLanes,
     setDayDestination,
