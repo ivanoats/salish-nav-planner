@@ -69,6 +69,8 @@ A line's `segmentPenalties` property makes some of its segments cost more, by
 segment index. Use it for shallow water. If the network has a `usLines` list of
 line ids, a track between two ends with `region: "US"` keeps to those lines.
 
+A network must not cross the 180° meridian.
+
 ## Cross shipping lanes at right angles
 
 ```js

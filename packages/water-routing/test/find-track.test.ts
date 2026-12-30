@@ -70,6 +70,7 @@ describe("findTrack without any published distance", () => {
   it("goes under a bridge that is required", () => {
     const over = { ...bridge, lat: 0.03 };
     expect(lineOf({ ...ends, spans: [over], requiredSpanIds: ["bridge"] })).toEqual(north);
+    expect(lineOf({ ...ends, spans: [over], requiredSpanIds: ["bridge"], expectedSpanIds: [] })).toEqual(north);
   });
 
   it("finds nothing for a place off the network", () => {
