@@ -277,7 +277,9 @@ const spansBlocking = (request: TrackRequest, mesh: MeshGraph, direct: readonly 
  * and searches for one that does where it disagrees.
  */
 export const findTrack = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
-  const { from, to, reviewedSpanIds = [] } = request;
+  const { from, to, reviewedSpanIds = [], requiredSpanIds = [], spans = [] } = request;
+  if (requiredSpanIds.some((id) => !has(spans, id))) return { status: "none" };
+
   // A line that is not the reviewed one can pass near the bridge while it
   // crosses land, so nothing else may stand in for it.
   const requiresReview = reviewedSpanIds.length > 0;

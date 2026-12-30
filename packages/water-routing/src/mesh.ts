@@ -37,15 +37,12 @@ export interface MeshGraph {
   readonly us?: () => MeshGraph;
   /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
   readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
-  /** Node index by rounded "lon,lat", the form the mesh file stores. */
+  /** Node index by the original "lon,lat" coordinate pair. */
   readonly byKey: ReadonlyMap<string, number>;
 }
 
 const key = (point: LonLat) => `${point[0]},${point[1]}`;
 const pairKey = (from: LonLat, to: LonLat) => `${key(from)}|${key(to)}`;
-
-export const reviewedPathCoordinates = (graph: MeshGraph, from: Coordinates, to: Coordinates) =>
-  graph.reviewed.get(pairKey([from.lon, from.lat], [to.lon, to.lat]));
 
 /**
  * Indexes the mesh once, so a trip's legs can be walked without rebuilding
@@ -120,14 +117,9 @@ const MAX_SNAP_NM = 2;
 /**
  * Nearest mesh node to a position, or null when the nearest is too far
  * to honestly call the same place.
- *
- * Networks store positions to five decimal places, so a harbour that ends
- * a line hits its own node exactly. The scan is for everything else.
  */
 const nearestNode = (graph: MeshGraph, at: Endpoint): number | null => {
-  const exact = graph.byKey.get(
-    key([Math.round(at.lon * 1e5) / 1e5, Math.round(at.lat * 1e5) / 1e5])
-  );
+  const exact = graph.byKey.get(key([at.lon, at.lat]));
   if (exact !== undefined) return exact;
   if (at.exact) return null;
 
@@ -233,6 +225,9 @@ const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number
 
 const graphFor = (mesh: MeshGraph, from: Endpoint, to: Endpoint): MeshGraph =>
   from.region === "US" && to.region === "US" ? mesh.us?.() ?? mesh : mesh;
+
+export const reviewedPathCoordinates = (mesh: MeshGraph, from: Endpoint, to: Endpoint) =>
+  graphFor(mesh, from, to).reviewed.get(pairKey([from.lon, from.lat], [to.lon, to.lat]));
 
 const coordinatesOf = (graph: MeshGraph, path: readonly number[]): LonLat[] =>
   path.map((index) => {
