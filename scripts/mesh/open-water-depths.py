@@ -135,6 +135,8 @@ if __name__ == "__main__":
     parser.add_argument("--nonna", type=Path, metavar="DIR", help="directory of NONNA-100 tiles")
     parser.add_argument("--positive", choices=("down", "up"), help="as for nonna-shoals.py")
     args = parser.parse_args()
+    if args.nonna and not args.positive:
+        parser.error("--nonna needs --positive")
     if args.enc:
         paths = sorted(args.enc.rglob("*.000"))
         with ThreadPoolExecutor() as pool:
