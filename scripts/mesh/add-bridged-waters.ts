@@ -33,7 +33,7 @@ const clearPart = (line: readonly LonLat[]): LonLat[] => {
     else run.push(point);
   }
   const miles = (run: readonly LonLat[]) => polylineLengthNm(toPoints(run));
-  return runs.reduce((best, run) => miles(run) > miles(best) ? run : best);
+  return runs.reduce((best, run) => miles(run) > miles(best) ? run : best, []);
 };
 
 const withLine = (feature: Feature, line: readonly LonLat[]): Feature => ({

@@ -218,8 +218,8 @@ const BARRIERS: readonly (readonly [LonLat, LonLat])[] = [
   [[-122.3235, 47.6519], [-122.3235, 47.64]],
 ];
 
-const side = (a: LonLat, b: LonLat, c: LonLat) =>
-  Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+const side = (from: LonLat, to: LonLat, point: LonLat) =>
+  Math.sign((to[0] - from[0]) * (point[1] - from[1]) - (to[1] - from[1]) * (point[0] - from[0]));
 
 export const crossesBarrier = (a: LonLat, b: LonLat): boolean => BARRIERS.some(([c, d]) =>
   side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b));
