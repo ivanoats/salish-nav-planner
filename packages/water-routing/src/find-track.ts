@@ -320,18 +320,13 @@ export const findTrack = (network: MeshGraph, request: TrackRequest): TrackResul
       : { status: "blocked", spans: [], shallows };
   };
   const result = search(mesh, request);
-  if (result.status === "found" && matchesExpected(result.nm, request.expectedNm)) {
-    return checkedDepth(result, mesh);
-  }
+  const deep = result.status === "found" ? checkedDepth(result, mesh) : result;
+  if (deep.status === "found" && matchesExpected(deep.nm, request.expectedNm)) return deep;
   // A depth penalty can make a long detour cheaper than crossing an
   // uncertain band. Keep the usual route if it passes all hard limits.
   const usual = search(network, request);
-  if (usual.status === "found") {
-    if (result.status === "found" && matchesExpected(result.nm, usual.nm)) return checkedDepth(result, mesh);
-    return checkedDepth(usual, network);
-  }
-  if (result.status === "found") return checkedDepth(result, mesh);
-  return result.status === "blocked" ? result : usual;
+  if (usual.status !== "found") return deep.status === "none" ? usual : deep;
+  return deep.status === "found" && matchesExpected(deep.nm, usual.nm) ? deep : checkedDepth(usual, network);
 };
 
 /** Uses shortcuts only where they save enough, or where nothing else fits. */

@@ -42,6 +42,13 @@ describe("a planned trip with a draft", () => {
 });
 
 describe("the published network", () => {
+  it("holds each deeper way once, whichever way it runs", () => {
+    const ways = collection.features.flatMap(({ geometry, properties }) =>
+      properties.kind === "deeper" && geometry.type === "LineString" ? [geometry.coordinates] : []);
+    const keys = ways.map((way) => [way, way.toReversed()].map((line) => JSON.stringify(line)).sort((a, b) => a.localeCompare(b))[0]);
+    expect(new Set(keys).size).toBe(ways.length);
+  });
+
   // NOAA US5SEAFL charts three fixed bridges here with no clearance.
   it("keeps deeper ways out of the East Waterway in Seattle", () => {
     const under = collection.features.filter(({ geometry, properties }) =>

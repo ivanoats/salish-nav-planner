@@ -52,6 +52,14 @@ describe("findTrack with a depth", () => {
     expect(shallow?.nm).toBeCloseTo(0.3, 1);
   });
 
+  it("checks the open one of two lines that share a step", () => {
+    const { features } = network(["shut", direct, bar(3, 6)], ["open", direct]);
+    const [shut, open] = features;
+    assert(shut && open);
+    const costly = { ...open, properties: { ...open.properties, segmentPenalties: { 1: 9 } } };
+    expect(find({ features: [shut, costly] }, 8)).toMatchObject({ status: "found", shallows: [] });
+  });
+
   it("does not cross water that is too shallow throughout", () => {
     const features = network(["direct", direct, bar(3, 6)]);
     expect(find(features, 6).status).toBe("found");
@@ -141,6 +149,13 @@ describe.each([false, true])("depth limits in both directions (reverse=%s)", (re
     const result = find(features, 8, { ...trip, expectedNm: 3 });
     expect(result).toMatchObject({ status: "found", shallows: [{ leastFeet: 6, mostFeet: 12 }] });
     expect(lineOf(result)).toEqual(reverse ? direct.toReversed() : direct);
+  });
+
+  it("leaves a rail whole where a crossing reaches it but no other", () => {
+    const graph = buildMeshGraph(network(["line", chord]));
+    const rail: LonLat[] = [[0.01, 0.01], [0.01, 0.05]];
+    const { mesh } = buildLaneNetwork(graph, { areas: [], rails: [rail], crossings: [[[0.01, 0.02], [0.04, 0.02]]] });
+    expect(mesh.byKey.has("0.01,0.02")).toBe(false);
   });
 
   it("clips depths at lane junctions and checks both rails and crossings", () => {

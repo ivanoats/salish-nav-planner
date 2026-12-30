@@ -46,7 +46,7 @@ A link keeps the draft as `f`. Older links have none and get 6 ft.
 
 ## Consequences
 
-The rebuilt network has 658 lines with charted depths and 215 deeper ways.
+The rebuilt network has 658 lines with charted depths and 208 deeper ways.
 The build keeps short encounters, including those spread across several
 segments. A warning marks the shallowest encounter. A missing depth entry can
 mean deep water or missing coverage.
@@ -58,11 +58,11 @@ no draft set. 112 of them have no water route either way.
 
 | Draft | Legs lost | Over 1 NM longer | Longest increase | With a warning | Warned over 0.5 NM from the ends |
 | --- | --- | --- | --- | --- | --- |
-| 4 ft | 16 | 0 | 0.9 NM | 1,292 | 252 |
-| 6 ft | 16 | 15 | 4.0 NM | 1,937 | 749 |
-| 8 ft | 16 | 31 | 7.9 NM | 2,005 | 711 |
-| 10 ft | 16 | 31 | 7.9 NM | 2,030 | 711 |
-| 11 ft | 232 | 60 | 6.5 NM | 1,939 | 712 |
+| 4 ft | 16 | 0 | 0.9 NM | 1,288 | 252 |
+| 6 ft | 16 | 11 | 1.8 NM | 1,935 | 749 |
+| 8 ft | 16 | 27 | 7.9 NM | 2,003 | 711 |
+| 10 ft | 16 | 27 | 7.9 NM | 2,028 | 711 |
+| 11 ft | 232 | 76 | 6.5 NM | 1,939 | 716 |
 
 - The 16 legs all go to South Park, on the Duwamish. The traced line crosses the
   shore beside the East Waterway, so the depth limit closes it. No deeper way

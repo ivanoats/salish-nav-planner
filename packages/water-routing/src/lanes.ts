@@ -198,16 +198,15 @@ const snap = (point: LonLat, link: Link): { t: number; nm: number } => {
   return { t, nm: Math.hypot(px - t * dx, py - t * dy) };
 };
 
-/** Joins a crossing's end to the nearest rail. */
-const joinToRail = (end: LonLat, rails: readonly Link[]): boolean => {
+/** The nearest rail to a crossing's end, and where along it. */
+const railAt = (end: LonLat, rails: readonly Link[]): { link: Link; t: number } | null => {
   let best: { link: Link; t: number } | null = null;
   let bestNm = RAIL_SNAP_NM;
   for (const link of rails) {
     const { t, nm } = snap(end, link);
     if (nm <= bestNm) [best, bestNm] = [{ link, t }, nm];
   }
-  best?.link.joins.push({ t: best.t, at: end });
-  return best !== null;
+  return best;
 };
 
 const alongLink = ({ from, to, joins }: Link) => {
@@ -250,8 +249,12 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
   const rails = lanes.rails.flatMap((line, i) => linksOf(line, lanes.railDepths?.[i]));
   const crossings = lanes.crossings.flatMap((line, i) => {
     const [first, last] = [line[0], line.at(-1)];
-    return first && last && joinToRail(first, rails) && joinToRail(last, rails)
-      ? linksOf(line, lanes.crossingDepths?.[i]) : [];
+    const [start, end] = [first && railAt(first, rails), last && railAt(last, rails)];
+    // Join neither end unless both reach a rail.
+    if (!first || !last || !start || !end) return [];
+    start.link.joins.push({ t: start.t, at: first });
+    end.link.joins.push({ t: end.t, at: last });
+    return linksOf(line, lanes.crossingDepths?.[i]);
   });
 
   const railsNear = indexLinks(rails);

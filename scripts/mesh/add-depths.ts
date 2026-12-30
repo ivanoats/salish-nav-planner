@@ -34,7 +34,8 @@ const fixed = new Set(lines.filter(({ properties }) => CHARTED.has(properties.id
   .flatMap(({ geometry: { coordinates } }) => coordinates.slice(1).map((to, index) => stepKey(coordinates[index] as LonLat, to))));
 const us = new Set(mesh.usLines);
 const shore = new Shoreline(loadCoastlineWays(here("data", "coastline")));
-const seen = new Set<string>();
+/** The id of each way by its points, whichever way it runs. */
+const seen = new Map<string, string>();
 const added: Feature[] = [];
 for (const { geometry, properties } of lines) {
   properties.segmentDepths = segmentDepths(depths, geometry.coordinates);
@@ -42,10 +43,11 @@ for (const { geometry, properties } of lines) {
   for (const [index, coordinates] of deeperWays(depths, geometry.coordinates, fixed).entries()) {
     // The depth raster misses narrow breakwaters (Blakely Island Marina).
     if (coordinates.slice(1).some((to, i) => shore.crosses(coordinates[i]!, to))) continue;
-    const key = JSON.stringify(coordinates);
-    if (seen.has(key)) continue;
-    seen.add(key);
     const id = `deeper-${properties.id}-${index + 1}`;
+    const same = [coordinates, coordinates.toReversed()].flatMap((way) => seen.get(JSON.stringify(way)) ?? [])[0];
+    if (us.has(properties.id)) us.add(same ?? id);
+    if (same !== undefined) continue;
+    seen.set(JSON.stringify(coordinates), id);
     added.push({
       type: "Feature",
       properties: {
@@ -55,7 +57,6 @@ for (const { geometry, properties } of lines) {
       },
       geometry: { type: "LineString", coordinates },
     });
-    if (us.has(properties.id)) us.add(id);
   }
 }
 const addedIds = new Set(added.map(({ properties }) => properties.id));

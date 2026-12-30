@@ -201,9 +201,9 @@ export const depthsAlong = (graph: MeshGraph, line: readonly LonLat[]): DepthSte
     const from = line[index] as LonLat;
     const [start, end] = [graph.byKey.get(key(from)), graph.byKey.get(key(to))];
     if (start === undefined || end === undefined) return [];
-    // Where two lines share a step, the search took the cheaper one.
+    // Where two lines share a step, the search took the cheaper open one.
     const [edge] = (graph.nodes[start] as Node).edges
-      .filter((candidate) => candidate.to === end).sort((a, b) => a.cost - b.cost);
+      .filter((candidate) => candidate.to === end).sort((a, b) => Number(a.shut ?? false) - Number(b.shut ?? false) || a.cost - b.cost);
     if (!edge && graph.original) return depthsAlong(graph.original, [from, to]);
     return edge?.depths ? [{ from, to, depths: edge.depths }] : [];
   });
