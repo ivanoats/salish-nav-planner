@@ -14,6 +14,8 @@ export declare const network: {
       | { readonly type: "Point"; readonly coordinates: LonLat };
     readonly properties: Readonly<Record<string, unknown>> & {
       readonly segmentPenalties?: Readonly<Record<number, number>>;
+      /** True for a straight line across open water that only saves distance. */
+      readonly shortcut?: boolean;
     };
   }[];
 };

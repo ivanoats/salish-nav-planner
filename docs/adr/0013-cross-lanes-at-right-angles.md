@@ -94,6 +94,10 @@ repair and the whole-leg search.
 
 ## GPX recheck on 2026-12-29
 
+Since [ADR 0015](0015-straight-lines-across-open-water.md), Anacortes to False
+Creek stays outside the lanes and needs no redrawing. Its row below describes
+the earlier track.
+
 The regression tests in `cross-lanes.test.ts` pin the GPX coordinates in
 both directions. GDAL applied updates to the NOAA ENCs. The check used
 the most detailed available coverage, excluding no-coverage polygons,

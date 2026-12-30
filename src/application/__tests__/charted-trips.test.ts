@@ -70,7 +70,7 @@ const checked = [
   { from: "port_townsend", to: "port_ludlow", mast: 55, bridges: [],
     digest: "62dcba7e2844015870791ac7ef6abf591f27e2345e2dd647b3f4eb0a0f183308" },
   { from: "port_townsend", to: "orcas", mast: 50, bridges: [],
-    digest: "2909c9846f6d565d14f6b275219263608e1b98f1524978b423fdda26b7bc39c1" },
+    digest: "f91f07fa0bb96139b9d5f856ac942e9487effb9692aeab8a032b838573e04a5d" },
   { from: "edmonds", to: "shilshole", mast: 185, bridges: [],
     digest: "59bb9526feebd8f33d0b3b07f6ab35f806fa1a4e61d8a9cc872c2df4590fa14b" },
   { from: "shilshole", to: "oak_harbor", mast: 185, bridges: [],

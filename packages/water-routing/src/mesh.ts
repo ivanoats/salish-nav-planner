@@ -21,6 +21,11 @@ export interface MeshFeatureCollection {
        * Shallow water carries one, so that a search prefers deeper water.
        */
       readonly segmentPenalties?: Readonly<Record<number, number>>;
+      /**
+       * True for a line that only saves distance. `findTrack` uses these where
+       * they save enough to be worth leaving the other lines.
+       */
+      readonly shortcut?: boolean;
     };
   }[];
 }
@@ -35,6 +40,8 @@ export interface MeshGraph {
   readonly nodes: readonly Node[];
   /** The network for a trip between US harbours. */
   readonly us?: () => MeshGraph;
+  /** The network without its shortcuts, if it has any. */
+  readonly withoutShortcuts?: () => MeshGraph;
   /** Direct chart-reviewed lines, indexed by the exact planning endpoints. */
   readonly reviewed: ReadonlyMap<string, readonly LonLat[]>;
   /** Node index by rounded "lon,lat", the form the mesh file stores. */
@@ -54,19 +61,29 @@ export const reviewedPathCoordinates = (graph: MeshGraph, from: Coordinates, to:
  * first coordinate *is* a coordinate of the corridor it hangs off.
  */
 export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
-  const graph = indexMesh(mesh);
-  const { usLines } = mesh;
-  if (!usLines) return graph;
-  // Construct the second index only when a US-only trip needs it. Substituting
-  // geometry after the search would leave the wrong junctions in the path.
-  let us: MeshGraph | undefined;
-  const usGraph = () => {
-    if (us) return us;
-    const ids = new Set<unknown>(usLines);
-    us = indexMesh({ features: mesh.features.filter(({ properties }) => ids.has(properties.id)) });
-    return us;
+  const { usLines, features } = mesh;
+  // Construct each further index only when a trip needs it.
+  const traced = features.filter(({ properties }) => properties.shortcut !== true);
+  return {
+    ...indexMesh(mesh),
+    ...(traced.length < features.length && {
+      withoutShortcuts: once(() => buildMeshGraph({ ...mesh, features: traced })),
+    }),
+    // Substituting geometry after the search would leave the wrong junctions
+    // in the path, so US trips search a network of their own.
+    ...(usLines && {
+      us: once(() => {
+        const ids = new Set<unknown>(usLines);
+        return indexMesh({ features: features.filter(({ properties }) => ids.has(properties.id)) });
+      }),
+    }),
   };
-  return { ...graph, us: usGraph };
+};
+
+/** Makes a value the first time it is asked for, and keeps it. */
+export const once = <T>(make: () => T): (() => T) => {
+  let made: { readonly value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
 };
 
 function indexMesh(mesh: MeshFeatureCollection): MeshGraph {

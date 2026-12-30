@@ -279,7 +279,7 @@ land or shoreline construction crossings and continuous `DEPARE` or
 | Port Hadlock to Port Ludlow | 55 | 38.92 | Around Marrowstone Island |
 | Port Townsend to Port Ludlow | 54 | 14.51 | Via Port Hadlock and the canal |
 | Port Townsend to Port Ludlow | 55 | 34.16 | Around Marrowstone Island |
-| Port Townsend to Orcas | 50 | 38.98 | No Deception Pass bridge crossing or reversal |
+| Port Townsend to Orcas | 50 | 35.80 | No Deception Pass bridge crossing or reversal |
 | Edmonds to Shilshole | 185 | 9.28 | Day one of the destination change test |
 | Shilshole to Oak Harbor | 185 | 42.81 | Reachable replacement on day two |
 
@@ -297,6 +297,28 @@ charted channel to the south before joining the Penn Cove corridor.
 The tests in `charted-trips.test.ts`
 pin the GPX points in both directions. Recheck changed tracks before
 updating those digests.
+
+### Tracks changed by open water lines
+
+[ADR 0015](adr/0015-straight-lines-across-open-water.md) shortened six tracks
+that the tests pin or describe. On 2026-12-30 I compared each with the NOAA
+ENCs before updating its digest, using the most detailed chart for each
+stretch. The Canadian miles were compared with the NONNA-100 grids.
+
+| Trip, 50 ft mast | Before (NM) | After (NM) |
+| --- | ---: | ---: |
+| Port Townsend to Orcas | 38.98 | 35.80 |
+| Anacortes to False Creek | 76.88 | 69.28 |
+| Tsehum Harbour to Victoria | 26.49 | 24.81 |
+| Friday Harbor to Port Angeles | 47.53 | 36.78 |
+| Friday Harbor to Sekiu | 76.94 | 66.74 |
+| Port Ludlow to Sequim | 32.2 | 31.03 |
+
+None crosses charted land or an area closed to entry, or passes within 50 m of
+a charted rock, wreck or obstruction less than 3 m deep. Only Port Ludlow to
+Sequim crosses water charted under 5 m: 1,148 m of a 1.8 m area, the same as
+before. In False Creek the track crosses 16 NONNA cells listed as shallow,
+against 15 before, all on the line that was already there.
 
 ### Shilshole to Longbranch via Narrows Marina
 

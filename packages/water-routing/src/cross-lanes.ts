@@ -134,6 +134,19 @@ export const crossLanesSquarely = (
   search: (mesh: MeshGraph, request: TrackRequest) => TrackResult = findTrack
 ): SquareTrack | null => {
   if (crossesSquarely(line, network.lanes)) return null;
+  // Shortcuts have to save enough to be used, so a track that has none was
+  // better off without them. Redraw it without them too, where that works.
+  const traced = network.withoutShortcuts?.();
+  const keepsToTraced = traced && line.every(([lon, lat]) => traced.mesh.byKey.has(`${lon},${lat}`));
+  return (keepsToTraced ? redrawn(request, line, traced, search) : null) ?? redrawn(request, line, network, search);
+};
+
+const redrawn = (
+  request: TrackRequest,
+  line: readonly LonLat[],
+  network: LaneNetwork,
+  search: (mesh: MeshGraph, request: TrackRequest) => TrackResult
+): SquareTrack | null => {
   const turnsBack = (coordinates: readonly LonLat[]) =>
     reversedOverlapNm(toPoints(coordinates)) > reversedOverlapNm(toPoints(line)) + MAX_ADDED_BACKTRACK_NM;
 
