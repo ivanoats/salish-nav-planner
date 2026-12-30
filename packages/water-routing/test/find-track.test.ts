@@ -67,11 +67,6 @@ describe("findTrack without any published distance", () => {
     expect(lineOf({ ...ends, spans: [bridge], airDraftFeet: 60, expectedSpanIds: ["bridge"] })).toEqual(north);
   });
 
-  it("goes under a bridge that is required", () => {
-    const over = { ...bridge, lat: 0.03 };
-    expect(lineOf({ ...ends, spans: [over], requiredSpanIds: ["bridge"] })).toEqual(north);
-  });
-
   it("finds nothing for a place off the network", () => {
     expect(findTrack(water, { ...ends, to: { lon: 5, lat: 5 } })).toEqual({ status: "none" });
   });
@@ -85,6 +80,62 @@ describe("findTrack without any published distance", () => {
   it("asks the caller about each line", () => {
     expect(lineOf({ ...ends, accepts: (line) => line.length > 3, passages: [[{ lon: 0.05, lat: 0.03 }]] })).toEqual(north);
     expect(lineOf({ ...ends, accepts: () => false })).toBe("none");
+  });
+});
+
+const directions = [
+  { name: "eastbound", ...ends, reverse: false },
+  { name: "westbound", from: ends.to, to: ends.from, reverse: true },
+];
+
+describe.each(directions)("$name constraints", ({ from, to, reverse }) => {
+  const oriented = (line: LonLat[]) => reverse ? [...line].reverse() : line;
+  const reviewed = {
+    properties: { id: "south", reviewed: true },
+    geometry: { type: "LineString" as const, coordinates: south },
+  };
+
+  it("checks the reviewed main bridge even when its neighbour is closer", () => {
+    const main = { ...bridge, lat: 0.002 };
+    const adjacent = { ...bridge, id: "other", adjacentTo: main.id, lat: 0.001, clearanceFeet: 80 };
+    const mesh = buildMeshGraph({ features: [reviewed] });
+    const trip = { from, to, spans: [main, adjacent], airDraftFeet: 40 };
+    const crossing = { ...trip, reviewedSpanIds: [main.id] };
+    expect(findTrack(mesh, trip)).toMatchObject({ status: "found", spans: [adjacent] });
+    expect(findTrack(mesh, crossing)).toMatchObject({ status: "found", spans: [main] });
+    expect(lineOf({ ...crossing, airDraftFeet: 41 }, mesh)).toBe("none");
+  });
+
+  it("requires the northern bridge even when the expected list is empty", () => {
+    const over = { ...bridge, lat: 0.03 };
+    const trip = { from, to, spans: [over], requiredSpanIds: [over.id] };
+    expect(lineOf(trip)).toEqual(oriented(north));
+    expect(lineOf({ ...trip, expectedSpanIds: [] })).toEqual(oriented(north));
+  });
+
+  it("rejects unknown required IDs even alongside a known bridge", () => {
+    expect(lineOf({ from, to, requiredSpanIds: ["missing"] })).toBe("none");
+    expect(lineOf({ from, to, spans: [bridge], requiredSpanIds: [bridge.id, "missing"] })).toBe("none");
+  });
+
+  it("matches exact endpoints at full precision without accepting a rounded neighbour", () => {
+    const precise = { lon: 0.000001, lat: 0, exact: true };
+    const line: LonLat[] = [[precise.lon, 0], [0.1, 0]];
+    const trip = reverse ? { from, to: precise } : { from: precise, to };
+    expect(lineOf(trip, buildMeshGraph(network(line)))).toEqual(oriented(line));
+    expect(lineOf(trip)).toBe("none");
+  });
+
+  it("restricts reviewed lines to the US network for two US endpoints", () => {
+    const features = [reviewed, {
+      properties: { id: "north" }, geometry: { type: "LineString" as const, coordinates: north },
+    }];
+    const restricted = buildMeshGraph({ features, usLines: ["north"] });
+    const trip = { from: { ...from, region: "US" }, to: { ...to, region: "US" },
+      spans: [bridge], reviewedSpanIds: [bridge.id] };
+    expect(lineOf(trip, restricted)).toBe("none");
+    expect(lineOf({ ...trip, to }, restricted)).toEqual(oriented(south));
+    expect(lineOf(trip, buildMeshGraph({ features, usLines: ["south"] }))).toEqual(oriented(south));
   });
 });
 
@@ -123,6 +174,17 @@ describe("crossLanesSquarely", () => {
     expect(square.coordinates.at(-1)).toEqual(slant[1]);
     expect(square.extraNm).toBeGreaterThan(0);
     expect(square.extraNm).toBeLessThan(1);
+  });
+
+  it.each(directions)("honours the caller's veto on a $name repair", ({ reverse }) => {
+    const trip = reverse ? { from: request.to, to: request.from } : request;
+    const line = reverse ? [...slant].reverse() : slant;
+    const network = buildLaneNetwork(mesh, lanes);
+    const accepts = (path: readonly LonLat[]) => !path.some(([lon, lat]) => lon === -0.012 && lat === 0.04);
+    const constrained = { ...trip, accepts };
+    expect(lineOf(constrained, mesh)).toEqual(line);
+    expect(crossLanesSquarely(trip, line, network)).not.toBeNull();
+    expect(crossLanesSquarely(constrained, line, network)).toBeNull();
   });
 
   it("gives nothing where the line needs no change or cannot have one", () => {

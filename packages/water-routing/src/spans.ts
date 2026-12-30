@@ -39,10 +39,14 @@ export const spansOnTrack = (
     spans.map((span) => [span.id, projectOntoPolyline(span, line)?.offsetNm ?? Infinity])
   );
   const offsetOf = (id: string) => offsets.get(id) ?? Infinity;
-  return spans.filter((span) =>
-    offsetOf(span.id) <= SPAN_TRACK_OFFSET_NM &&
-    !(span.adjacentTo !== undefined && reviewedSpanIds.includes(span.adjacentTo)) &&
-    !(span.adjacentTo !== undefined && offsetOf(span.adjacentTo) < offsetOf(span.id)) &&
-    !spans.some((other) => other.adjacentTo === span.id && offsetOf(other.id) < offsetOf(span.id))
-  );
+  const reviewedOnTrack = (id: string) =>
+    reviewedSpanIds.includes(id) && offsetOf(id) <= SPAN_TRACK_OFFSET_NM;
+  return spans.filter(({ id, adjacentTo }) => {
+    if (offsetOf(id) > SPAN_TRACK_OFFSET_NM) return false;
+    if (adjacentTo !== undefined && (reviewedOnTrack(adjacentTo) || offsetOf(adjacentTo) < offsetOf(id))) {
+      return false;
+    }
+    return reviewedOnTrack(id) ||
+      !spans.some((other) => other.adjacentTo === id && offsetOf(other.id) < offsetOf(id));
+  });
 };
