@@ -118,6 +118,12 @@ These intersections were also on the original tracks with the option off.
   US5WA1NO and US4WA1LI) and two shoreline construction features near
   Blaine (US5WA1NO).
 
+The Longbranch mesh rebuild in PR #87 added a point at 47.63529,
+-122.47810 to the Kingston to Blake Island track. I rechecked both
+directions against the December 29 NOAA cells before updating the GPX
+digest. The 80-point track stayed outside the lanes with no land
+crossings. The only depth finding was the same 18 m at Kingston.
+
 Kingston to Edmonds crosses 18 m of a 1.8 m area in both directions, with
 the option on or off (US5SEAIJ).
 These depth and approach findings remain open under #53. The lane check

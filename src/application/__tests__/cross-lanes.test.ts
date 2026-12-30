@@ -85,7 +85,7 @@ const places = new Map(locations.map((location) => [location.slug, location]));
 // Pin the full GPX lines checked against the ENCs in ADR 0013.
 const trips = [
   { from: "kingston", to: "blake_island", nm: 15.6, via: [],
-    digest: "4b754eab50dd60f097852ee2fd3ad017dc6e6059f66deb9f81a993b1f1ab8738" },
+    digest: "c7c3fae47c49b3f862b7deab2cb8dc72b2dbc70011f187ec8d440b804fc9472e" },
   { from: "anacortes", to: "false_creek", nm: 66.7, via: [],
     digest: "ac79d1caf4e476ff2c292b6d57052944da8a6b5593e9b1e69f1b6eeccbe34ed5" },
   { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
