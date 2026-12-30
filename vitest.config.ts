@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      "@ivanoats/water-routing": fileURLToPath(
+        new URL("./packages/water-routing/src/index.ts", import.meta.url)
+      ),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "styled-system/css": fileURLToPath(
         new URL("./vitest.styled-system-css-stub.ts", import.meta.url)
@@ -22,12 +25,13 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     // Playwright's, run with `npm run test:e2e`.
-    exclude: ["**/node_modules/**", "e2e/**"],
+    exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
       reportsDirectory: "./coverage",
       include: [
+        "packages/*/src/**/*.ts",
         "src/domain/**/*.ts",
         "src/application/**/*.ts",
         "src/adapters/**/*.ts",

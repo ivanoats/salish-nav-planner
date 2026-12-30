@@ -1,4 +1,4 @@
-import { projectOntoPolyline } from "./geo";
+import { projectOntoPolyline } from "@ivanoats/water-routing";
 import type { RouteLeg } from "./route";
 import type { LonLat } from "./route-line";
 

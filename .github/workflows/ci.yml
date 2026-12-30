@@ -42,6 +42,9 @@ jobs:
       - name: Test with coverage
         run: npm run test:coverage
 
+      - name: Pack and install the npm packages
+        run: npm run test:packages
+
       - name: Build app
         # CI has no scrape and no business fetching one — it only needs to
         # know the app compiles. Everywhere else a missing dataset is a

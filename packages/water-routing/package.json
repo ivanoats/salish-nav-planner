@@ -1,0 +1,44 @@
+{
+  "name": "@ivanoats/water-routing",
+  "version": "0.1.0",
+  "description": "Finds the way by water between two points: around land, under bridges that fit your mast, and square across shipping lanes. No dependencies.",
+  "keywords": [
+    "boating",
+    "sailing",
+    "marine",
+    "navigation",
+    "routing",
+    "geojson",
+    "pathfinding"
+  ],
+  "license": "MIT",
+  "author": "Ivan Storck",
+  "homepage": "https://github.com/ivanoats/salish-nav-planner/tree/main/packages/water-routing",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivanoats/salish-nav-planner.git",
+    "directory": "packages/water-routing"
+  },
+  "bugs": "https://github.com/ivanoats/salish-nav-planner/issues",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  }
+}

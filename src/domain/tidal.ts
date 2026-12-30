@@ -1,4 +1,4 @@
-import { angleBetweenDegrees } from "./geo";
+import { angleBetweenDegrees } from "@ivanoats/water-routing";
 
 export type CurrentEventType = "slack" | "maxFlood" | "maxEbb" | "ebbSample" | "floodSample";
 

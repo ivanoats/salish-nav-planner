@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { assert, describe, expect, it } from "vitest";
-import { buildMeshGraph, meshPathCoordinates } from "../mesh-route";
-import type { LonLat } from "../route-line";
-import { laneMiles, withLaneCrossings, type TrafficLanes } from "../traffic-lanes";
+import { buildMeshGraph, meshPathCoordinates } from "../src/mesh.ts";
+import type { LonLat } from "../src/types.ts";
+import { laneMiles, withLaneCrossings, type TrafficLanes } from "../src/lanes.ts";
 
 const charted: TrafficLanes = JSON.parse(readFileSync("public/data/traffic-lanes.json", "utf8"));
 

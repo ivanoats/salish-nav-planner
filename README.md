@@ -619,9 +619,31 @@ NEXT_PUBLIC_CHART_PMTILES_URL="http://localhost:8080/../data/tiles/bc-charts-pm.
 Never bake this into a public deploy — the underlying CHS ENC data is
 licensed to the registrant only.
 
+## npm packages
+
+The code that draws a line on the water lives in
+[`packages/water-routing`](packages/water-routing/README.md). It knows
+nothing about single harbours or the route tables, so it works with any
+network of water. The planner imports its source directly, so a change
+there shows up in the app at once.
+
+[`packages/salish-water-data`](packages/salish-water-data/README.md) holds
+the network, bridges, passes and shipping lanes from `public/data/` as a
+separate package, under the ODbL. See
+[ADR 0014](docs/adr/0014-routing-packages.md).
+
+```bash
+npm run test:packages # pack both, install them in an empty project, and find a route
+```
+
+To release the engine, raise the version in its `package.json`, then run
+`npm publish --workspace packages/water-routing`. The data package is marked
+`private`, so npm refuses to publish it. Its README says why.
+
 ## License
 
 The code is released under the [MIT License](LICENSE). Third-party route
-data, charts and map tiles keep their own terms. See [Data](#data),
+data, charts and map tiles keep their own terms, and so does the data
+package. See [Data](#data),
 [Basemaps](#basemaps) and
 [Optional local chart overlay](#optional-local-chart-overlay).

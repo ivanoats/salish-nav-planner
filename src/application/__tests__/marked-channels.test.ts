@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
 import type { Location } from "@/domain/location";
-import { buildMeshGraph, type MeshFeatureCollection } from "@/domain/mesh-route";
+import { buildMeshGraph, type MeshFeatureCollection } from "@ivanoats/water-routing";
 import type { LonLat } from "@/domain/route-line";
 
 const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}`, "utf8"));

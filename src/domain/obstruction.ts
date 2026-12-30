@@ -1,5 +1,4 @@
-import { projectOntoPolyline } from "./geo";
-import type { Coordinates } from "./location";
+import { blocksPassage as spanBlocks, type Span } from "@ivanoats/water-routing";
 import type { RouteLeg } from "./route";
 import { normalizeName } from "./slug";
 
@@ -15,15 +14,10 @@ type LegPassages = Pick<RouteLeg, "from" | "to" | "via">;
  * and under its 57.7-foot fixed span. Height is the one constraint where
  * being slightly wrong is not a matter of a longer day.
  */
-export interface Obstruction extends Coordinates {
-  readonly id: string;
+export interface Obstruction extends Span {
   readonly name: string;
   /** The locks separate the railroad bridge from the spans east of Salmon Bay. */
   readonly shipCanalSection?: "sound-to-locks" | "locks-to-lake";
-  /** Nearby alternative span, bypassed only on a reviewed crossing of the named span. */
-  readonly adjacentTo?: string;
-  /** Id of a span on the same stretch of water, so that a leg passes both or neither. */
-  readonly alongside?: string;
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
   /** The optional via name distinguishes alternate passages between the same harbours. */
@@ -34,12 +28,6 @@ export interface Obstruction extends Coordinates {
    * MHW — which is margin in your favour, so it stays out of the maths.
    */
   readonly clearanceFeet: number;
-  /**
-   * True for a bascule, swing or lift span that opens on request or on a
-   * schedule. An opening bridge is a delay and a radio call, not a
-   * barrier, so it never blocks a route — it's reported instead.
-   */
-  readonly opens: boolean;
   readonly note?: string;
   /** Show the note on any leg whose mesh track passes the span, not only on reviewed pairs. */
   readonly noteOnTrack?: boolean;
@@ -93,31 +81,6 @@ export const isKnownCrossing = (
     leg.via.some((name) => names.has(normalizeName(name)));
 };
 
-/** A track this close to a span counts as passing it. */
-export const BRIDGE_TRACK_OFFSET_NM = 0.25;
-
-/**
- * The spans a track goes under. Deception Pass and Canoe Pass lie either
- * side of one small island, close enough for a line through one to fall
- * within range of both, so of such a pair only the nearer counts.
- */
-export const spansOnTrack = (
-  spans: readonly Obstruction[],
-  leg: LegPassages,
-  line: readonly Coordinates[]
-): Obstruction[] => {
-  const offsets = new Map(
-    spans.map((span) => [span.id, projectOntoPolyline(span, line)?.offsetNm ?? Infinity])
-  );
-  const offsetOf = (id: string) => offsets.get(id) ?? Infinity;
-  return spans.filter((span) =>
-    offsetOf(span.id) <= BRIDGE_TRACK_OFFSET_NM &&
-    !bypassesAdjacentSpan(span, leg, spans) &&
-    !(span.adjacentTo !== undefined && offsetOf(span.adjacentTo) < offsetOf(span.id)) &&
-    !spans.some((other) => other.adjacentTo === span.id && offsetOf(other.id) < offsetOf(span.id))
-  );
-};
-
 /** The note to warn with, if this leg is known to go under the span. */
 export const crossingNote = (
   span: Obstruction,
@@ -162,7 +125,7 @@ export const clearsUnder = (obstruction: Obstruction, mastHeightFeet: number): b
  * get through.
  */
 export const blocksPassage = (obstruction: Obstruction, mastHeightFeet: number): boolean =>
-  !obstruction.opens && !clearsUnder(obstruction, mastHeightFeet);
+  spanBlocks(obstruction, airDraftFor(mastHeightFeet));
 
 /** How an obstruction bears on a particular boat. */
 export type ClearanceVerdict = "clears" | "opens" | "blocked";

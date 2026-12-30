@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
     "node": ">=24"
   },
@@ -20,6 +23,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
+    "test:packages": "node scripts/check-packages.mjs",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps chromium",
     "scrape": "tsx scripts/scrape-nwcruising.ts",
@@ -29,6 +33,7 @@
   },
   "dependencies": {
     "@ark-ui/react": "^5.38.1",
+    "@ivanoats/water-routing": "^0.1.0",
     "maplibre-gl": "^6.4.1",
     "next": "16.4.5",
     "pmtiles": "^4.5.0",

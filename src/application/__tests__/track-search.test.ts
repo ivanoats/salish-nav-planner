@@ -2,9 +2,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createComposition } from "@/composition-root";
-import { projectOntoPolyline } from "@/domain/geo";
+import {
+  buildMeshGraph,
+  constrainedPathCoordinates,
+  type MeshFeatureCollection,
+  projectOntoPolyline,
+} from "@ivanoats/water-routing";
 import type { Location, Waypoint } from "@/domain/location";
-import { buildMeshGraph, constrainedPathCoordinates, type MeshFeatureCollection } from "@/domain/mesh-route";
 import type { Obstruction } from "@/domain/obstruction";
 import type { TidalPass } from "@/domain/pass";
 import type { RouteEdge } from "@/domain/route";
