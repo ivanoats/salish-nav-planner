@@ -63,6 +63,11 @@ export default function About() {
           You can also switch maps in the Basemap menu.
         </p>
         <p>
+          Most of the drawn routes are traced from the <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> shoreline,
+          © OpenStreetMap contributors, available under
+          the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.
+        </p>
+        <p>
           <a href="https://open-meteo.com/">Open-Meteo</a> supplies regional wind forecasts.
           Current predictions for tidal passes come from <a href="https://tidesandcurrents.noaa.gov/">NOAA</a> in
           the United States and the <a href="https://www.tides.gc.ca/en">Canadian Hydrographic Service</a> in Canada.

@@ -94,7 +94,10 @@ export const buildMeshGraph = (mesh: MeshFeatureCollection): MeshGraph => {
 /** Makes a value the first time it is asked for, and keeps it. */
 export const once = <T>(make: () => T): (() => T) => {
   let made: { readonly value: T } | undefined;
-  return () => (made ??= { value: make() }).value;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
 };
 
 function indexMesh(mesh: MeshFeatureCollection): MeshGraph {

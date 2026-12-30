@@ -45,7 +45,9 @@ STRUCTURES = ("BRIDGE", "CBLOHD", "DAMCON", "FLODOC", "FSHFAC", "GATCON", "HULKE
 
 def values(feature, name):
     found = feature["properties"].get(name)
-    return set(found if isinstance(found, list) else [] if found is None else [str(found)])
+    if found is None:
+        return set()
+    return set(found) if isinstance(found, list) else {str(found)}
 
 
 def is_closed_area(area):

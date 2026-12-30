@@ -164,7 +164,8 @@ const isWithin = (
         if (total > limit) continue;
         best.set(to, next);
         const index = Math.floor(total / width);
-        (buckets[index] ??= []).push([to, next]);
+        const bucketOf = (buckets[index] ??= []);
+        bucketOf.push([to, next]);
       }
     }
   }
