@@ -36,7 +36,7 @@ const LEGACY_QUERY_KEYS = [
 ] as const;
 
 const COMPACT_REQUIRED_KEYS = ["v", "s", "d", "t", "a", "b", "k", "m", "w"] as const;
-const COMPACT_OPTIONAL_KEYS = ["r", "e", "p"] as const;
+const COMPACT_OPTIONAL_KEYS = ["r", "e", "p", "x"] as const;
 
 type LegacyQueryKey = (typeof LEGACY_QUERY_KEYS)[number];
 type SharedTripQueryKey =
@@ -56,6 +56,8 @@ export interface SharedTripState {
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
   readonly windAware: boolean;
+  /** Draw tracks that cross shipping lanes at right angles. Off in older links. */
+  readonly squareLanes: boolean;
   readonly roundTrip: boolean;
   readonly customEndSlug: string | null;
   /** Start followed by one resolved destination for every day. */
@@ -106,6 +108,7 @@ export const encodeSharedTrip = (state: SharedTripState): URLSearchParams => {
     w: state.windAware ? "1" : "0",
   });
   if (state.roundTrip) query.set("r", "1");
+  if (state.squareLanes) query.set("x", "1");
   if (state.customEndSlug !== null) query.set("e", state.customEndSlug);
   if (state.pinnedDays.length > 0) query.set("p", state.pinnedDays.join("."));
   return query;
@@ -150,7 +153,7 @@ const readFields = <Key extends SharedTripQueryKey>(
 const readCompactFields = (
   query: SearchParamsReader,
   issues: SharedTripIssue[]
-): Partial<Record<LegacyQueryKey, string>> => {
+): Partial<Record<LegacyQueryKey | "x", string>> => {
   const fields = readFields(query, issues, COMPACT_REQUIRED_KEYS, COMPACT_OPTIONAL_KEYS);
   const stops = fields.s?.split(".");
   return {
@@ -168,6 +171,7 @@ const readCompactFields = (
     round: fields.r ?? "0",
     end: fields.e ?? "-",
     pins: fields.p?.replaceAll(".", ",") ?? "-",
+    x: fields.x,
   };
 };
 
@@ -309,6 +313,7 @@ interface ParsedSharedTrip {
   readonly departureMinutes: number | null;
   readonly mastHeightFeet: number | null;
   readonly windAware: boolean | null;
+  readonly squareLanes: boolean | null;
   readonly roundTrip: boolean | null;
   readonly customEndSlug: string | null;
   readonly stopSlugs: string[] | null;
@@ -326,6 +331,7 @@ interface CompleteParsedSharedTrip extends ParsedSharedTrip {
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
   readonly windAware: boolean;
+  readonly squareLanes: boolean;
   readonly roundTrip: boolean;
   readonly stopSlugs: string[];
   readonly pinnedDays: number[];
@@ -387,7 +393,7 @@ const parseDeparture = (
 };
 
 const parseSharedTripFields = (
-  fields: Partial<Record<LegacyQueryKey, string>>,
+  fields: Partial<Record<LegacyQueryKey | "x", string>>,
   knownSlugs: ReadonlySet<string>,
   issues: SharedTripIssue[],
   compact: boolean
@@ -415,6 +421,7 @@ const parseSharedTripFields = (
     })
     : parseDeparture(fields.depart, issues);
   const windAware = parseBoolean(fields.wind, "wind", issues);
+  const squareLanes = parseBoolean(fields.x ?? "0", "x", issues);
   const roundTrip = parseBoolean(fields.round, "round", issues);
   const startSlug = knownLocation(fields.start, "start", knownSlugs, issues);
   const firstDestinationSlug = knownLocation(fields.first, "first", knownSlugs, issues);
@@ -447,6 +454,7 @@ const parseSharedTripFields = (
     departureMinutes,
     mastHeightFeet,
     windAware,
+    squareLanes,
     roundTrip,
     customEndSlug,
     stopSlugs,
@@ -468,6 +476,7 @@ const isCompleteSharedTrip = (
     parsed.departureMinutes,
     parsed.mastHeightFeet,
     parsed.windAware,
+    parsed.squareLanes,
     parsed.roundTrip,
     parsed.stopSlugs,
     parsed.pinnedDays,
@@ -484,7 +493,7 @@ export const decodeSharedTrip = (
 
   const issues: SharedTripIssue[] = [];
   const compact = query.getAll("v")[0] === COMPACT_URL_VERSION;
-  const fields = compact
+  const fields: Partial<Record<LegacyQueryKey | "x", string>> = compact
     ? readCompactFields(query, issues)
     : readFields(query, issues, LEGACY_QUERY_KEYS);
   if (!compact) validateVersion(fields.v, issues);

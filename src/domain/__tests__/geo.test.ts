@@ -6,6 +6,8 @@ import { alongTrackNm,
   haversineNm,
   polylineLengthNm,
   projectOntoPolyline,
+  reversedOverlapNm,
+  withoutSpurs,
 } from "../geo";
 
 const SHILSHOLE = { lat: 47.6775, lon: -122.4112 };
@@ -154,5 +156,38 @@ describe("doubledBackNm", () => {
   it("ignores repeats away from the point, and lines too short to measure", () => {
     expect(measure(nm(0, 0), nm(0.5, 0), nm(0, 0))).toBe(0);
     expect(measure()).toBe(0);
+  });
+});
+
+describe("reversedOverlapNm", () => {
+  const at = (east: number, north = 0) => ({ lon: east / 60, lat: north / 60 });
+
+  it("finds a partial reversal across a splice even with extra vertices and rounding", () => {
+    const line = [at(0), at(1), at(2), at(1.6, 0.0001), at(0.5, 0.0002)];
+    expect(reversedOverlapNm(line)).toBeCloseTo(1.5, 5);
+    expect(reversedOverlapNm(line.toReversed())).toBeCloseTo(1.5, 5);
+  });
+
+  it("leaves a parallel return in separate water alone", () => {
+    expect(reversedOverlapNm([at(0), at(1), at(1, 0.01), at(0, 0.01)])).toBe(0);
+    expect(reversedOverlapNm([at(0), at(0), at(1), at(2)])).toBe(0);
+  });
+});
+
+describe("withoutSpurs", () => {
+  const at = (north: number, east = 0) => ({ lat: 48 + north / 60, lon: -123 + east / 40 });
+  const trim = (...points: { lat: number; lon: number }[]) => withoutSpurs(points, (point) => point);
+
+  it("cuts a spur back to where the line branches off", () => {
+    expect(trim(at(0), at(5), at(4), at(4, 3))).toEqual([at(0), at(4), at(4, 3)]);
+  });
+
+  it("cuts a spur of several segments", () => {
+    expect(trim(at(0), at(2), at(3, 1), at(2), at(1), at(1, 3))).toEqual([at(0), at(1), at(1, 3)]);
+  });
+
+  it("keeps ordinary turns and both ends", () => {
+    const line = [at(0), at(5), at(3, 2), at(0, 4)];
+    expect(trim(...line)).toEqual(line);
   });
 });

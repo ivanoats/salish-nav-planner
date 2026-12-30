@@ -32,6 +32,13 @@ export interface RouteLeg {
     readonly source: "mesh" | "approximate";
     readonly coordinates: readonly LonLat[];
   };
+  /** Set when the skipper asked for right-angle crossings and this leg needed them. */
+  readonly laneCrossing?: {
+    /** False when no such track fits the leg, so it keeps its usual one. */
+    readonly square: boolean;
+    /** How much longer the drawn track became. Negative when it got shorter. */
+    readonly extraNm: number;
+  };
 }
 
 export interface PlannedRoute {

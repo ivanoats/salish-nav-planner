@@ -117,6 +117,30 @@
         "name": "Friday Harbor",
         "region": "US"
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.49887, 47.79326]
+      },
+      "properties": {
+        "slug": "kingston",
+        "name": "Kingston",
+        "region": "US"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.39134, 47.80926]
+      },
+      "properties": {
+        "slug": "edmonds",
+        "name": "Edmonds",
+        "region": "US"
+      }
     }
   ]
 }

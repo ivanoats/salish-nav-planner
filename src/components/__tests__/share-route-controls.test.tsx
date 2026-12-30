@@ -24,6 +24,7 @@ const sharedTrip: SharedTripState = {
   departureMinutes: 480,
   mastHeightFeet: 50,
   windAware: true,
+  squareLanes: false,
   roundTrip: false,
   customEndSlug: null,
   stopSlugs: ["home", "first", "auto"],

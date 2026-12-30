@@ -1,4 +1,4 @@
-import { dayItems, expect, pickLocation, test } from "./fixtures";
+import { dayItems, drawnRoute, expect, pickLocation, test } from "./fixtures";
 
 test("the speed field keeps a half-typed number while it is being edited", async ({ page }) => {
   // The regression fixed in #25: "7." used to snap back to "7" before the
@@ -53,4 +53,37 @@ test("the day buttons set the trip length", async ({ page }) => {
   );
   await expect(page.getByRole("combobox", { name: "Day 1 destination" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "End at (optional)" })).toBeVisible();
+});
+
+test("right-angle lane crossings redraw the track and stay in the link", async ({ page }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Kingston");
+  await pickLocation(page, "Destination", "Edmonds");
+  const day = dayItems(page).first();
+  await expect(day).toContainText("4.4 nm");
+  await expect.poll(async () => (await drawnRoute(page))[0]?.approximate).toBe(false);
+
+  const option = page.getByRole("checkbox", { name: "Cross shipping lanes at right angles" });
+  await expect(option).not.toBeChecked();
+  await option.check();
+  await expect(day).toContainText("except to cross at right angles");
+  await expect(day).toContainText("4.4 nm");
+  await expect(page).toHaveURL((url) => url.searchParams.get("x") === "1");
+
+  await page.reload();
+  await expect(option).toBeChecked();
+  await expect(day).toContainText("except to cross at right angles");
+
+  await option.uncheck();
+  await expect(day).not.toContainText("at right angles");
+  await expect(page).toHaveURL((url) => !url.searchParams.has("x"));
+});
+
+test("says when the lane data cannot be loaded", async ({ page }) => {
+  await page.route("**/data/traffic-lanes.json", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/");
+  await pickLocation(page, "Start", "Kingston");
+  await pickLocation(page, "Destination", "Edmonds");
+  await page.getByRole("checkbox", { name: "Cross shipping lanes at right angles" }).check();
+  await expect(page.getByText("Lane data unavailable.")).toBeVisible();
 });

@@ -86,6 +86,29 @@ const trackOnMesh = (request: LegToTrack, mesh: MeshGraph, approximate: RouteLeg
   return blockedBy.length > 0 ? { ...approximate, blockedBy } : approximate;
 };
 
+/** Finds the positions of every passage a leg names. A track must pass them all. */
+export const buildPassageLookup = (
+  locationsBySlug: ReadonlyMap<string, Location>,
+  waypoints: readonly Waypoint[],
+  passes: readonly TidalPass[]
+) => {
+  const index = buildCoordinateIndex([...locationsBySlug.values()], waypoints);
+  const corridorsByName = buildCorridorLookup(waypoints);
+  return (leg: RouteLeg): LegToTrack["passages"] => {
+    const fallbackLine = asPoints(buildDisplayedRouteLineCoordinates(
+      { legs: [leg], totalNm: leg.nm, totalHrMin: leg.hrMin }, locationsBySlug, waypoints
+    ));
+    const viaPoints = leg.via.map((name) =>
+      corridorsByName.get(normalizeName(name)) ?? resolveViaCoordinatesWith([name], index)
+    );
+    const namedPasses = passes.filter((pass) =>
+      isNamedPass(pass, leg.via) &&
+      (projectOntoPolyline(pass, fallbackLine)?.offsetNm ?? Infinity) <= NAMED_PASS_MAX_OFFSET_NM
+    );
+    return [...viaPoints, ...namedPasses.map((pass) => [pass])];
+  };
+};
+
 /**
  * A mesh line may refine a graph leg if it agrees with the selected
  * passages and known spans. The published distance stays on the leg.
@@ -102,8 +125,7 @@ export const resolveRouteTrack = (
   mesh: MeshGraph | null,
   mastHeightFeet?: number
 ): PlannedRoute => {
-  const index = buildCoordinateIndex([...locationsBySlug.values()], waypoints);
-  const corridorsByName = buildCorridorLookup(waypoints);
+  const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
   const tooLow = mastHeightFeet === undefined
     ? []
     : obstructions.filter((span) => blocksPassage(span, mastHeightFeet));
@@ -121,16 +143,7 @@ export const resolveRouteTrack = (
       };
       if (mesh === null || from === undefined || to === undefined) return approximate;
 
-      const fallbackLine = asPoints(fallback);
-      const viaPoints = leg.via.map((name) =>
-        corridorsByName.get(normalizeName(name)) ?? resolveViaCoordinatesWith([name], index)
-      );
-      const namedPasses = passes.filter((pass) =>
-        isNamedPass(pass, leg.via) &&
-        (projectOntoPolyline(pass, fallbackLine)?.offsetNm ?? Infinity) <= NAMED_PASS_MAX_OFFSET_NM
-      );
-      const passages = [...viaPoints, ...namedPasses.map((pass) => [pass])];
-      return trackOnMesh({ leg, from, to, passages, spans: obstructions, tooLow }, mesh, approximate);
+      return trackOnMesh({ leg, from, to, passages: passagesOf(leg), spans: obstructions, tooLow }, mesh, approximate);
     }),
   };
 };
