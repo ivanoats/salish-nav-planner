@@ -23,6 +23,7 @@ const sharedTrip: SharedTripState = {
   startDate: "2026-08-24",
   departureMinutes: 480,
   mastHeightFeet: 50,
+  draftFeet: 6,
   windAware: true,
   squareLanes: false,
   roundTrip: false,
@@ -56,7 +57,7 @@ describe("shared trip URL synchronization", () => {
 
     expect(url).toBe(
       "https://example.test/cruise?" +
-        "v=2&s=home.first.auto&d=2026-08-24&t=480&a=3&b=8&k=6&m=50&w=1"
+        "v=2&s=home.first.auto&d=2026-08-24&t=480&a=3&b=8&k=6&m=50&f=6&w=1"
     );
   });
 

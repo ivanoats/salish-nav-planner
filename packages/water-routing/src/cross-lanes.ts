@@ -1,7 +1,8 @@
+import { shallowsFor, type Shallow } from "./depths.ts";
 import { findTrack, missesPassage, type TrackRequest, type TrackResult } from "./find-track.ts";
 import { polylineLengthNm, reversedOverlapNm, withoutSpurs } from "./geo.ts";
 import { laneMiles, laneMilesBySegment, type LaneNetwork, type TrafficLanes } from "./lanes.ts";
-import { meshPathCoordinates, type MeshGraph } from "./mesh.ts";
+import { depthsAlong, graphForDepth, meshPathCoordinates, type MeshGraph } from "./mesh.ts";
 import { spansOnTrack, type Span } from "./spans.ts";
 import { toPoints, type LonLat } from "./types.ts";
 
@@ -84,6 +85,7 @@ const repaired = (
   // A chart review covers the whole line, so never splice into it.
   if (request.reviewedSpanIds?.length) return null;
   const { from, to } = request;
+  const mesh = graphForDepth(network.mesh, request.depthFeet);
   const region = from.region === to.region ? from.region : undefined;
   const endpoint = ([lon, lat]: LonLat) => ({ lon, lat, region });
 
@@ -91,7 +93,7 @@ const repaired = (
   let kept = 0;
   for (const [start, end] of stretchesInLanes(line, network, margin)) {
     const path = meshPathCoordinates(
-      network.mesh, endpoint(line[start] as LonLat), endpoint(line[end] as LonLat));
+      mesh, endpoint(line[start] as LonLat), endpoint(line[end] as LonLat));
     if (path === null) return null;
     joined.push(...line.slice(kept, start), ...path.slice(0, -1));
     kept = end;
@@ -115,6 +117,8 @@ export interface SquareTrack {
   readonly coordinates: readonly LonLat[];
   /** The spans it goes under. */
   readonly spans: readonly Span[];
+  /** Where the chart does not promise the depth the request needs. */
+  readonly shallows: readonly Shallow[];
   /** How much longer it is than the usual track. Negative when it is shorter. */
   readonly extraNm: number;
 }
@@ -153,7 +157,13 @@ const redrawn = (
   const square = (coordinates: readonly LonLat[] | null): SquareTrack | null =>
     coordinates === null || !crossesSquarely(coordinates, network.lanes) || turnsBack(coordinates)
       ? null
-      : { coordinates, spans: spansFor(request, coordinates), extraNm: lengthOf(coordinates) - lengthOf(line) };
+      : {
+          coordinates,
+          spans: spansFor(request, coordinates),
+          shallows: request.depthFeet === undefined
+            ? [] : shallowsFor(depthsAlong(network.mesh, coordinates), request.depthFeet),
+          extraNm: lengthOf(coordinates) - lengthOf(line),
+        };
 
   const repairs = MARGINS_NM.flatMap((margin) => square(repaired(request, line, network, margin)) ?? []);
   const least = Math.min(...repairs.map(({ extraNm }) => extraNm));

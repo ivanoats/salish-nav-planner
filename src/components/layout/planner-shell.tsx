@@ -233,6 +233,8 @@ export function PlannerShell({
             onStartDateChange={trip.setStartDate}
             onDepartureChange={trip.setDepartureMinutes}
             onMastHeightChange={trip.setMastHeightFeet}
+            draftFeet={trip.draftFeet}
+            onDraftChange={trip.setDraftFeet}
             onWindAwareChange={trip.setWindAware}
             onSquareLanesChange={trip.setSquareLanes}
           />
@@ -260,6 +262,7 @@ export function PlannerShell({
             speedKnots={trip.speedKnots}
             departureMinutes={trip.departureMinutes}
             mastHeightFeet={trip.mastHeightFeet}
+            draftFeet={trip.draftFeet}
             locationsBySlug={locationsBySlug}
             dayConditions={trip.dayConditions}
             currentsLoading={trip.currentsStatus === "loading"}

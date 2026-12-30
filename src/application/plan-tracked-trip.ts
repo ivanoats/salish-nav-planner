@@ -5,13 +5,14 @@ import type { TripDay } from "@/domain/trip";
 
 export interface TrackedTrip {
   readonly days: TripDay[];
-  /** The graph without the hops this mast turned out not to fit. */
+  /** The graph without the hops this boat turned out not to fit. */
   readonly graph: RouteGraph;
 }
 
 /**
  * Plans a trip and puts it on the water, repeating the plan without any
- * hop whose track has no way round a span the mast does not clear.
+ * hop whose track has no way round a span the mast does not clear, or round
+ * water too shallow for the keel.
  *
  * The graph infers spans from straight lines, so it can miss one the water
  * route cannot avoid. Dropping the hop here keeps the chosen stops, the

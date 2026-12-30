@@ -4,6 +4,7 @@ import {
   MAX_MAST_HEIGHT_FEET,
   MIN_MAST_HEIGHT_FEET,
 } from "@/domain/obstruction";
+import { DEFAULT_DRAFT_FEET, MAX_DRAFT_FEET, MIN_DRAFT_FEET } from "@/domain/draft";
 import {
   MAX_DAY_HOURS,
   MAX_SPEED_KNOTS,
@@ -36,7 +37,7 @@ const LEGACY_QUERY_KEYS = [
 ] as const;
 
 const COMPACT_REQUIRED_KEYS = ["v", "s", "d", "t", "a", "b", "k", "m", "w"] as const;
-const COMPACT_OPTIONAL_KEYS = ["r", "e", "p", "x"] as const;
+const COMPACT_OPTIONAL_KEYS = ["r", "e", "p", "x", "f"] as const;
 
 type LegacyQueryKey = (typeof LEGACY_QUERY_KEYS)[number];
 type SharedTripQueryKey =
@@ -55,6 +56,8 @@ export interface SharedTripState {
   readonly startDate: IsoDate;
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
+  /** The usual draft in older links, which have none. */
+  readonly draftFeet: number;
   readonly windAware: boolean;
   /** Draw tracks that cross shipping lanes at right angles. Off in older links. */
   readonly squareLanes: boolean;
@@ -105,6 +108,7 @@ export const encodeSharedTrip = (state: SharedTripState): URLSearchParams => {
     b: normalizedNumber(state.maxHours),
     k: normalizedNumber(state.speedKnots),
     m: normalizedNumber(state.mastHeightFeet),
+    f: normalizedNumber(state.draftFeet),
     w: state.windAware ? "1" : "0",
   });
   if (state.roundTrip) query.set("r", "1");
@@ -153,7 +157,7 @@ const readFields = <Key extends SharedTripQueryKey>(
 const readCompactFields = (
   query: SearchParamsReader,
   issues: SharedTripIssue[]
-): Partial<Record<LegacyQueryKey | "x", string>> => {
+): Partial<Record<LegacyQueryKey | "x" | "f", string>> => {
   const fields = readFields(query, issues, COMPACT_REQUIRED_KEYS, COMPACT_OPTIONAL_KEYS);
   const stops = fields.s?.split(".");
   return {
@@ -172,6 +176,7 @@ const readCompactFields = (
     end: fields.e ?? "-",
     pins: fields.p?.replaceAll(".", ",") ?? "-",
     x: fields.x,
+    f: fields.f,
   };
 };
 
@@ -312,6 +317,7 @@ interface ParsedSharedTrip {
   readonly startDate: IsoDate | null;
   readonly departureMinutes: number | null;
   readonly mastHeightFeet: number | null;
+  readonly draftFeet: number | null;
   readonly windAware: boolean | null;
   readonly squareLanes: boolean | null;
   readonly roundTrip: boolean | null;
@@ -330,6 +336,7 @@ interface CompleteParsedSharedTrip extends ParsedSharedTrip {
   readonly startDate: IsoDate;
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
+  readonly draftFeet: number;
   readonly windAware: boolean;
   readonly squareLanes: boolean;
   readonly roundTrip: boolean;
@@ -393,7 +400,7 @@ const parseDeparture = (
 };
 
 const parseSharedTripFields = (
-  fields: Partial<Record<LegacyQueryKey | "x", string>>,
+  fields: Partial<Record<LegacyQueryKey | "x" | "f", string>>,
   knownSlugs: ReadonlySet<string>,
   issues: SharedTripIssue[],
   compact: boolean
@@ -411,6 +418,10 @@ const parseSharedTripFields = (
   const mastHeightFeet = parseNumber(fields.mast, "mast", issues, {
     min: MIN_MAST_HEIGHT_FEET,
     max: MAX_MAST_HEIGHT_FEET,
+  });
+  const draftFeet = parseNumber(fields.f ?? String(DEFAULT_DRAFT_FEET), "f", issues, {
+    min: MIN_DRAFT_FEET,
+    max: MAX_DRAFT_FEET,
   });
   const startDate = parseStartDate(fields.date, issues);
   const departureMinutes = compact
@@ -453,6 +464,7 @@ const parseSharedTripFields = (
     startDate,
     departureMinutes,
     mastHeightFeet,
+    draftFeet,
     windAware,
     squareLanes,
     roundTrip,
@@ -475,6 +487,7 @@ const isCompleteSharedTrip = (
     parsed.startDate,
     parsed.departureMinutes,
     parsed.mastHeightFeet,
+    parsed.draftFeet,
     parsed.windAware,
     parsed.squareLanes,
     parsed.roundTrip,
@@ -493,7 +506,7 @@ export const decodeSharedTrip = (
 
   const issues: SharedTripIssue[] = [];
   const compact = query.getAll("v")[0] === COMPACT_URL_VERSION;
-  const fields: Partial<Record<LegacyQueryKey | "x", string>> = compact
+  const fields: Partial<Record<LegacyQueryKey | "x" | "f", string>> = compact
     ? readCompactFields(query, issues)
     : readFields(query, issues, LEGACY_QUERY_KEYS);
   if (!compact) validateVersion(fields.v, issues);

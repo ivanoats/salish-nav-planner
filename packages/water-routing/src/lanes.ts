@@ -1,5 +1,5 @@
 import { haversineNm } from "./geo.ts";
-import { once, type MeshGraph } from "./mesh.ts";
+import { once, type MeshEdge, type MeshGraph } from "./mesh.ts";
 import type { Coordinates, LonLat } from "./types.ts";
 
 /**
@@ -220,14 +220,16 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
     nodes.push({ at: { lon: point[0], lat: point[1] }, edges: [] });
     return nodes.length - 1;
   };
-  const connect = (points: readonly LonLat[], costOf: (from: LonLat, to: LonLat) => number) => {
+  const connect = (
+    points: readonly LonLat[], costOf: (from: LonLat, to: LonLat) => number, depths?: MeshEdge["depths"]
+  ) => {
     points.slice(1).forEach((point, index) => {
       const from = nodeAt(points[index] as LonLat);
       const to = nodeAt(point);
       if (from === to) return;
       const cost = costOf(points[index] as LonLat, point);
-      nodes[from]?.edges.push({ to, cost });
-      nodes[to]?.edges.push({ to: from, cost });
+      nodes[from]?.edges.push({ to, cost, ...(depths && { depths }) });
+      nodes[to]?.edges.push({ to: from, cost, ...(depths && { depths }) });
     });
   };
 
@@ -241,7 +243,7 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
   const railsNear = indexLinks(rails);
   const lonLat = ({ lon, lat }: Coordinates): LonLat => [lon, lat];
   graph.nodes.forEach(({ at, edges }, index) => {
-    for (const { to, cost } of edges) {
+    for (const { to, cost, depths } of edges) {
       const end = graph.nodes[to];
       if (to < index || end === undefined) continue;
       const [link] = linksOf([lonLat(at), lonLat(end.at)]) as [Link];
@@ -257,7 +259,7 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
       // Keep the depth penalty that the traced segment already carries.
       const rate = cost / lengthNm(link.from, link.to);
       connect(alongLink(link), (from, next) =>
-        lengthNm(from, next) * rate + inLanes(from, next, lanes).obliqueNm * OBLIQUE_PENALTY);
+        lengthNm(from, next) * rate + inLanes(from, next, lanes).obliqueNm * OBLIQUE_PENALTY, depths);
     }
   });
   for (const rail of rails) connect(alongLink(rail), lengthNm);

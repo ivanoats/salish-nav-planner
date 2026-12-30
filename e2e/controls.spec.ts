@@ -40,6 +40,25 @@ test("a mast too tall for a fixed bridge routes the long way round", async ({ pa
   await expect(page).toHaveURL((url) => url.searchParams.get("m") === "60");
 });
 
+test("the draft sets the shallow water warnings and stays in the link", async ({ page }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Port Ludlow");
+  await pickLocation(page, "Destination", "Port Townsend");
+  const day = dayItems(page).first();
+  const draft = page.getByRole("spinbutton", { name: "Draft (ft)" });
+  await expect(draft).toHaveValue("6");
+
+  await expect(day).toContainText("May be too shallow at low tide");
+  await expect(day).toContainText("You need 8 ft.");
+
+  await draft.fill("12");
+  await expect(day).toContainText("You need 14 ft.");
+  await expect(page).toHaveURL((url) => url.searchParams.get("f") === "12");
+
+  await page.reload();
+  await expect(draft).toHaveValue("12");
+});
+
 test("the day buttons set the trip length", async ({ page }) => {
   await page.goto("/");
   const three = page.getByRole("button", { name: "3", exact: true });

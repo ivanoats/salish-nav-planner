@@ -14,6 +14,13 @@ export declare const network: {
       | { readonly type: "Point"; readonly coordinates: LonLat };
     readonly properties: Readonly<Record<string, unknown>> & {
       readonly segmentPenalties?: Readonly<Record<number, number>>;
+      /**
+       * Charted depths in US waters by segment index: the least and most feet at
+       * low tide, and the share of the segment they cover. The most is null where
+       * the chart gives none, as beside a rock. A segment without an entry is at
+       * least 17 ft deep or has no charted depth.
+       */
+      readonly segmentDepths?: Readonly<Record<number, readonly (readonly [least: number, most: number | null, share: number])[]>>;
       /** True for a straight line across open water that only saves distance. */
       readonly shortcut?: boolean;
     };

@@ -51,6 +51,8 @@ export interface PlanTripInput {
    * ends at a bridge.
    */
   readonly mastHeightFeet?: number;
+  /** Used only where a leg is put on the water. Omit to ignore depth. */
+  readonly draftFeet?: number;
 }
 
 /**

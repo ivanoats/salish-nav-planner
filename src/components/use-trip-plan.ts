@@ -6,6 +6,7 @@ import type { Composition } from "@/composition-root";
 import { addDaysIso, todayIso, type IsoDate } from "@/domain/calendar";
 import { DEFAULT_DEPARTURE_MINUTES, localTimeToMs } from "@/domain/clock";
 import { clampMastHeight, DEFAULT_MAST_HEIGHT_FEET } from "@/domain/obstruction";
+import { clampDraft, DEFAULT_DRAFT_FEET } from "@/domain/draft";
 import { WIND_PENALTY_WEIGHT } from "@/domain/wind";
 import {
   clampDayHours,
@@ -52,6 +53,8 @@ export interface TripPlan {
   readonly departureMinutes: number;
   /** Mast height above the water, in feet. */
   readonly mastHeightFeet: number;
+  /** Depth of the keel below the water, in feet. */
+  readonly draftFeet: number;
   /** Whether the forecast is allowed to shape which stops get picked. */
   readonly windAware: boolean;
   /** Whether drawn tracks should cross shipping lanes at right angles. */
@@ -75,6 +78,7 @@ export interface TripPlan {
   setStartDate(date: IsoDate): void;
   setDepartureMinutes(minutes: number): void;
   setMastHeightFeet(feet: number): void;
+  setDraftFeet(feet: number): void;
   setWindAware(windAware: boolean): void;
   setSquareLanes(squareLanes: boolean): void;
   /** Pin a specific destination for a day (2..N). */
@@ -157,6 +161,8 @@ export const useTripPlan = (
     initialState?.mastHeightFeet ?? DEFAULT_MAST_HEIGHT_FEET
   );
 
+  const [draftFeet, setDraftState] = useState(initialState?.draftFeet ?? DEFAULT_DRAFT_FEET);
+
   const releaseSharedLocks = useCallback(() => {
     setSharedLocks((previous) => (previous.size === 0 ? previous : new Map()));
   }, []);
@@ -164,6 +170,11 @@ export const useTripPlan = (
   const setMastHeightFeet = useCallback((feet: number) => {
     releaseSharedLocks();
     setMastHeightState(clampMastHeight(feet));
+  }, [releaseSharedLocks]);
+
+  const setDraftFeet = useCallback((feet: number) => {
+    releaseSharedLocks();
+    setDraftState(clampDraft(feet));
   }, [releaseSharedLocks]);
 
   // Speed feeds the planner here: the hour window the user set converts
@@ -264,6 +275,7 @@ export const useTripPlan = (
             overrides: planningOverrides,
             weather,
             mastHeightFeet,
+            draftFeet,
           },
     [
       startSlug,
@@ -274,6 +286,7 @@ export const useTripPlan = (
       planningOverrides,
       weather,
       mastHeightFeet,
+      draftFeet,
     ]
   );
 
@@ -411,6 +424,7 @@ export const useTripPlan = (
     startDate,
     departureMinutes,
     mastHeightFeet,
+    draftFeet,
     windAware,
     squareLanes,
     hasWind: windField.hasData,
@@ -429,6 +443,7 @@ export const useTripPlan = (
     setStartDate,
     setDepartureMinutes,
     setMastHeightFeet,
+    setDraftFeet,
     setWindAware,
     setSquareLanes,
     setDayDestination,

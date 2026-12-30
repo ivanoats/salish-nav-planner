@@ -29,6 +29,12 @@ Controls:
   bridges never block a route — they're a radio call and a wait — so
   they're reported rather than avoided. See
   [Bridges and air draft](#bridges-and-air-draft).
+- **Draft (ft)** — depth of the keel, default 6. Two feet is added for
+  water under it. In US waters the track takes a deeper way where there is
+  one close by, and each leg says where NOAA's charts show less than the
+  boat needs at low tide. Water that is too shallow throughout is left out,
+  except within half a mile of a harbour. See
+  [ADR 0016](docs/adr/0016-route-for-a-draft.md).
 - **Cross shipping lanes at right angles** — redraws each track to stay
   beside the charted traffic lanes until it has to cross, then cross on one
   heading square to the traffic. Off by default. It changes the drawn line,
@@ -197,7 +203,8 @@ npm run dataset      # fetch hosted route data (needs the R2_* vars)
 npm run build:passes # rebuild public/data/passes.json from NOAA + CHS
 npm run mesh:coastline # cache the OSM shoreline the mesh is traced from
 npm run mesh         # rebuild public/data/salish-mesh.json
-npm run mesh:open-water # redo only its straight lines across open water
+npm run mesh:open-water # redo only its straight lines across open water (then run mesh:depths)
+npm run mesh:depths  # redo only its charted depths and deeper ways
 python3 scripts/mesh/traffic-lanes.py CELLS # rebuild public/data/traffic-lanes.json
 ```
 
@@ -518,9 +525,13 @@ US waters work the same way, with a committed list of the cells that NOAA
 charts at under 1.8 m. Stretches that still cross them are traced again at
 10 m. See [ADR 0012](docs/adr/0012-us-depths-from-noaa-charts.md).
 
-Last, `scripts/mesh/add-open-water.ts` adds the straight lines across open
+Next, `scripts/mesh/add-open-water.ts` adds the straight lines across open
 water. It keeps to water charted deeper than 9.1 m on NOAA's charts, or
 20 m on the Canadian grids.
+
+Last, `scripts/mesh/add-depths.ts` writes NOAA's charted depths onto the
+lines in US waters, and adds deeper ways beside their shallow stretches. See
+[ADR 0016](docs/adr/0016-route-for-a-draft.md).
 
 Three checks run on every build and are the reason to trust the output.
 A set of points well inland must come out dry, which catches a hole in
@@ -576,8 +587,10 @@ it has to be the file.)
 Not a chart, and not a route to steer. The shoreline behind it is
 OpenStreetMap's mean-high-water coastline, so the mesh knows where the
 water is and little about how deep it is. Lines avoid charted shallows where
-there is a way round, and cross them where there is not. There are no
-soundings, no aids to navigation, no seasonal closures. Corridors follow the
+there is a way round, and cross them where there is not. The depths on US
+lines are chart bands such as 6 to 12 ft, not soundings, and Canadian lines
+have none. There are no aids to navigation and no seasonal closures.
+Corridors follow the
 middle of navigable water because that is usually the safe place to be,
 not because anything has verified that it is. The tidal passes are the
 sharpest example — the line through Dodd Narrows is geometrically fine

@@ -104,27 +104,38 @@ export function buildShoals(paths: { canada: string; us: string }, withoutDepths
 }
 
 /**
- * Fraction of a segment inside marked cells. Integer coordinates are cell
- * centres. Split at every half-integer boundary, including short corner clips.
- * A vertex touch alone has zero length.
+ * Visits each cell a segment crosses, with the fraction of the segment inside
+ * it. Integer coordinates are cell centres. Split at every half-integer
+ * boundary, including short corner clips. A vertex touch alone has zero length.
  */
-export function markedFraction(
+export function walkCells(
   x: number, y: number, endX: number, endY: number,
-  marked: (col: number, row: number) => boolean
-): number {
+  visit: (col: number, row: number, fraction: number) => void
+): void {
   const dx = endX - x, dy = endY - y;
   const sx = Math.sign(dx), sy = Math.sign(dy);
   let col = Math.floor(x + 0.5), row = Math.floor(y + 0.5);
-  let t = 0, fraction = 0;
+  let t = 0;
   while (t < 1) {
     const tx = dx === 0 ? Infinity : (col + sx / 2 - x) / dx;
     const ty = dy === 0 ? Infinity : (row + sy / 2 - y) / dy;
     const next = Math.min(tx, ty, 1);
-    if (marked(col, row)) fraction += next - t;
+    visit(col, row, next - t);
     if (tx <= ty) col += sx;
     if (ty <= tx) row += sy;
     t = next;
   }
+}
+
+/** Fraction of a segment inside marked cells. */
+export function markedFraction(
+  x: number, y: number, endX: number, endY: number,
+  marked: (col: number, row: number) => boolean
+): number {
+  let fraction = 0;
+  walkCells(x, y, endX, endY, (col, row, share) => {
+    if (marked(col, row)) fraction += share;
+  });
   return fraction;
 }
 

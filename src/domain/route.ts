@@ -1,4 +1,5 @@
 import { normalizeName } from "./slug";
+import type { Shallow } from "@ivanoats/water-routing";
 import type { LonLat } from "./route-line";
 
 /** One scraped nwcruising.net table row: a direct link between two locations. */
@@ -25,9 +26,12 @@ export interface RouteLeg {
   readonly obstructionIds?: readonly string[];
   /**
    * Fixed spans too low for this mast that the water network shows no
-   * reasonable way around. The planner drops such a hop and plans again.
+   * reasonable way around. It is empty where the water is too shallow
+   * instead. The planner drops such a hop and plans again.
    */
   readonly blockedBy?: readonly string[];
+  /** Where the track may be too shallow for the boat at low tide. */
+  readonly shallows?: readonly Shallow[];
   readonly track?: {
     readonly source: "mesh" | "approximate";
     readonly coordinates: readonly LonLat[];

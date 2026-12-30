@@ -1,5 +1,6 @@
 import { haversineNm, projectOntoPolyline } from "./geo.ts";
 import type { Coordinates, Endpoint, LonLat } from "./types.ts";
+import { isTooShallow, shallowShare, type DepthRun } from "./depths.ts";
 
 /**
  * A network of traced, navigable water, and the shortest ways through it.
@@ -21,6 +22,8 @@ export interface MeshFeatureCollection {
        * Shallow water carries one, so that a search prefers deeper water.
        */
       readonly segmentPenalties?: Readonly<Record<number, number>>;
+      /** Charted depths by segment index. A segment without one is deep or unknown. */
+      readonly segmentDepths?: Readonly<Record<number, readonly DepthRun[]>>;
       /**
        * True for a line that only saves distance. `findTrack` uses these where
        * they save enough to be worth leaving the other lines.
@@ -30,10 +33,18 @@ export interface MeshFeatureCollection {
   }[];
 }
 
+export interface MeshEdge {
+  readonly to: number;
+  /** Distance weighted by the fraction of this segment over shallow cells. */
+  readonly cost: number;
+  readonly depths?: readonly DepthRun[];
+  /** Too shallow for the boat this graph was made for, except close to an end of the trip. */
+  readonly shut?: boolean;
+}
+
 interface Node {
   readonly at: Coordinates;
-  /** Distance weighted by the fraction of this segment over shallow cells. */
-  readonly edges: { to: number; cost: number }[];
+  readonly edges: MeshEdge[];
 }
 
 export interface MeshGraph {
@@ -102,7 +113,7 @@ function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
 
   for (const feature of mesh.features) {
     if (feature.geometry.type !== "LineString") continue;
-    const { segmentPenalties } = feature.properties;
+    const { segmentPenalties, segmentDepths } = feature.properties;
     const line = feature.geometry.coordinates;
     const first = line[0];
     const last = line.at(-1);
@@ -119,13 +130,82 @@ function indexMesh(mesh: MeshFeatureCollection): MeshGraph {
         (nodes[to] as Node).at
       );
       const cost = nm * (1 + (segmentPenalties?.[at] ?? 0));
-      (nodes[from] as Node).edges.push({ to, cost });
-      (nodes[to] as Node).edges.push({ to: from, cost });
+      const depths = segmentDepths?.[at];
+      (nodes[from] as Node).edges.push({ to, cost, ...(depths && { depths }) });
+      (nodes[to] as Node).edges.push({ to: from, cost, ...(depths && { depths }) });
     }
   }
 
   return { nodes, byKey, reviewed };
 }
+
+/** How much more a mile of water too shallow for the boat costs than a deep one. */
+const SHALLOW_PENALTY = 5;
+/** Shallow water this close to an end is the way in, so it never shuts a line. */
+const APPROACH_NM = 0.5;
+
+const byDepth = new WeakMap<MeshGraph, Map<number, MeshGraph>>();
+
+/**
+ * The network for a boat that needs this much water: shallow lines cost more,
+ * and lines too shallow even where they are deepest are shut.
+ */
+export const graphForDepth = (graph: MeshGraph, depthFeet: number | undefined): MeshGraph => {
+  if (depthFeet === undefined) return graph;
+  const known = byDepth.get(graph) ?? new Map<number, MeshGraph>();
+  byDepth.set(graph, known);
+  const found = known.get(depthFeet);
+  if (found) return found;
+
+  const nodes = graph.nodes.map((node) => ({
+    at: node.at,
+    edges: node.edges.map((edge) => {
+      const share = shallowShare(edge.depths, depthFeet);
+      if (share === 0) return edge;
+      const nm = haversineNm(node.at, (graph.nodes[edge.to] as Node).at);
+      return {
+        ...edge,
+        cost: Math.max(edge.cost, nm * (1 + SHALLOW_PENALTY * share)),
+        shut: isTooShallow(edge.depths, depthFeet),
+      };
+    }),
+  }));
+  const { us, withoutShortcuts } = graph;
+  const adapted: MeshGraph = {
+    ...graph, nodes,
+    ...(us && { us: () => graphForDepth(us(), depthFeet) }),
+    ...(withoutShortcuts && { withoutShortcuts: () => graphForDepth(withoutShortcuts(), depthFeet) }),
+  };
+  known.set(depthFeet, adapted);
+  return adapted;
+};
+
+/** Tells whether a boat may take an edge between two nodes on a trip between these ends. */
+const openEdges = (graph: MeshGraph, start: number, goal: number) => {
+  const ends = [start, goal].map((index) => (graph.nodes[index] as Node).at);
+  const near = (index: number) =>
+    ends.some((end) => haversineNm(end, (graph.nodes[index] as Node).at) <= APPROACH_NM);
+  return (from: number, edge: MeshEdge): boolean => edge.shut !== true || near(from) || near(edge.to);
+};
+
+/** One step of a line along the network, with what the chart says of its depth. */
+export interface DepthStep {
+  readonly from: LonLat;
+  readonly to: LonLat;
+  readonly depths: readonly DepthRun[];
+}
+
+/** The charted depths along a line, for the steps that have any. */
+export const depthsAlong = (graph: MeshGraph, line: readonly LonLat[]): DepthStep[] =>
+  line.slice(1).flatMap((to, index) => {
+    const from = line[index] as LonLat;
+    const [start, end] = [graph.byKey.get(key(from)), graph.byKey.get(key(to))];
+    if (start === undefined || end === undefined) return [];
+    // Where two lines share a step, the search took the cheaper one.
+    const [edge] = (graph.nodes[start] as Node).edges
+      .filter((candidate) => candidate.to === end).sort((a, b) => a.cost - b.cost);
+    return edge?.depths ? [{ from, to, depths: edge.depths }] : [];
+  });
 
 /**
  * How far a position may be from the network and still be considered on
@@ -245,8 +325,11 @@ const search = (
 };
 
 /** The shortest path between two nodes, as node indices. */
-const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number[] | null =>
-  search(graph.nodes.length, (at) => (graph.nodes[at] as Node).edges, start, goal);
+const shortestNodePath = (graph: MeshGraph, start: number, goal: number): number[] | null => {
+  const isOpen = openEdges(graph, start, goal);
+  return search(graph.nodes.length, (at) =>
+    (graph.nodes[at] as Node).edges.filter((edge) => isOpen(at, edge)), start, goal);
+};
 
 const graphFor = (mesh: MeshGraph, from: Endpoint, to: Endpoint): MeshGraph =>
   from.region === "US" && to.region === "US" ? mesh.us?.() ?? mesh : mesh;
@@ -353,13 +436,14 @@ export const constrainedPathCoordinates = (
   const reached = (segment: string) =>
     wanted.reduce((bits, segments, at) => (segments.has(segment) ? bits | (1 << at) : bits), 0);
 
+  const isOpen = openEdges(graph, start, goal);
   const layers = 1 << visit.length;
   const neighbours = (state: number): { to: number; cost: number }[] => {
     const node = Math.floor(state / layers);
     const bits = state % layers;
     return (graph.nodes[node] as Node).edges.flatMap((edge) => {
       const segment = segmentKey(node, edge.to);
-      return oneWay.has(`${node}>${edge.to}`) || closed.some((segments) => segments.has(segment))
+      return !isOpen(node, edge) || oneWay.has(`${node}>${edge.to}`) || closed.some((segments) => segments.has(segment))
         ? []
         : [{ to: edge.to * layers + (bits | reached(segment)), cost: edge.cost }];
     });
