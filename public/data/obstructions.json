@@ -62,8 +62,9 @@
     "aliases": ["Tacoma Narrows", "The Narrows"],
     "lat": 47.2694,
     "lon": -122.5517,
-    "clearanceFeet": 180,
-    "opens": false
+    "clearanceFeet": 179.7,
+    "opens": false,
+    "note": "NOAA US5SEABI gives 54.8 m at both central spans. Clearance is lower outside the channel."
   },
   {
     "id": "rainbow-bridge",

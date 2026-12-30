@@ -49,7 +49,8 @@ Two channels also change because the harbour lines alone got them wrong:
 - **Roberts Bank.** Point Roberts to Steveston has no line of its own. The
   straight one crosses the bank for nearly the same cost as going round.
 
-The Tacoma Narrows clearance changes from 187 ft to the charted 180 ft.
+NOAA US5SEABI gives 54.8 m at both Tacoma Narrows central spans. The
+planner uses 179.7 ft, rounding down so the 3 ft margin rules out a 177 ft mast.
 
 ## Updating the list
 

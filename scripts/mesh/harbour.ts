@@ -260,3 +260,49 @@ export function reviewedHarbourEdge(from: HarbourPosition, to: HarbourPosition):
   }
   return line;
 }
+
+// The raster and shoreline refinement can insert extra bends near shore.
+// Find the offshore join by position, preserving it and the trace beyond.
+// The caller skips wholly reviewed edges. With no destination this is a
+// spur from the harbour to the corridor network.
+export function chartedDeparture(slug: string, line: LonLat[], to?: string): LonLat[] {
+  const join = (approach: readonly LonLat[], matches: (point: LonLat) => boolean) => {
+    const port = line[0];
+    const expected = approach[0];
+    // Compare at the precision written to the mesh.
+    if (!port || !expected || expected[0] !== Math.round(port[0] * 1e5) / 1e5 ||
+        expected[1] !== Math.round(port[1] * 1e5) / 1e5) {
+      throw new Error(`Recheck the charted approach to ${slug}: endpoint moved`);
+    }
+    const index = line.findIndex(matches);
+    if (index < 1) {
+      throw new Error(`No charted junction from ${slug} to ${to ?? "the corridor network"}`);
+    }
+    return [...approach, ...line.slice(index)];
+  };
+
+  // US5WA1HL. Pass west of the 1.8 m area outside Orcas.
+  if (slug === "orcas") {
+    return join([[-122.94464, 48.59697], [-122.94565, 48.59682], [-122.94565, 48.59615]],
+      ([lon, lat]) => lon >= -122.947 && lon <= -122.945 && lat > 48.592 && lat < 48.596);
+  }
+
+  // US5SEAGK. Westbound traces share the Illahee departure. The spur
+  // and the two Lake Washington legs head south to the Ship Canal.
+  if (slug === "shilshole" && to && to !== "carillon_point" && to !== "kirkland") {
+    return join(shilsholeToIllahee.slice(0, 5),
+      ([lon, lat]) => lon >= -122.43 && lon <= -122.4145 && lat >= 47.676 && lat <= 47.678);
+  }
+
+  // US5SEAOH. Stay on the reviewed La Conner approach until clear of
+  // the flats. The spur has no intermediate vertex before Penn Cove.
+  if (slug === "oak_harbor") {
+    if (!to) {
+      return join(oakHarborToSkagitBay.slice(0, 5),
+        ([lon, lat]) => Math.abs(lon + 122.64191) < 0.00001 && Math.abs(lat - 48.23489) < 0.00001);
+    }
+    return join(oakHarborToSkagitBay.slice(0, 4),
+      ([lon, lat]) => lon >= -122.645 && lon <= -122.639 && lat > 48.258 && lat < 48.268);
+  }
+  return line;
+}
