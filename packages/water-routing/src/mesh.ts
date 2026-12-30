@@ -196,17 +196,25 @@ export interface DepthStep {
 }
 
 /** The charted depths along a line, for the steps that have any. */
-export const depthsAlong = (graph: MeshGraph, line: readonly LonLat[]): DepthStep[] =>
-  line.slice(1).flatMap((to, index) => {
+export const depthsAlong = (
+  graph: MeshGraph, line: readonly LonLat[], [first, last] = [line[0], line.at(-1)]
+): DepthStep[] => {
+  const ends = [first, last].flatMap((at) => at ? [{ lon: at[0], lat: at[1] }] : []);
+  return line.slice(1).flatMap((to, index) => {
     const from = line[index] as LonLat;
     const [start, end] = [graph.byKey.get(key(from)), graph.byKey.get(key(to))];
     if (start === undefined || end === undefined) return [];
     // Where two lines share a step, the search took the cheaper open one.
-    const [edge] = (graph.nodes[start] as Node).edges
-      .filter((candidate) => candidate.to === end).sort((a, b) => Number(a.shut ?? false) - Number(b.shut ?? false) || a.cost - b.cost);
-    if (!edge && graph.original) return depthsAlong(graph.original, [from, to]);
+    // Near either end of the trip, a shut line is open too.
+    const node = graph.nodes[start] as Node;
+    const closed = (edge: MeshEdge) => Number(edge.shut === true &&
+      !fitsDepth(node.at, (graph.nodes[end] as Node).at, edge.depths!, graph.depthFeet!, ends));
+    const [edge] = node.edges.filter((candidate) => candidate.to === end)
+      .sort((a, b) => closed(a) - closed(b) || a.cost - b.cost);
+    if (!edge && graph.original) return depthsAlong(graph.original, [from, to], [first, last]);
     return edge?.depths ? [{ from, to, depths: edge.depths }] : [];
   });
+};
 
 /**
  * How far a position may be from the network and still be considered on

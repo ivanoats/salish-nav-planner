@@ -60,6 +60,16 @@ describe("findTrack with a depth", () => {
     expect(find({ features: [shut, costly] }, 8)).toMatchObject({ status: "found", shallows: [] });
   });
 
+  it("warns of the cheaper of two lines that share a step near an end", () => {
+    const near: LonLat[] = [[0, 0], [0.005, 0]], rest: LonLat[] = [[0.005, 0], [0.05, 0]];
+    const { features } = network(["shallow", near, { 0: [[3, 6, 1]] }], ["deep", near], ["rest", rest]);
+    const [shallow, deep, onward] = features;
+    assert(shallow && deep && onward);
+    const costly = { ...deep, properties: { ...deep.properties, segmentPenalties: { 0: 9 } } };
+    expect(find({ features: [shallow, costly, onward] }, 8))
+      .toMatchObject({ status: "found", shallows: [{ leastFeet: 3, mostFeet: 6 }] });
+  });
+
   it("does not cross water that is too shallow throughout", () => {
     const features = network(["direct", direct, bar(3, 6)]);
     expect(find(features, 6).status).toBe("found");
