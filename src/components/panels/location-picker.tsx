@@ -12,7 +12,11 @@ interface LocationPickerProps {
   readonly locations: readonly Location[];
   readonly value: string | null;
   readonly onChange: (slug: string | null) => void;
+  /** Slugs to offer first, before anything is typed. */
+  readonly recent?: readonly string[];
 }
+
+const NO_RECENT: readonly string[] = [];
 
 const REGION_LABEL: Record<Location["region"], string> = {
   US: "United States",
@@ -73,23 +77,30 @@ const useKeepNextFocus = () => {
   return { onOpenChange, onFocus };
 };
 
-export function LocationPicker({ label, locations, value, onChange }: LocationPickerProps) {
+export function LocationPicker({ label, locations, value, onChange, recent = NO_RECENT }: LocationPickerProps) {
   const { contains } = useFilter({ sensitivity: "base" });
-  const [visibleItems, setVisibleItems] = useState<Location[]>(() => byName(locations));
+  // What the user typed, and the pick it was typed over. The box also holds
+  // the name of the current pick, which must not narrow the list.
+  const [search, setSearch] = useState({ text: "", over: value });
+  const selectedName = locations.find(({ slug }) => slug === value)?.name;
+  const query = search.over === value && search.text !== selectedName ? search.text : "";
 
   const inputRef = useRef<HTMLInputElement>(null);
   const { onOpenChange, onFocus } = useKeepNextFocus();
 
-  const collection = useMemo(
-    () =>
-      createListCollection<Location>({
-        items: visibleItems,
-        itemToString: (item) => item.name,
-        itemToValue: (item) => item.slug,
-        groupBy: (item) => REGION_LABEL[item.region],
-      }),
-    [visibleItems]
-  );
+  const collection = useMemo(() => {
+    const first = query === ""
+      ? recent.flatMap((slug) => locations.find((location) => location.slug === slug) ?? [])
+      : [];
+    const rest = byName(locations.filter((location) =>
+      !first.includes(location) && (query === "" || contains(location.name, query))));
+    return createListCollection<Location>({
+      items: [...first, ...rest],
+      itemToString: (item) => item.name,
+      itemToValue: (item) => item.slug,
+      groupBy: (item) => first.includes(item) ? "Recent" : REGION_LABEL[item.region],
+    });
+  }, [locations, recent, query, contains]);
 
   return (
     <Combobox.Root
@@ -97,13 +108,8 @@ export function LocationPicker({ label, locations, value, onChange }: LocationPi
       value={value !== null ? [value] : []}
       onValueChange={(details) => onChange(details.value[0] ?? null)}
       onOpenChange={onOpenChange}
-      onInputValueChange={(details) => {
-        const filtered =
-          details.inputValue === ""
-            ? locations
-            : locations.filter((location) => contains(location.name, details.inputValue));
-        setVisibleItems(byName(filtered));
-      }}
+      openOnClick
+      onInputValueChange={({ inputValue }) => setSearch({ text: inputValue, over: value })}
       className={css({ display: "flex", flexDirection: "column", gap: "2", width: "100%" })}
     >
       <CatchEarlyTyping inputRef={inputRef} />

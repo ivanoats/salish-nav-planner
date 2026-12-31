@@ -6,6 +6,7 @@ import { css } from "styled-system/css";
 import { createComposition } from "@/composition-root";
 import { LocationPicker } from "@/components/panels/location-picker";
 import { RouteSummaryPanel } from "@/components/panels/route-summary-panel";
+import { TripResult } from "@/components/panels/trip-result";
 import { TripControls } from "@/components/panels/trip-controls";
 import { DayItinerary } from "@/components/panels/day-itinerary";
 import { MapApp } from "@/components/map/map-app";
@@ -15,6 +16,7 @@ import {
   SharedTripWarning,
   ShareRouteControls,
 } from "@/components/panels/share-route-controls";
+import { rememberPlace, useRecentPlaces } from "@/components/use-device-storage";
 import { useTripPlan } from "@/components/use-trip-plan";
 import {
   sharedTripStateFromPlan,
@@ -52,6 +54,12 @@ interface PlannerShellProps {
   readonly chartPmtilesUrl?: string;
   readonly gpxExportEnabled: boolean;
 }
+
+/** Pick a place and offer it first next time. */
+const remembering = <T extends string | null>(pick: (slug: T) => void) => (slug: T) => {
+  if (slug !== null) rememberPlace(slug);
+  pick(slug);
+};
 
 /** Jump without a hash entry, which would let Back restore an older trip URL. */
 const showItinerary = (event: MouseEvent) => {
@@ -93,6 +101,12 @@ export function PlannerShell({
   const [laneNetwork, setLaneNetwork] = useState<LaneNetwork | null>(null);
   const [lanesFailed, setLanesFailed] = useState(false);
   const trip = useTripPlan(composition, sharedTrip.state, mesh, laneNetwork);
+  const recentPlaces = useRecentPlaces();
+  const pickStart = useMemo(() => remembering(trip.setStartSlug), [trip.setStartSlug]);
+  const pickDestination = useMemo(
+    () => remembering(trip.setFirstDestinationSlug),
+    [trip.setFirstDestinationSlug]
+  );
   const sharedTripState = sharedTripStateFromPlan(trip);
   useShareableTripUrl(sharedTripState, sharedTrip.hasSharedTrip);
 
@@ -180,25 +194,45 @@ export function PlannerShell({
             <h2>Your route</h2>
             {hasRoutes && <a href="#itinerary" onClick={showItinerary}>View itinerary</a>}
           </div>
-          <LocationPicker
-            label="Start"
-            locations={selectableStops}
-            value={trip.startSlug}
-            onChange={trip.setStartSlug}
-          />
-          <LocationPicker
-            label={trip.days > 1 ? "Day 1 destination" : "Destination"}
-            locations={selectableStops}
-            value={trip.firstDestinationSlug}
-            onChange={trip.setFirstDestinationSlug}
-          />
+          <div className="trip-ends">
+            <LocationPicker
+              label="Start"
+              locations={selectableStops}
+              value={trip.startSlug}
+              onChange={pickStart}
+              recent={recentPlaces}
+            />
+            <LocationPicker
+              label={trip.days > 1 ? "Day 1 destination" : "Destination"}
+              locations={selectableStops}
+              value={trip.firstDestinationSlug}
+              onChange={pickDestination}
+              recent={recentPlaces}
+            />
+            {/* On longer trips the first stop is not the far end to come back from. */}
+            {trip.days === 1 ? (
+              <button
+                type="button"
+                className="swap-ends"
+                aria-label="Swap start and destination"
+                title="Swap start and destination"
+                disabled={trip.startSlug === null && trip.firstDestinationSlug === null}
+                onClick={trip.swapEnds}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
+                </svg>
+              </button>
+            ) : null}
+          </div>
 
           {trip.days > 1 && !trip.roundTrip ? (
             <LocationPicker
               label="End at (optional)"
               locations={selectableStops}
               value={trip.endSlug}
-              onChange={trip.setCustomEndSlug}
+              onChange={remembering(trip.setCustomEndSlug)}
+              recent={recentPlaces}
             />
           ) : null}
 
@@ -207,6 +241,18 @@ export function PlannerShell({
               No known route between these locations yet.
             </p>
           ) : null}
+          <TripResult
+            tripDays={trip.tripDays}
+            totalNm={trip.totalNm}
+            speedKnots={trip.speedKnots}
+            departureMinutes={trip.departureMinutes}
+            mastHeightFeet={trip.mastHeightFeet}
+            dayConditions={trip.dayConditions}
+            checking={
+              (mesh === null && !meshFailed) || lanesLoading || trip.currentsStatus === "loading"
+            }
+            obstructionsFor={composition.obstructionsFor}
+          />
         </section>
         <div data-print-hide>
           <TripControls
@@ -277,8 +323,8 @@ export function PlannerShell({
 
       <section data-print-map className="map-region" aria-label="Trip map">
         <MapApp
-          onStart={trip.setStartSlug}
-          onDestination={trip.setFirstDestinationSlug}
+          onStart={pickStart}
+          onDestination={pickDestination}
           locations={selectableStops}
           stopLocations={stopLocations}
           tripDays={trip.tripDays}

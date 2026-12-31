@@ -125,6 +125,7 @@ export function TripControls({
   const note = windStatusNote(windAware, hasWind, windStatus);
   const minHoursInput = useNumberInput(minHours, onMinHoursChange);
   const maxHoursInput = useNumberInput(maxHours, onMaxHoursChange);
+  const mastInput = useNumberInput(mastHeightFeet, onMastHeightChange);
   const draftInput = useNumberInput(draftFeet, onDraftChange);
   const speedInput = useNumberInput(speedKnots, onSpeedChange);
 
@@ -268,8 +269,9 @@ export function TripControls({
             min={MIN_MAST_HEIGHT_FEET}
             max={MAX_MAST_HEIGHT_FEET}
             step={1}
-            value={mastHeightFeet}
-            onChange={(e) => onMastHeightChange(Number(e.target.value))}
+            value={mastInput.inputValue}
+            onChange={mastInput.onInputChange}
+            onBlur={mastInput.onBlur}
             className={numberInput}
           />
         </div>
@@ -303,6 +305,9 @@ export function TripControls({
           planner looks for deeper water and warns where charts show less. US waters only.
         </p>
       </div>
+      <p className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
+        This device remembers your mast and draft.
+      </p>
 
       <div className={css({ display: "flex", flexDirection: "column", gap: "1" })}>
         <label className={checkboxRow}>

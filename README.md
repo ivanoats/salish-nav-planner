@@ -6,6 +6,13 @@ the planner chains the remaining days for you, picking each night's stop
 to fit your preferred day length. **Not for navigation** — carry current
 charts.
 
+The distance, time underway, arrival and number of warnings show right
+under the stops. Arrival uses your speed alone, without wind or current.
+On a one-day trip, the arrows beside the stops swap start and destination.
+The planner keeps your mast, your draft and the last five places you picked
+in the browser's local storage. A shared link uses the boat in the link and
+leaves the saved one alone until you type a new value.
+
 Controls:
 
 - **Days** (1–7) — how many days to plan.

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
@@ -8,17 +8,20 @@ import { LocationPicker } from "../location-picker";
 const port = (slug: string, name: string): Location => ({ slug, name, region: "US", lat: 48, lon: -123 });
 const locations = [port("bellingham", "Bellingham"), port("roche", "Roche Harbor")];
 
-// jsdom has none, and the open list uses it to follow the box.
+// jsdom has neither, and the open list uses them to follow the box and the pick.
 vi.stubGlobal("ResizeObserver", class {
   observe() {}
   unobserve() {}
   disconnect() {}
 });
 
+vi.stubGlobal("CSS", { escape: (text: string) => text });
+
 let root: Root | undefined;
 afterEach(async () => {
   await act(() => root?.unmount());
   root = undefined;
+  cleanup();
   document.body.innerHTML = "";
 });
 
@@ -93,4 +96,31 @@ it("keeps the focus after a pick when the user stays", async () => {
   const input = await pickBellingham();
   await frames();
   expect(document.activeElement).toBe(input);
+});
+
+const showPicker = (props: { value: string | null; recent?: readonly string[] }) => (
+  <LocationPicker label="Start" locations={locations} onChange={vi.fn()} {...props} />
+);
+
+it("opens on a click with recent places first", async () => {
+  render(showPicker({ value: null, recent: ["roche", "gone"] }));
+  fireEvent.click(screen.getByRole("combobox"));
+  await waitFor(() => expect(names()).toEqual(["Roche Harbor", "Bellingham"]));
+  expect(screen.getByText("Recent")).toBeTruthy();
+});
+
+it("offers every place when it opens on a current pick", async () => {
+  render(showPicker({ value: "roche" }));
+  fireEvent.click(screen.getByRole("combobox"));
+  await waitFor(() => expect(names()).toEqual(["Bellingham", "Roche Harbor"]));
+});
+
+it("shows the new name when the pick changes from outside", async () => {
+  const { rerender } = render(showPicker({ value: null }));
+  const input = screen.getByRole<HTMLInputElement>("combobox");
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "Bell" } });
+  await waitFor(() => expect(names()).toEqual(["Bellingham"]));
+  rerender(showPicker({ value: "roche" }));
+  await waitFor(() => expect(input.value).toBe("Roche Harbor"));
 });

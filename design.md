@@ -3,7 +3,8 @@
 ## Structure
 
 The planner at `/` opens on the trip and the map. Start and destination
-come first. Keep the schedule, boat, daily range and itinerary in the
+come first, with the distance, time underway, arrival and warning count
+right under them. Keep the schedule, boat, daily range and itinerary in the
 same panel so a change can be compared with the map. On phones, show the
 map above the form and use normal page scrolling.
 

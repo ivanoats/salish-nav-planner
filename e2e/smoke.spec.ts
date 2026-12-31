@@ -25,8 +25,7 @@ test("loads with the fixture harbours and no errors", async ({ page, pageErrors 
   await expect(page.getByRole("heading", { name: "Salish Sea Nav Planner" })).toBeVisible();
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
 
-  // The picker opens on the arrow key, not on click.
-  await page.getByRole("combobox", { name: "Start" }).press("ArrowDown");
+  await page.getByRole("combobox", { name: "Start" }).click();
   for (const name of FIXTURE_HARBOURS) {
     await expect(page.getByRole("option", { name, exact: true })).toHaveCount(1);
   }
