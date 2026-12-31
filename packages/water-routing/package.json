@@ -1,7 +1,7 @@
 {
   "name": "@ivanoats/water-routing",
-  "version": "0.1.0",
-  "description": "Finds the way by water between two points: around land, under bridges that fit your mast, and square across shipping lanes. No dependencies.",
+  "version": "0.2.0",
+  "description": "Finds the way by water between two points: around land, under bridges that fit your mast, over water deep enough for your keel, and square across shipping lanes. No dependencies.",
   "keywords": [
     "boating",
     "sailing",
@@ -32,7 +32,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public"
