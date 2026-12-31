@@ -12,6 +12,12 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   // layout when visiting About, without putting trip details on the About URL.
   const [returnUrl, setReturnUrl] = useState("/");
   const name = "Salish Sea Nav Planner";
+  const mark = (
+    <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="currentColor">
+      <path d="M17 2v21H3L17 2Z" />
+      <path d="M20 7c6 5 9 10 11 16H20ZM2 26h32l-5 5H8Z" />
+    </svg>
+  );
 
   return (
     <>
@@ -19,11 +25,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       <header className={path === "/about" ? "masthead over-hero" : "masthead"}>
         <div className="site-bar">
           <div className="brand">
-            <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="currentColor">
-              <path d="M17 2v21H3L17 2Z" />
-              <path d="M20 7c6 5 9 10 11 16H20ZM2 26h32l-5 5H8Z" />
-            </svg>
-            {planner ? <h1>{name}</h1> : <Link href={returnUrl}><span>{name}</span></Link>}
+            {planner ? <>{mark}<h1>{name}</h1></> : <Link href={returnUrl}>{mark}<span>{name}</span></Link>}
           </div>
           <nav aria-label="Main">
             {planner ? <span aria-current="page">Planner</span> : <Link href={returnUrl}>Planner</Link>}

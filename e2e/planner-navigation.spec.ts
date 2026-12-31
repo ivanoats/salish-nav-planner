@@ -168,6 +168,13 @@ for (const [width, height] of [[390, 844], [1024, 768], [1440, 900], [3440, 1300
   });
 }
 
+test("the sailboat on About links to the planner, even on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/about");
+  await page.locator(".brand svg").click();
+  await expect(page).toHaveURL("/");
+});
+
 test("Plan a trip on About returns to the current trip", async ({ page }) => {
   await page.goto("/");
   await pickLocation(page, "Start", "Anacortes");

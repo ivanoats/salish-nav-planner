@@ -41,7 +41,7 @@ input[type="checkbox"] {
   max-width: var(--container);
   margin-inline: auto;
 }
-.site-bar, .brand, .masthead nav, .section-title {
+.site-bar, .brand, .brand a, .masthead nav, .section-title {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -221,7 +221,7 @@ footer a, .section-title a {
 }
 .hero-notice { font-size: .875rem; }
 /* The name on the photo replaces the small one. */
-.over-hero .brand a { display: grid; align-items: center; min-height: 44px; }
+.over-hero .brand a { min-width: 44px; min-height: 44px; }
 .over-hero .brand span {
   position: absolute;
   width: 1px;
@@ -320,7 +320,8 @@ footer a, .section-title a {
 @media screen and ((width < 48rem) or (height < 30rem)) {
   .planner { display: flex; flex-direction: column-reverse; }
   .masthead nav { gap: var(--space-sm); font-size: .9375rem; }
-  .brand { font-size: 1rem; gap: var(--space-xs); }
+  .brand { font-size: 1rem; }
+  .brand, .brand a { gap: var(--space-xs); }
   .brand svg { width: 28px; }
   .day-options { gap: .25rem; }
   footer.site-bar { flex-wrap: wrap; gap: 0 var(--space-md); padding-block: var(--space-sm); }
@@ -328,7 +329,7 @@ footer a, .section-title a {
   .planner-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
 @media (width < 23rem) {
-  .brand svg { display: none; }
+  .masthead:not(.over-hero) .brand svg { display: none; }
   .brand { font-size: .875rem; }
   .masthead nav { font-size: .875rem; }
   .masthead .site-bar { gap: var(--space-xs); padding-inline: var(--space-sm); }
