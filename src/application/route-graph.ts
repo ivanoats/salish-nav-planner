@@ -1,5 +1,5 @@
 import { minutesToHrMin, hrMinToMinutes } from "@/domain/hr-min";
-import { bearingDegrees, haversineNm, projectOntoPolyline } from "@ivanoats/water-routing";
+import { bearingDegrees, greatestClearanceFeet, haversineNm, projectOntoPolyline } from "@ivanoats/water-routing";
 import { airDraftFor, bypassesAdjacentSpan, isKnownCrossing, type Obstruction } from "@/domain/obstruction";
 import { buildCoordinateIndex, resolveViaCoordinatesWith } from "@/domain/via-resolution";
 import { windPenaltyNm, type Wind } from "@/domain/wind";
@@ -19,7 +19,7 @@ interface AdjacencyEdge {
    * Precomputed because it decides passability for every air draft, so
    * changing the mast height re-filters rather than re-measuring.
    */
-  readonly lowestFixedClearanceFeet: number;
+  readonly lowestClearanceFeet: number;
 }
 
 export interface RouteGraph {
@@ -186,11 +186,11 @@ export const buildRouteGraph = (
     const existing = adjacency.get(from) ?? [];
     adjacency.set(from, existing);
 
-    let lowestFixed = Infinity;
+    let lowest = Infinity;
     for (const id of ids) {
       const obstruction = obstructionsById.get(id);
-      if (obstruction !== undefined && !obstruction.opens) {
-        lowestFixed = Math.min(lowestFixed, obstruction.clearanceFeet);
+      if (obstruction !== undefined) {
+        lowest = Math.min(lowest, greatestClearanceFeet(obstruction));
       }
     }
 
@@ -201,7 +201,7 @@ export const buildRouteGraph = (
       hrMin: reviewed === undefined ? edge.hrMin : minutesToHrMin(Math.round(reviewed * 60 / 7)),
       via: edge.via,
       obstructionIds: ids,
-      lowestFixedClearanceFeet: lowestFixed,
+      lowestClearanceFeet: lowest,
     });
   };
 
@@ -235,7 +235,7 @@ export const withoutLegs = (graph: RouteGraph, legs: readonly RouteLeg[]): Route
 /** Whether a rig of this height can take this hop at all. */
 const edgeIsPassable = (edge: AdjacencyEdge, mastHeightFeet: number | undefined): boolean =>
   mastHeightFeet === undefined ||
-  edge.lowestFixedClearanceFeet >= airDraftFor(mastHeightFeet);
+  edge.lowestClearanceFeet >= airDraftFor(mastHeightFeet);
 
 // Summing the local tables via Elliott Bay Marina saves a nominal 0.2–0.5 nm
 // but adds a marina approach. Use the published through leg in either direction.

@@ -374,6 +374,7 @@
     "lon": -122.4335,
     "clearanceFeet": 64,
     "opens": true,
+    "openClearanceFeet": 138,
     "withinNm": 0.05,
     "trackOnly": true,
     "noteOnTrack": true,
@@ -386,6 +387,7 @@
     "lon": -122.5842,
     "clearanceFeet": 10,
     "opens": true,
+    "openClearanceFeet": 50,
     "withinNm": 0.05,
     "trackOnly": true,
     "note": "Railroad lift bridge. About 10 ft closed and 50 ft open at high water."

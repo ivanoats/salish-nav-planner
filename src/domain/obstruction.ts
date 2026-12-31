@@ -123,9 +123,9 @@ export const clearsUnder = (obstruction: Obstruction, mastHeightFeet: number): b
   obstruction.clearanceFeet >= airDraftFor(mastHeightFeet);
 
 /**
- * Whether this obstruction makes a route impassable. Only fixed spans
- * can: an opening bridge that you don't fit under is still a bridge you
- * get through.
+ * Whether this obstruction makes a route impassable. An opening bridge
+ * that you don't fit under is still a bridge you get through, unless it
+ * is a lift bridge that does not rise far enough.
  */
 export const blocksPassage = (obstruction: Obstruction, mastHeightFeet: number): boolean =>
   spanBlocks(obstruction, airDraftFor(mastHeightFeet));
@@ -138,5 +138,5 @@ export const clearanceVerdict = (
   mastHeightFeet: number
 ): ClearanceVerdict => {
   if (clearsUnder(obstruction, mastHeightFeet)) return "clears";
-  return obstruction.opens ? "opens" : "blocked";
+  return blocksPassage(obstruction, mastHeightFeet) ? "blocked" : "opens";
 };

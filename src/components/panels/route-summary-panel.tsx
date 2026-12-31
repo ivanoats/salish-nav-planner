@@ -62,7 +62,9 @@ function LegObstructions({
               ? " · clears"
               : verdict === "opens"
                 ? " · opens on request — you do not fit under it closed"
-                : " · fixed span, you do not fit"}
+                : obstruction.opens
+                  ? ` · ${obstruction.openClearanceFeet} ft open, you do not fit`
+                  : " · fixed span, you do not fit"}
             {note ? (
               <p className={css({ color: "warning", marginTop: "1" })}>{note}</p>
             ) : null}

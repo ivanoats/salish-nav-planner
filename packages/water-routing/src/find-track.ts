@@ -101,7 +101,7 @@ export interface FoundTrack {
 
 export type TrackResult =
   | FoundTrack
-  /** The only water runs under these fixed spans or over these shallows, and the boat does not fit. */
+  /** The only water runs under these spans or over these shallows, and the boat does not fit. */
   | {
     readonly status: "blocked";
     readonly spans: readonly Span[];

@@ -6,8 +6,10 @@ export interface Span extends Coordinates {
   readonly id: string;
   /** Vertical clearance in feet, with the span closed. */
   readonly clearanceFeet: number;
-  /** True for a span that opens. It never blocks a track. */
+  /** True for a span that opens. It blocks a track only above its `openClearanceFeet`. */
   readonly opens: boolean;
+  /** Vertical clearance in feet with the span open, where that has a limit, as under a lift bridge. */
+  readonly openClearanceFeet?: number;
   /**
    * Id of the main span beside this one, where a small island splits the
    * channel. A track through either passes close to both. Set it on the side
@@ -30,11 +32,15 @@ export const SPAN_TRACK_OFFSET_NM = 0.25;
 
 export const spanOffsetNm = ({ withinNm = SPAN_TRACK_OFFSET_NM }: Pick<Span, "withinNm">): number => withinNm;
 
-/** Whether the span is fixed and too low for a boat this tall. */
-export const blocksPassage = (
-  span: Pick<Span, "clearanceFeet" | "opens">,
-  airDraftFeet: number
-): boolean => !span.opens && span.clearanceFeet < airDraftFeet;
+type Clearance = Pick<Span, "clearanceFeet" | "opens" | "openClearanceFeet">;
+
+/** The most height the span ever leaves, open if it opens. */
+export const greatestClearanceFeet = ({ clearanceFeet, opens, openClearanceFeet = Infinity }: Clearance): number =>
+  opens ? openClearanceFeet : clearanceFeet;
+
+/** Whether a boat this tall can never pass the span, even open. */
+export const blocksPassage = (span: Clearance, airDraftFeet: number): boolean =>
+  greatestClearanceFeet(span) < airDraftFeet;
 
 /**
  * The spans a track goes under. Of two adjacent spans only the nearer

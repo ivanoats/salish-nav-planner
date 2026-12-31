@@ -36,6 +36,8 @@ bridges. Where a bridge has one narrow opening, the lines went wrong:
 - **Name the bridge in a named passage.** A tall boat in Pickering or Hale Passage
   got a rough line and no warning when another way was about as long. The leg is
   now blocked by the bridge, and the planner looks for another trip.
+- **Lift bridges have a top.** `openClearanceFeet` is the height with the span open.
+  A taller boat is blocked: 50 ft at Chambers Bay, 138 ft at 11th Street in Tacoma.
 
 Clearances are NOAA's, in feet at mean high water. First Avenue South uses the
 22 ft at the sides of its channel, not the 39 ft at the center.

@@ -26,8 +26,8 @@ Controls:
   from the graph, so the planner routes *around* them: at 45 ft Port
   Ludlow to Port Townsend runs 12.9 nm through the Port Townsend Canal,
   and at 60 ft it becomes 35.1 nm around Marrowstone Island. Opening
-  bridges never block a route — they're a radio call and a wait — so
-  they're reported rather than avoided. See
+  bridges are a radio call and a wait, so they're reported rather than
+  avoided, except a lift bridge that does not rise high enough. See
   [Bridges and air draft](#bridges-and-air-draft).
 - **Draft (ft)** — depth of the keel, default 6. Two feet is added for
   water under it. In US waters the track takes a deeper way where there is

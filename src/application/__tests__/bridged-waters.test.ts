@@ -24,6 +24,8 @@ const locations = [
   port("south_park", southPark.lat, southPark.lon),
   port("jarrell", 47.2833, -122.88759),
   port("boston_harbor", 47.1419, -122.90302),
+  port("steilacoom", 47.17327, -122.60284),
+  port("chambers_creek", 47.18545, -122.58263),
 ];
 
 const legBetween = (from: string, to: string, nm: number, mastHeightFeet: number, via: string[] = [], draftFeet?: number) => {
@@ -84,6 +86,13 @@ describe("waters where bridges decide the way", () => {
   it("takes a 50 ft mast to the south lake by the East Channel", () => {
     expect(legBetween("union_bay", "coulon_beach", 9.9, 50)?.obstructionIds)
       .toEqual(["evergreen-point-bridge-east", "east-channel-bridge"]);
+  });
+
+  it("stops a mast that the Chambers Bay lift bridge does not rise far enough for", () => {
+    const leg = legBetween("steilacoom", "chambers_creek", 1.2, 45);
+    expect(leg?.track?.source).toBe("mesh");
+    expect(leg?.obstructionIds).toEqual(["chambers-bay-rr-bridge"]);
+    expect(legBetween("steilacoom", "chambers_creek", 1.2, 60)?.track?.source).not.toBe("mesh");
   });
 
   it("lets a low boat through Pickering Passage and stops a tall one", () => {
