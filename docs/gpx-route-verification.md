@@ -58,14 +58,16 @@ visual check of every bend at chart scale remain unverified. The control
 is for import testing only.
 
 With the local locations and edges installed, run from the repo root.
-Use a new directory. The bundle prefixes route titles to distinguish the
-two mast heights. Individual files retain their original names.
+The script prints a new temporary directory. The bundle prefixes route
+titles to distinguish the two mast heights. Individual files retain
+their original names.
 
 ```sh
-node --conditions=react-server --import tsx scripts/gpx-benchmarks.ts /tmp/gpx-review
-xmllint --nonet --noout --schema src/application/__tests__/fixtures/gpx-1.1.xsd /tmp/gpx-review/*.gpx
+folder=$(node --conditions=react-server --import tsx scripts/gpx-benchmarks.ts) || exit 1
+echo "$folder"
+xmllint --nonet --noout --schema src/application/__tests__/fixtures/gpx-1.1.xsd "$folder"/*.gpx
 # Import GPX53.gpx, select only GPX53- routes, export as checked.gpx.
-python3 scripts/compare-gpx.py /tmp/gpx-review/GPX53.gpx /tmp/gpx-review/checked.gpx
+python3 scripts/compare-gpx.py "$folder"/GPX53.gpx "$folder"/checked.gpx
 ```
 
 Use Python 3.10 or later. All 16 generated files passed XSD validation.
@@ -128,6 +130,9 @@ remain. Line intersection does not measure lateral clearance.
   were 8.731 m and 5.793 m respectively. The grid cannot establish hazard,
   current or navigational clearance. US5WA1HL, US5WA1HN and US5WA1IP still
   have 84.6, 337.2 and 60.6 m of uncertain depth on the Sidney trip.
+  The nearest SOUNDG points in the respective cells are 21.9, 71.2 and
+  54.9 m away from those segments. Their depths of 3.3, 23.7 and 3.3 m
+  cannot establish a minimum along the line.
 
 ### Chart and mesh records
 

@@ -1117,7 +1117,10 @@ function traceNetwork(
   // The grid puts the bend inside the closed area. Keep its two junctions.
   const wasp = corridorLines.get("wasp-passage");
   if (wasp) {
-    const bend = wasp.findIndex(([x, y]) => round(x) === -123.01674 && round(y) === 48.59709);
+    // Match within half a unit of the five-decimal mesh precision.
+    const bend = wasp.findIndex(([x, y]) =>
+      Math.abs(x + 123.01674) < 0.000005 && Math.abs(y - 48.59709) < 0.000005
+    );
     if (bend < 1 || bend >= wasp.length - 1) throw new Error("Recheck the Bird Rock crossing");
     wasp[bend] = [-123.0181, 48.597];
   }

@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildMeshGraph, polylineLengthNm } from "@ivanoats/water-routing";
 import { loadDataset } from "../src/adapters/inbound/next/load-dataset";
@@ -17,55 +18,52 @@ const cases = [
   ["round", "anacortes", "bellingham", 50],
 ] as const;
 
-async function main() {
-  const folder = process.argv[2];
-  if (!folder) throw new Error("Provide a new output directory");
-  const data = await loadDataset();
-  const planner = createComposition(data);
-  const places = new Map(data.locations.map((loc) => [loc.slug, loc]));
-  const mesh = buildMeshGraph(JSON.parse(readFileSync("public/data/salish-mesh.json", "utf8")));
-  const batch: GpxRoute[] = [];
-  let long: GpxRoute | undefined;
-  mkdirSync(folder);
-  for (const [id, a, b, mastHeightFeet] of cases) {
-    const round = id === "round";
-    for (const reverse of round ? [false] : [false, true]) {
-      const startSlug = reverse ? b : a;
-      const name = reverse ? id + "-return" : id;
-      const days = planner.planTrip({
-        startSlug, firstDestinationSlug: reverse ? a : b, endSlug: round ? a : null, days: round ? 2 : 1,
-        mastHeightFeet, draftFeet: 5, range: { minNm: 18, maxNm: 48 }, overrides: new Map(),
-      }, mesh);
-      const result = buildGpxExport(days, places, "ready");
-      if (result.status !== "ready") {
-        console.error(name, result.reason);
-        process.exitCode = 1;
-        continue;
-      }
-      writeFileSync(join(folder, name + ".gpx"), serializeGpx(result.routes), { flag: "wx" });
-      if (id === "long" && !reverse) long = result.routes[0];
-      // Round already includes both open water directions. The labels
-      // distinguish the two Port Townsend routes in Route Manager.
-      if (!reverse && id !== "open") {
-        for (const route of result.routes) {
-          batch.push({ ...route, name: `GPX53-${batch.length + 1} ${route.name}` });
-        }
-      }
-      for (const [index, route] of result.routes.entries()) {
-        const legs = days[index]!.route!.legs;
-        const nm = polylineLengthNm(route.points.map(({ coordinates: [lon, lat] }) => ({ lon, lat })));
-        console.log(name, route.points.length, nm.toFixed(3),
-          legs.map((leg) => [leg.to, leg.nm, leg.via, leg.shallows?.length]));
-      }
-    }
+const data = await loadDataset();
+const planner = createComposition(data);
+const places = new Map(data.locations.map((loc) => [loc.slug, loc]));
+const mesh = buildMeshGraph(JSON.parse(readFileSync("public/data/salish-mesh.json", "utf8")));
+const folder = mkdtempSync(join(tmpdir(), "gpx-review-"));
+
+function generate([id, a, b, mastHeightFeet]: typeof cases[number], reverse: boolean) {
+  const round = id === "round";
+  const name = reverse ? id + "-return" : id;
+  const days = planner.planTrip({
+    startSlug: reverse ? b : a,
+    firstDestinationSlug: reverse ? a : b,
+    endSlug: round ? a : null,
+    days: round ? 2 : 1,
+    mastHeightFeet, draftFeet: 5, range: { minNm: 18, maxNm: 48 }, overrides: new Map(),
+  }, mesh);
+  const result = buildGpxExport(days, places, "ready");
+  if (result.status !== "ready") throw new Error(name + ": " + result.reason);
+  writeFileSync(join(folder, name + ".gpx"), serializeGpx(result.routes), { flag: "wx" });
+  for (const [index, route] of result.routes.entries()) {
+    const legs = days[index]!.route!.legs;
+    const nm = polylineLengthNm(route.points.map(({ coordinates: [lon, lat] }) => ({ lon, lat })));
+    console.error(name, route.points.length, nm.toFixed(3),
+      legs.map((leg) => [leg.to, leg.nm, leg.via, leg.shallows?.length]));
   }
-  if (process.exitCode) return;
-  // A long control independent of how many points the real route uses.
-  if (!long) throw new Error("Missing long route");
-  const points = [...long.points];
-  points.push(...long.points.slice(0, -1).reverse());
-  batch.push({ name: "GPX53-9 Point count control", points });
-  writeFileSync(join(folder, "GPX53.gpx"), serializeGpx(batch), { flag: "wx" });
+  return result.routes;
 }
 
-void main();
+const batch: GpxRoute[] = [];
+let long: GpxRoute | undefined;
+for (const fixture of cases) {
+  const [id] = fixture;
+  const routes = generate(fixture, false);
+  if (id !== "round") generate(fixture, true);
+  if (id === "long") long = routes[0];
+  // Round already includes both open water directions. The labels
+  // distinguish the two Port Townsend routes in Route Manager.
+  if (id === "open") continue;
+  for (const route of routes) {
+    batch.push({ ...route, name: `GPX53-${batch.length + 1} ${route.name}` });
+  }
+}
+
+// Exercise a longer point list even when the itinerary gets shorter.
+if (!long) throw new Error("Missing long route");
+const points = [...long.points, ...long.points.slice(0, -1).reverse()];
+batch.push({ name: `GPX53-${batch.length + 1} Point count control`, points });
+writeFileSync(join(folder, "GPX53.gpx"), serializeGpx(batch), { flag: "wx" });
+console.log(folder);
