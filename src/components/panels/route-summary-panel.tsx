@@ -7,7 +7,7 @@ import { formatDayLabel } from "@/domain/calendar";
 import { formatClock } from "@/domain/clock";
 import { bearingDegrees } from "@ivanoats/water-routing";
 import { nmToHrMin } from "@/domain/hr-min";
-import { clearanceVerdict, crossingNote, type Obstruction } from "@/domain/obstruction";
+import { clearanceVerdict, crossingNote, type ClearanceVerdict, type Obstruction } from "@/domain/obstruction";
 import { shallowsNote } from "@/domain/draft";
 import type { DayConditions } from "@/application/day-conditions";
 import { itineraryNameOf, type Location } from "@/domain/location";
@@ -26,6 +26,12 @@ interface RouteSummaryPanelProps {
   readonly currentsLoading: boolean;
   readonly obstructionsFor: (ids: readonly string[]) => Obstruction[];
 }
+
+const clearanceText = ({ opens, openClearanceFeet }: Obstruction, verdict: ClearanceVerdict): string => {
+  if (verdict === "clears") return " · clears";
+  if (verdict === "opens") return " · opens on request — you do not fit under it closed";
+  return opens ? ` · ${openClearanceFeet} ft open, you do not fit` : " · fixed span, you do not fit";
+};
 
 /**
  * Bridges on a leg. Anything the rig won't clear on its own is worth
@@ -58,13 +64,7 @@ function LegObstructions({
             })}
           >
             {obstruction.name} · {obstruction.clearanceFeet} ft
-            {verdict === "clears"
-              ? " · clears"
-              : verdict === "opens"
-                ? " · opens on request — you do not fit under it closed"
-                : obstruction.opens
-                  ? ` · ${obstruction.openClearanceFeet} ft open, you do not fit`
-                  : " · fixed span, you do not fit"}
+            {clearanceText(obstruction, verdict)}
             {note ? (
               <p className={css({ color: "warning", marginTop: "1" })}>{note}</p>
             ) : null}
