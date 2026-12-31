@@ -56,7 +56,7 @@ describe("findTrack without any published distance", () => {
 
   it("names the bridge where there is no way round", () => {
     const result = findTrack(buildMeshGraph(network(south)), { ...ends, spans: [bridge], airDraftFeet: 60 });
-    expect(result).toEqual({ status: "blocked", spans: [bridge] });
+    expect(result).toEqual({ status: "blocked", spans: [bridge], shallows: [] });
   });
 
   it("goes through a passage it is asked to use", () => {
@@ -159,7 +159,7 @@ it("takes the way out of a spur that is closer to the expected distance", () => 
 it("turns down a searched track far from the expected distance", () => {
   const round = { ...ends, spans: [bridge], airDraftFeet: 60 };
   expect(lineOf({ ...round, expectedNm: 9 })).toEqual(north);
-  expect(findTrack(water, { ...round, expectedNm: 6 })).toEqual({ status: "blocked", spans: [bridge] });
+  expect(findTrack(water, { ...round, expectedNm: 6 })).toEqual({ status: "blocked", spans: [bridge], shallows: [] });
 });
 
 it("allows only a reviewed line where a crossing needs one", () => {
@@ -216,6 +216,6 @@ describe("crossLanesSquarely", () => {
     // No pair of steps has identical endpoints.
     const coordinates: LonLat[] = [[-0.05, 0], [-0.05, 0.01], [-0.05, 0.005]];
     expect(crossLanesSquarely(request, slant, stuck, () =>
-      ({ status: "found", coordinates, spans: [], nm: 0.9 }))).toBeNull();
+      ({ status: "found", coordinates, spans: [], nm: 0.9, shallows: [] }))).toBeNull();
   });
 });

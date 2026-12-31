@@ -11,6 +11,7 @@ import {
   MAX_MAST_HEIGHT_FEET,
   MIN_MAST_HEIGHT_FEET,
 } from "@/domain/obstruction";
+import { depthFor, MAX_DRAFT_FEET, MIN_DRAFT_FEET, UNDER_KEEL_MARGIN_FEET } from "@/domain/draft";
 import {
   MAX_DAY_HOURS,
   MAX_SPEED_KNOTS,
@@ -33,6 +34,7 @@ interface TripControlsProps {
   readonly startDate: IsoDate;
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
+  readonly draftFeet: number;
   readonly windAware: boolean;
   readonly hasWind: boolean;
   readonly windStatus: FetchStatus;
@@ -46,6 +48,7 @@ interface TripControlsProps {
   readonly onStartDateChange: (date: IsoDate) => void;
   readonly onDepartureChange: (minutes: number) => void;
   readonly onMastHeightChange: (feet: number) => void;
+  readonly onDraftChange: (feet: number) => void;
   readonly onWindAwareChange: (windAware: boolean) => void;
   readonly onSquareLanesChange: (squareLanes: boolean) => void;
 }
@@ -101,6 +104,7 @@ export function TripControls({
   startDate,
   departureMinutes,
   mastHeightFeet,
+  draftFeet,
   windAware,
   hasWind,
   windStatus,
@@ -114,12 +118,14 @@ export function TripControls({
   onStartDateChange,
   onDepartureChange,
   onMastHeightChange,
+  onDraftChange,
   onWindAwareChange,
   onSquareLanesChange,
 }: TripControlsProps) {
   const note = windStatusNote(windAware, hasWind, windStatus);
   const minHoursInput = useNumberInput(minHours, onMinHoursChange);
   const maxHoursInput = useNumberInput(maxHours, onMaxHoursChange);
+  const draftInput = useNumberInput(draftFeet, onDraftChange);
   const speedInput = useNumberInput(speedKnots, onSpeedChange);
 
   return (
@@ -270,6 +276,31 @@ export function TripControls({
         <p id="mast-hint" className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
           Height above water plus {AIR_DRAFT_MARGIN_FEET} ft for gear requires {airDraftFor(mastHeightFeet)} ft
           of clearance. The planner avoids lower fixed spans and flags opening bridges.
+        </p>
+      </div>
+
+      <div className="clearance">
+        <div>
+          <label htmlFor="draft" className={fieldLabel}>
+            Draft (ft)
+          </label>
+          <input
+            id="draft"
+            aria-describedby="draft-hint"
+            inputMode="decimal"
+            type="number"
+            min={MIN_DRAFT_FEET}
+            max={MAX_DRAFT_FEET}
+            step={0.5}
+            value={draftInput.inputValue}
+            onChange={draftInput.onInputChange}
+            onBlur={draftInput.onBlur}
+            className={numberInput}
+          />
+        </div>
+        <p id="draft-hint" className={css({ fontSize: "label", lineHeight: "label", color: "ink.muted" })}>
+          Draft plus {UNDER_KEEL_MARGIN_FEET} ft under the keel requires {depthFor(draftFeet)} ft at low tide. The
+          planner looks for deeper water and warns where charts show less. US waters only.
         </p>
       </div>
 

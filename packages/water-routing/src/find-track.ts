@@ -1,6 +1,10 @@
+import { fitsTrack, shallowsFor, type Shallow } from "./depths.ts";
 import { doubledBackNm, haversineNm, polylineLengthNm, projectOntoPolyline } from "./geo.ts";
 import {
   constrainedPathCoordinates,
+  depthsAlong,
+  graphFor,
+  graphForDepth,
   meshPathCoordinates,
   reviewedPathCoordinates,
   snappedEnds,
@@ -59,6 +63,12 @@ export interface TrackRequest {
   /** Height that has to fit under a fixed span, with any safety margin included. */
   readonly airDraftFeet?: number;
   /**
+   * Charted depth the boat needs in feet, with any margin under the keel
+   * included. Water that may be shallower costs more, and water that is
+   * shallower throughout is closed except within half a mile of an end.
+   */
+  readonly depthFeet?: number;
+  /**
    * Published distance between the ends. A searched track must then be about
    * this long. Leave it out to take the shortest track that fits.
    */
@@ -85,12 +95,19 @@ export interface FoundTrack {
   /** The spans it goes under. */
   readonly spans: readonly Span[];
   readonly nm: number;
+  /** Where the chart does not promise `depthFeet`. Empty without a `depthFeet`. */
+  readonly shallows: readonly Shallow[];
 }
 
 export type TrackResult =
   | FoundTrack
-  /** The only water runs under these fixed spans, and the boat is too tall. */
-  | { readonly status: "blocked"; readonly spans: readonly Span[] }
+  /** The only water runs under these fixed spans or over these shallows, and the boat does not fit. */
+  | {
+    readonly status: "blocked";
+    readonly spans: readonly Span[];
+    /** The shallows on the only water there is, where depth is what blocks it. */
+    readonly shallows: readonly Shallow[];
+  }
   /** The network has no track that fits the request. */
   | { readonly status: "none" };
 
@@ -150,7 +167,7 @@ const matchesExpected = (
   Math.abs(nm - expectedNm) <= Math.max(LENGTH_TOLERANCE_NM, expectedNm * difference);
 
 /** How far a track is from the expected mileage. Without one, shorter is better. */
-const missBy = ({ expectedNm = 0 }: TrackRequest, { nm }: FoundTrack): number => Math.abs(nm - expectedNm);
+const missBy = ({ expectedNm = 0 }: TrackRequest, { nm }: Track): number => Math.abs(nm - expectedNm);
 
 /** Whether the track skips a fixed span that the request expects. */
 const dropsFixedSpan = (request: TrackRequest, onTrack: readonly Span[]): boolean =>
@@ -170,8 +187,11 @@ const measured = (request: TrackRequest, coordinates: readonly LonLat[]) => {
   return { line, spans, nm: polylineLengthNm(line) };
 };
 
+/** A found track before its shallows are listed. */
+type Track = Omit<FoundTrack, "shallows">;
+
 /** The track, if it honours the whole request. */
-const checked = (request: TrackRequest, coordinates: readonly LonLat[] | null): FoundTrack | null => {
+const checked = (request: TrackRequest, coordinates: readonly LonLat[] | null): Track | null => {
   if (coordinates === null || request.accepts?.(coordinates) === false) return null;
   const { line, spans, nm } = measured(request, coordinates);
   const honest = !missesPassage(request, line) &&
@@ -188,7 +208,7 @@ const checked = (request: TrackRequest, coordinates: readonly LonLat[] | null): 
  * for. Its length is not compared with the expected one, because a mileage
  * is weaker evidence than a line that agrees on everything else.
  */
-const checkedDirect = (request: TrackRequest, coordinates: readonly LonLat[]): FoundTrack | null => {
+const checkedDirect = (request: TrackRequest, coordinates: readonly LonLat[]): Track | null => {
   if (request.accepts?.(coordinates) === false) return null;
   const { line, spans, nm } = measured(request, coordinates);
   const expected = request.expectedSpanIds === undefined ? null : expectedSpans(request);
@@ -228,7 +248,7 @@ const findWithoutRetracing = (
   search: (closedSteps: readonly Step[]) => readonly LonLat[] | null,
   closed: readonly Step[] = [],
   tries = MAX_RETRACE_TRIES
-): FoundTrack | null => {
+): Track | null => {
   const coordinates = search(closed);
   const track = checked(request, coordinates);
   if (track !== null || coordinates === null || tries === 0) return track;
@@ -251,7 +271,7 @@ const findWithoutRetracing = (
  * mileage it takes the shorter. Where they fit about equally well, stay
  * clear of the bridge.
  */
-const searchTrack = (request: TrackRequest, mesh: MeshGraph): FoundTrack | null => {
+const searchTrack = (request: TrackRequest, mesh: MeshGraph): Track | null => {
   const { from, to, expectedSpanIds = [] } = request;
   const expected = new Set(expectedSpanIds);
   const tooLow = tooLowFor(request);
@@ -288,7 +308,29 @@ const spansBlocking = (request: TrackRequest, mesh: MeshGraph, direct: readonly 
  * and searches for one that does where it disagrees. Shortcuts are used only
  * where they save enough, or where nothing else fits.
  */
-export const findTrack = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
+export const findTrack = (network: MeshGraph, request: TrackRequest): TrackResult => {
+  const { depthFeet } = request;
+  if (depthFeet === undefined) return search(network, request);
+  const mesh = graphForDepth(network, depthFeet);
+  const checkedDepth = (candidate: FoundTrack, graph: MeshGraph): TrackResult => {
+    const steps = depthsAlong(graphFor(graph, request.from, request.to), candidate.coordinates);
+    const shallows = shallowsFor(steps, depthFeet);
+    return fitsTrack(steps, candidate.coordinates, depthFeet)
+      ? { ...candidate, shallows }
+      : { status: "blocked", spans: [], shallows };
+  };
+  const result = search(mesh, request);
+  const deep = result.status === "found" ? checkedDepth(result, mesh) : result;
+  if (deep.status === "found" && matchesExpected(deep.nm, request.expectedNm)) return deep;
+  // A depth penalty can make a long detour cheaper than crossing an
+  // uncertain band. Keep the usual route if it passes all hard limits.
+  const usual = search(network, request);
+  if (usual.status !== "found") return deep.status === "none" ? usual : deep;
+  return deep.status === "found" && matchesExpected(deep.nm, usual.nm) ? deep : checkedDepth(usual, network);
+};
+
+/** Uses shortcuts only where they save enough, or where nothing else fits. */
+function search(mesh: MeshGraph, request: TrackRequest): TrackResult {
   if (!mesh.withoutShortcuts || request.reviewedSpanIds?.length) return findOn(mesh, request);
   const ends = snappedEnds(mesh, request.from, request.to);
   if (!ends) return { status: "none" };
@@ -306,9 +348,9 @@ export const findTrack = (mesh: MeshGraph, request: TrackRequest): TrackResult =
   return result.status === "found" && worthCutting(result.nm, traced.nm)
     ? result
     : traced;
-};
+}
 
-const findOn = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
+function findOn(mesh: MeshGraph, request: TrackRequest): TrackResult {
   const { from, to, reviewedSpanIds = [], requiredSpanIds = [], spans = [] } = request;
   if (requiredSpanIds.some((id) => !has(spans, id))) return { status: "none" };
 
@@ -320,7 +362,7 @@ const findOn = (mesh: MeshGraph, request: TrackRequest): TrackResult => {
     : meshPathCoordinates(mesh, from, to);
   if (!direct) return { status: "none" };
   const track = checkedDirect(request, direct) ?? (requiresReview ? null : searchTrack(request, mesh));
-  if (track) return track;
+  if (track) return { ...track, shallows: [] };
   const blocking = requiresReview ? [] : spansBlocking(request, mesh, direct);
-  return blocking.length > 0 ? { status: "blocked", spans: blocking } : { status: "none" };
-};
+  return blocking.length > 0 ? { status: "blocked", spans: blocking, shallows: [] } : { status: "none" };
+}

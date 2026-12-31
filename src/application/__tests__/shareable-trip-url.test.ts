@@ -19,6 +19,7 @@ const sharedTrip: SharedTripState = {
   startDate: "2026-08-24",
   departureMinutes: 510,
   mastHeightFeet: 50,
+  draftFeet: 6,
   windAware: true,
   squareLanes: false,
   roundTrip: false,
@@ -77,7 +78,7 @@ describe("shareable trip URL codec", () => {
 
     expect(query.toString()).toBe(
       "v=2&s=home.first-stop.pinned-stop.custom-end&d=2026-08-24&t=510" +
-        "&a=3&b=8&k=6.5&m=50&w=1&e=custom-end&p=2"
+        "&a=3&b=8&k=6.5&m=50&f=6&w=1&e=custom-end&p=2"
     );
     expect(decodeSharedTrip(query, knownSlugs)).toEqual({
       state: sharedTrip,
@@ -105,6 +106,18 @@ describe("shareable trip URL codec", () => {
     expect(decodeSharedTrip(legacy, locations).state).toEqual(state);
     expect(decodeSharedTrip(compact, locations).state).toEqual(state);
     expect(compact.toString().length).toBeLessThanOrEqual(legacy.toString().length * 0.6);
+  });
+
+  it("keeps the draft, and gives older links the usual one", () => {
+    const query = encodeSharedTrip({ ...sharedTrip, draftFeet: 4.5 });
+    expect(query.get("f")).toBe("4.5");
+    expect(decodeSharedTrip(query, knownSlugs).state?.draftFeet).toBe(4.5);
+    query.delete("f");
+    expect(decodeSharedTrip(query, knownSlugs)).toMatchObject({ issues: [], state: { draftFeet: 6 } });
+    query.set("f", "40");
+    expect(decodeSharedTrip(query, knownSlugs).issues).toEqual([
+      expect.objectContaining({ code: "invalid-value", parameter: "f" }),
+    ]);
   });
 
   it("carries right-angle lane crossings only when they are on", () => {

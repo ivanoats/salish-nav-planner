@@ -1,6 +1,9 @@
+import { clippedDepths, reversedDepths, type DepthRun } from "./depths.ts";
 import { haversineNm } from "./geo.ts";
-import { once, type MeshGraph } from "./mesh.ts";
+import { once, type MeshEdge, type MeshGraph } from "./mesh.ts";
 import type { Coordinates, LonLat } from "./types.ts";
+
+type SegmentDepths = Readonly<Record<number, readonly DepthRun[]>>;
 
 /**
  * Charted traffic separation schemes, with the lines a track needs to stay
@@ -13,6 +16,9 @@ export interface TrafficLanes {
   readonly rails: readonly (readonly LonLat[])[];
   /** Straight lines square to the flow, from one rail to another. */
   readonly crossings: readonly (readonly LonLat[])[];
+  /** By line index, then segment index in the original geometry. */
+  readonly railDepths?: Readonly<Record<number, SegmentDepths>>;
+  readonly crossingDepths?: Readonly<Record<number, SegmentDepths>>;
 }
 
 /** A heading this close to square counts as crossing at right angles. */
@@ -150,15 +156,16 @@ const meeting = (a: LonLat, b: LonLat, c: LonLat, d: LonLat): XY | null => {
 
 /** A segment that gathers the points where others join it. */
 interface Link {
+  readonly depths?: readonly DepthRun[];
   readonly from: LonLat;
   readonly to: LonLat;
   readonly box: Box;
   readonly joins: { readonly t: number; readonly at: LonLat }[];
 }
 
-const linksOf = (line: readonly LonLat[]): Link[] => line.slice(1).map((to, index) => {
+const linksOf = (line: readonly LonLat[], bands?: SegmentDepths): Link[] => line.slice(1).map((to, index) => {
   const from = line[index] as LonLat;
-  return { from, to, box: boxOf([from, to]), joins: [] };
+  return { from, to, box: boxOf([from, to]), joins: [], depths: bands?.[index] };
 });
 
 const CELL_DEGREES = 0.05;
@@ -191,21 +198,20 @@ const snap = (point: LonLat, link: Link): { t: number; nm: number } => {
   return { t, nm: Math.hypot(px - t * dx, py - t * dy) };
 };
 
-/** Joins a crossing's end to the nearest rail. */
-const joinToRail = (end: LonLat, rails: readonly Link[]): boolean => {
+/** The nearest rail to a crossing's end, and where along it. */
+const railAt = (end: LonLat, rails: readonly Link[]): { link: Link; t: number } | null => {
   let best: { link: Link; t: number } | null = null;
   let bestNm = RAIL_SNAP_NM;
   for (const link of rails) {
     const { t, nm } = snap(end, link);
     if (nm <= bestNm) [best, bestNm] = [{ link, t }, nm];
   }
-  best?.link.joins.push({ t: best.t, at: end });
-  return best !== null;
+  return best;
 };
 
-const alongLink = ({ from, to, joins }: Link): LonLat[] => {
-  const points = [from, ...joins.toSorted((a, b) => a.t - b.t).map(({ at }) => at), to];
-  return points.filter((point, index) => index === 0 || keyOf(point) !== keyOf(points[index - 1] as LonLat));
+const alongLink = ({ from, to, joins }: Link) => {
+  const points = [{ t: 0, at: from }, ...joins.toSorted((a, b) => a.t - b.t), { t: 1, at: to }];
+  return points.filter(({ at }, i) => i === 0 || keyOf(at) !== keyOf(points[i - 1]!.at));
 };
 
 /**
@@ -218,7 +224,7 @@ const alongLink = ({ from, to, joins }: Link): LonLat[] => {
  * has to cross, and crosses on one heading.
  */
 export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGraph => {
-  const nodes = graph.nodes.map(({ at }) => ({ at, edges: [] as { to: number; cost: number }[] }));
+  const nodes = graph.nodes.map(({ at }) => ({ at, edges: [] as MeshEdge[] }));
   const byKey = new Map(graph.byKey);
   const nodeAt = (point: LonLat): number => {
     const found = byKey.get(keyOf(point));
@@ -227,28 +233,34 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
     nodes.push({ at: { lon: point[0], lat: point[1] }, edges: [] });
     return nodes.length - 1;
   };
-  const connect = (points: readonly LonLat[], costOf: (from: LonLat, to: LonLat) => number) => {
+  const connect = (link: Link, costOf: (from: LonLat, to: LonLat) => number) => {
+    const points = alongLink(link);
     points.slice(1).forEach((point, index) => {
-      const from = nodeAt(points[index] as LonLat);
-      const to = nodeAt(point);
+      const start = points[index]!;
+      const from = nodeAt(start.at), to = nodeAt(point.at);
       if (from === to) return;
-      const cost = costOf(points[index] as LonLat, point);
-      nodes[from]?.edges.push({ to, cost });
-      nodes[to]?.edges.push({ to: from, cost });
+      const cost = costOf(start.at, point.at);
+      const depths = link.depths && clippedDepths(link.depths, start.t, point.t);
+      nodes[from]!.edges.push({ to, cost, ...(depths?.length && { depths }) });
+      nodes[to]!.edges.push({ to: from, cost, ...(depths?.length && { depths: reversedDepths(depths) }) });
     });
   };
 
-  const rails = lanes.rails.flatMap(linksOf);
-  const crossings = lanes.crossings.filter((line) => {
+  const rails = lanes.rails.flatMap((line, i) => linksOf(line, lanes.railDepths?.[i]));
+  const crossings = lanes.crossings.flatMap((line, i) => {
     const [first, last] = [line[0], line.at(-1)];
-    return first !== undefined && last !== undefined &&
-      joinToRail(first, rails) && joinToRail(last, rails);
+    const [start, end] = [first && railAt(first, rails), last && railAt(last, rails)];
+    // Join neither end unless both reach a rail.
+    if (!first || !last || !start || !end) return [];
+    start.link.joins.push({ t: start.t, at: first });
+    end.link.joins.push({ t: end.t, at: last });
+    return linksOf(line, lanes.crossingDepths?.[i]);
   });
 
   const railsNear = indexLinks(rails);
   const lonLat = ({ lon, lat }: Coordinates): LonLat => [lon, lat];
   graph.nodes.forEach(({ at, edges }, index) => {
-    for (const { to, cost } of edges) {
+    for (const { to, cost, depths } of edges) {
       const end = graph.nodes[to];
       if (to < index || end === undefined) continue;
       const [link] = linksOf([lonLat(at), lonLat(end.at)]) as [Link];
@@ -263,11 +275,11 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
       }
       // Keep the depth penalty that the traced segment already carries.
       const rate = cost / lengthNm(link.from, link.to);
-      connect(alongLink(link), (from, next) =>
+      connect({ ...link, depths }, (from, next) =>
         lengthNm(from, next) * rate + inLanes(from, next, lanes).obliqueNm * OBLIQUE_PENALTY);
     }
   });
-  for (const rail of rails) connect(alongLink(rail), lengthNm);
+  for (const rail of rails) connect(rail, lengthNm);
   for (const crossing of crossings) connect(crossing, lengthNm);
 
   const { us } = graph;
@@ -275,6 +287,7 @@ export const withLaneCrossings = (graph: MeshGraph, lanes: TrafficLanes): MeshGr
   return {
     nodes,
     byKey,
+    original: graph,
     reviewed: graph.reviewed,
     ...(us && { us: () => (usCopy ??= withLaneCrossings(us(), lanes)) }),
   };

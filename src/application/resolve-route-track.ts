@@ -67,7 +67,8 @@ export const resolveRouteTrack = (
   passes: readonly TidalPass[],
   obstructions: readonly Obstruction[],
   mesh: MeshGraph | null,
-  mastHeightFeet?: number
+  mastHeightFeet?: number,
+  draftFeet?: number
 ): PlannedRoute => {
   const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
 
@@ -85,11 +86,11 @@ export const resolveRouteTrack = (
       if (mesh === null || from === undefined || to === undefined) return approximate;
 
       const found = findTrack(mesh, requestForLeg({
-        leg, from, to, passages: passagesOf(leg), obstructions, mastHeightFeet,
+        leg, from, to, passages: passagesOf(leg), obstructions, mastHeightFeet, draftFeet,
       }));
       if (found.status === "found") return trackedLeg(leg, found);
       return found.status === "blocked"
-        ? { ...approximate, blockedBy: found.spans.map(({ id }) => id) }
+        ? { ...approximate, blockedBy: found.spans.map(({ id }) => id), shallows: found.shallows }
         : approximate;
     }),
   };

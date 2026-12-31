@@ -40,14 +40,17 @@ const breakwater = new Shoreline([[
   -122.816213, 48.5861484, -122.81624, 48.5861859,
 ]]);
 
-it.each([["port_townsend", "blakely_island_marina"], ["blakely_island_marina", "port_townsend"]])(
-  "keeps the spur and the complete %s to %s track clear of the breakwater", (from, to) => {
+it.each([undefined, 6, 11].flatMap((draftFeet) => [
+  { from: "port_townsend", to: "blakely_island_marina", draftFeet },
+  { from: "blakely_island_marina", to: "port_townsend", draftFeet },
+]))("clears the breakwater from $from to $to with draft $draftFeet",
+  ({ from, to, draftFeet }) => {
     const planner = createComposition({
       locations, edges: [{ from, to, nm: 32.4, via: ["Thatcher Pass"], hrMin: "4:38", routeUrl: "" }],
       obstructions: read("obstructions"), passes: read("passes"), waypoints: read("waypoints"), windZones: [],
     });
     const [day] = planner.planTrip({
-      startSlug: from, firstDestinationSlug: to, endSlug: null, days: 1, mastHeightFeet: 50,
+      startSlug: from, firstDestinationSlug: to, endSlug: null, days: 1, mastHeightFeet: 50, draftFeet,
       range: { minNm: 0, maxNm: 100 }, overrides: new Map(),
     }, mesh);
     const track = day?.route?.legs[0]?.track;

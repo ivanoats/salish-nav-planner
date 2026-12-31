@@ -1,9 +1,9 @@
 # @ivanoats/water-routing
 
 Finds the way by water between two points. It follows a network of navigable
-water that you supply, goes under only the bridges your mast fits, and can cross
-shipping lanes at right angles. It has no dependencies and runs in browsers and
-in Node.
+water that you supply, goes under only the bridges your mast fits, looks for
+water deep enough for your keel, and can cross shipping lanes at right angles.
+It has no dependencies and runs in browsers and in Node.
 
 It draws a line for planning. It is not for navigation.
 
@@ -57,6 +57,7 @@ has a network for the Salish Sea and the BC Inside Passage. It is not on npm.
 | `passages` | One list of positions per passage. The track comes within a mile of them all. |
 | `spans` | Every bridge and cable in the area. |
 | `airDraftFeet` | Height that has to fit. Add your own margin, because the engine adds none. |
+| `depthFeet` | Charted depth the boat needs. Add your own margin under the keel. See [Depths](#depths). |
 | `expectedNm` | A published distance. A searched track must then be within 25% or 1 nm of it. |
 | `expectedSpanIds` | Spans that another source says the track goes under. |
 | `requiredSpanIds` | Spans that a track has to go under. |
@@ -75,6 +76,33 @@ across open water. A track uses these lines if they save at least half a mile
 and 3% of its length, or if no track fits without them.
 
 A network must not cross the 180° meridian.
+
+## Depths
+
+A line's `segmentDepths` property gives the charted depths along its segments, by
+segment index. Each entry is the least depth in feet, the most depth or `null`,
+the share of the segment that lies in that band and an optional start fraction
+measured from the segment's first coordinate. For older entries without a
+start, the whole segment must fit within the approaches for an exemption.
+Traffic lanes can supply the same per-segment data under `railDepths` and
+`crossingDepths`, keyed by the rail or crossing index.
+
+```js
+const depths = { 1: [[6, 12, 0.4, 0.1]] }; // 10% to 50% along the second segment
+```
+
+With `depthFeet` set:
+
+- Water that may be shallower costs more, so the track takes a deeper way close
+  by if there is one.
+- Water that is shallower throughout is closed, except within half a mile of an
+  end. If that leaves no track of about the expected length, the result is
+  `"blocked"` with no spans.
+- `result.shallows` lists the places where the chart does not promise enough
+  water, with the least and most depth and the length.
+
+A segment without an entry counts as deep, so an area with no depth data gives no
+warning.
 
 ## Cross shipping lanes at right angles
 

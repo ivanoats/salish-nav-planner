@@ -1,4 +1,5 @@
 export { crossesSquarely, crossLanesSquarely, type SquareTrack } from "./cross-lanes.ts";
+export { type DepthRun, type Shallow } from "./depths.ts";
 export { findTrack, PASSAGE_OFFSET_NM, type FoundTrack, type TrackRequest, type TrackResult } from "./find-track.ts";
 export {
   alongTrackNm,
@@ -14,6 +15,7 @@ export { buildLaneNetwork, laneMiles, type LaneMiles, type LaneNetwork, type Tra
 export {
   buildMeshGraph,
   constrainedPathCoordinates,
+  graphForDepth,
   meshPathCoordinates,
   type MeshFeatureCollection,
   type MeshGraph,

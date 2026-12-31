@@ -29,8 +29,9 @@
     "scrape": "tsx scripts/scrape-nwcruising.ts",
     "build:passes": "tsx scripts/build-passes.ts",
     "mesh:coastline": "node scripts/mesh/fetch-coastline.mjs && node scripts/mesh/fetch-inland-water.mjs",
-    "mesh": "tsx scripts/build-mesh.ts && npm run mesh:open-water",
-    "mesh:open-water": "tsx scripts/mesh/add-open-water.ts"
+    "mesh": "tsx scripts/build-mesh.ts && npm run mesh:open-water && npm run mesh:depths",
+    "mesh:open-water": "tsx scripts/mesh/add-open-water.ts",
+    "mesh:depths": "tsx scripts/mesh/add-depths.ts"
   },
   "dependencies": {
     "@ark-ui/react": "^5.38.1",

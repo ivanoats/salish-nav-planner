@@ -59,6 +59,7 @@ const renderSummary = (tripDays: readonly TripDay[], dayConditions: readonly Day
       speedKnots={6}
       departureMinutes={480}
       mastHeightFeet={45}
+      draftFeet={6}
       locationsBySlug={new Map()}
       dayConditions={dayConditions}
       currentsLoading={false}
@@ -82,6 +83,21 @@ it("labels an approximate route track in the day summary", () => {
   }]);
 
   expect(screen.getByText(/approximate track.*may cross land/i)).toBeDefined();
+});
+
+it("warns where charts do not promise the boat enough water", () => {
+  const leg = { from: "start", to: "finish", nm: 12, hrMin: "2:00", via: [] };
+  renderSummary([{ ...firstDay, route: { totalNm: 12, totalHrMin: "2:00", legs: [
+    { ...leg, shallows: [{ lat: 48.5, lon: -122.5, leastFeet: 6, mostFeet: 12, nm: 0.3 }] },
+  ] } }]);
+
+  expect(screen.getByText(/too shallow at low tide.*charted 6 to 12 ft deep.*need 8 ft/i)).toBeDefined();
+});
+
+it("says nothing about depth where a leg has no shallows", () => {
+  renderSummary([firstDay]);
+
+  expect(screen.queryByText(/too shallow/i)).toBeNull();
 });
 
 describe("regional surface-current forecast in the route summary", () => {

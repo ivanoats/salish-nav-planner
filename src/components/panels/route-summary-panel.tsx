@@ -8,6 +8,7 @@ import { formatClock } from "@/domain/clock";
 import { bearingDegrees } from "@ivanoats/water-routing";
 import { nmToHrMin } from "@/domain/hr-min";
 import { clearanceVerdict, crossingNote, type Obstruction } from "@/domain/obstruction";
+import { shallowsNote } from "@/domain/draft";
 import type { DayConditions } from "@/application/day-conditions";
 import { itineraryNameOf, type Location } from "@/domain/location";
 import type { RouteLeg } from "@/domain/route";
@@ -19,6 +20,7 @@ interface RouteSummaryPanelProps {
   readonly speedKnots: number;
   readonly departureMinutes: number;
   readonly mastHeightFeet: number;
+  readonly draftFeet: number;
   readonly locationsBySlug: ReadonlyMap<string, Location>;
   readonly dayConditions: readonly DayConditions[];
   readonly currentsLoading: boolean;
@@ -71,6 +73,14 @@ function LegObstructions({
   );
 }
 
+/** Water on a leg that the chart does not promise is deep enough. */
+function ShallowsNote({ leg, draftFeet }: { readonly leg: RouteLeg; readonly draftFeet: number }) {
+  const note = shallowsNote(leg.shallows ?? [], draftFeet);
+  return note === null ? null : (
+    <p className={css({ fontSize: "label", lineHeight: "label", color: "warning" })}>{note}</p>
+  );
+}
+
 /** What asking for right-angle crossings did to a leg that needed them. */
 function LaneCrossingNote({ crossing }: { readonly crossing: NonNullable<RouteLeg["laneCrossing"]> }) {
   const { square, extraNm } = crossing;
@@ -111,6 +121,7 @@ export function RouteSummaryPanel({
   speedKnots,
   departureMinutes,
   mastHeightFeet,
+  draftFeet,
   locationsBySlug,
   dayConditions,
   currentsLoading,
@@ -190,6 +201,7 @@ export function RouteSummaryPanel({
                     </p>
                   ) : null}
                   {leg.laneCrossing ? <LaneCrossingNote crossing={leg.laneCrossing} /> : null}
+                  <ShallowsNote leg={leg} draftFeet={draftFeet} />
                   <LegObstructions
                     leg={leg}
                     obstructions={obstructionsFor(leg.obstructionIds ?? [])}

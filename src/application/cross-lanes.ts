@@ -30,16 +30,16 @@ export const crossLanesSquarely = (
 
 /**
  * Remembers each redrawn leg. `rememberTracks` returns one object per leg and
- * mast height, so that object is the key.
+ * boat, so that object is the key.
  */
 export const rememberLaneCrossings = (
-  cross: (leg: RouteLeg, network: LaneNetwork, mastHeightFeet: number | undefined) => RouteLeg
+  cross: (leg: RouteLeg, network: LaneNetwork, mastHeightFeet: number | undefined, draftFeet?: number) => RouteLeg
 ): typeof cross => {
   const byNetwork = new WeakMap<LaneNetwork, WeakMap<RouteLeg, RouteLeg>>();
-  return (leg, network, mastHeightFeet) => {
+  return (leg, network, mastHeightFeet, draftFeet) => {
     const known = byNetwork.get(network) ?? new WeakMap<RouteLeg, RouteLeg>();
     byNetwork.set(network, known);
-    const crossed = known.get(leg) ?? cross(leg, network, mastHeightFeet);
+    const crossed = known.get(leg) ?? cross(leg, network, mastHeightFeet, draftFeet);
     known.set(leg, crossed);
     return crossed;
   };

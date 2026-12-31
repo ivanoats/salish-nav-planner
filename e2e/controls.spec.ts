@@ -40,6 +40,38 @@ test("a mast too tall for a fixed bridge routes the long way round", async ({ pa
   await expect(page).toHaveURL((url) => url.searchParams.get("m") === "60");
 });
 
+for (const [from, to] of [
+  ["Port Ludlow", "Port Townsend"],
+  ["Port Townsend", "Port Ludlow"],
+] as const) {
+  test(`draft changes the warning and route from ${from} to ${to} and stays in the link`, async ({ page }) => {
+    await page.goto("/");
+    await pickLocation(page, "Start", from);
+    await pickLocation(page, "Destination", to);
+    const day = dayItems(page).first();
+    const draft = page.getByRole("spinbutton", { name: "Draft (ft)" });
+    await expect(draft).toHaveValue("6");
+
+    await expect(day).toContainText("May be too shallow at low tide");
+    await expect(day).toContainText("You need 8 ft.");
+
+    await draft.fill("8");
+    await expect(day).toContainText("via Port Townsend Canal");
+    await expect(day).toContainText("You need 10 ft.");
+
+    // At 14 ft required, the mesh rules out the canal. The outside track
+    // has no shallow bands, so the canal warning must disappear.
+    await draft.fill("12");
+    await expect(day).toContainText("via Admiralty Inlet");
+    await expect(day).not.toContainText("May be too shallow at low tide");
+    await expect(page).toHaveURL((url) => url.searchParams.get("f") === "12");
+
+    await page.reload();
+    await expect(draft).toHaveValue("12");
+    await expect(day).toContainText("via Admiralty Inlet");
+  });
+}
+
 test("the day buttons set the trip length", async ({ page }) => {
   await page.goto("/");
   const three = page.getByRole("button", { name: "3", exact: true });

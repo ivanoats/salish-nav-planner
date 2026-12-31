@@ -54,7 +54,8 @@ export interface Composition {
   planTrip(input: TripRequest, mesh?: MeshGraph | null, laneNetwork?: LaneNetwork | null): TripDay[];
   /**
    * The next stop to offer for a day after its current one, wrapping round.
-   * Skips stops whose only water runs under a span the mast does not clear,
+   * Skips stops whose only water runs under a span the mast does not clear, or
+   * is too shallow,
    * which shows up only once a leg is put on the water.
    */
   nextDestination(input: TripRequest, dayNumber: number, mesh?: MeshGraph | null): string | null;
@@ -97,20 +98,22 @@ export const createComposition = ({
   const graph: RouteGraph = buildRouteGraph(edges, { locations, waypoints, obstructions });
   const locationsBySlug = new Map(locations.map((location) => [location.slug, location] as const));
 
-  const resolve = rememberTracks((route, mesh, mastHeightFeet) => resolveRouteTrack(
-    route, locationsBySlug, waypoints, passes, obstructions, mesh, mastHeightFeet
+  const resolve = rememberTracks((route, mesh, mastHeightFeet, draftFeet) => resolveRouteTrack(
+    route, locationsBySlug, waypoints, passes, obstructions, mesh, mastHeightFeet, draftFeet
   ));
   const passagesOf = buildPassageLookup(locationsBySlug, waypoints, passes);
-  const crossLanes = rememberLaneCrossings((leg, network, mastHeightFeet) =>
+  const crossLanes = rememberLaneCrossings((leg, network, mastHeightFeet, draftFeet) =>
     crossLanesSquarely(leg, network, (candidate) => {
       const from = locationsBySlug.get(candidate.from);
       const to = locationsBySlug.get(candidate.to);
       return from && to
-        ? requestForLeg({ leg: candidate, from, to, passages: passagesOf(candidate), obstructions, mastHeightFeet })
+        ? requestForLeg({
+            leg: candidate, from, to, passages: passagesOf(candidate), obstructions, mastHeightFeet, draftFeet,
+          })
         : null;
     }));
   const trackedTrip = (input: TripRequest, mesh: MeshGraph | null) =>
-    planTrackedTrip({ ...input, graph }, (route) => resolve(route, mesh, input.mastHeightFeet));
+    planTrackedTrip({ ...input, graph }, (route) => resolve(route, mesh, input.mastHeightFeet, input.draftFeet));
 
   const scheduleInput = ({
     tripDays,
@@ -153,7 +156,7 @@ export const createComposition = ({
         ...day,
         route: {
           ...day.route,
-          legs: day.route.legs.map((leg) => crossLanes(leg, laneNetwork, input.mastHeightFeet)),
+          legs: day.route.legs.map((leg) => crossLanes(leg, laneNetwork, input.mastHeightFeet, input.draftFeet)),
         },
       });
     },

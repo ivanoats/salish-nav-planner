@@ -43,6 +43,11 @@ export default function About() {
           Check each leg against current nautical charts before you leave.
         </p>
         <p>
+          In US waters the planner compares your draft, plus 2 ft under the keel, with the depths on
+          NOAA charts at low tide. It looks for a deeper way and tells you where a leg may be too
+          shallow. It does not add the tide, and it does not check draft in Canadian waters.
+        </p>
+        <p>
           You can ask for tracks that cross shipping lanes at right angles. This covers the traffic
           separation schemes on NOAA charts, south of 49.08° N. It leaves out two-way routes such as
           Rosario and Haro Straits, and does not account for traffic or current.

@@ -21,6 +21,7 @@ const result = findTrack(water, {
   to: { lon: -122.75, lat: 48.1167 }, // Port Townsend
   spans,
   airDraftFeet: 63,
+  depthFeet: 8, // checked in US waters only
 });
 ```
 
@@ -31,7 +32,7 @@ const result = findTrack(water, {
 | `passes` | `passes.json` | Tidal passes, with their current stations |
 | `lanes` | `lanes.json` | Traffic separation schemes in US charts |
 
-The network is about 1 MB. In a web page, serve `network.json` and fetch it
+The network is about 1.7 MB. In a web page, serve `network.json` and fetch it
 instead of importing it.
 
 ## License and credits
