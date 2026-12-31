@@ -45,7 +45,7 @@ const locations = [
   port("rosario", 48.64659, -122.87057),
 ];
 
-const trackBetween = (from: string, to: string, nm: number, via: string[]) => {
+const trackBetween = (from: string, to: string, nm: number, via: string[], mastHeightFeet = 50) => {
   const planner = createComposition({
     locations, edges: [{ from, to, nm, via, hrMin: "1:00", routeUrl: "" }],
     waypoints: read("waypoints.json"), passes: read("passes.json"),
@@ -53,7 +53,7 @@ const trackBetween = (from: string, to: string, nm: number, via: string[]) => {
   });
   const [day] = planner.planTrip({
     startSlug: from, firstDestinationSlug: to, endSlug: null, days: 1,
-    range: { minNm: 0, maxNm: 200 }, overrides: new Map(), mastHeightFeet: 50,
+    range: { minNm: 0, maxNm: 200 }, overrides: new Map(), mastHeightFeet,
   }, mesh);
   return day?.route?.legs[0]?.track;
 };
@@ -90,7 +90,7 @@ describe("channels the harbour lines alone got wrong", () => {
 
   it.each([["boston_harbor", "jarrell"], ["jarrell", "boston_harbor"]])(
     "takes %s to %s up Pickering Passage without turning into Hammersley Inlet", (from, to) => {
-      const track = trackBetween(from, to, 10.7, []);
+      const track = trackBetween(from, to, 10.7, [], 25);
       expect(track?.source).toBe("mesh");
       expect(inBox(track?.coordinates ?? [], [-122.94, 47.23, -122.91, 47.29])).not.toEqual([]);
       expect(inBox(track?.coordinates ?? [], [-123.1, 47.19, -122.937, 47.215])).toEqual([]);

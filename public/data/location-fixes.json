@@ -207,5 +207,14 @@
     "lon": -122.6495,
     "requireWaterCell": true,
     "reason": "Stop between Oak Harbor aids 10 and 11. The inner approach falls in a 1.8–3.6 m area in NOAA ENC US5SEAOH and does not establish the benchmark depth."
+  },
+  {
+    "slug": "south_park",
+    "name": "South Park Marina",
+    "region": "US",
+    "lat": 47.5282,
+    "lon": -122.3119,
+    "requireWaterCell": true,
+    "reason": "The source position is about 1 NM short of South Park Marina, which lies just above the South Park Bridge. Use the dredged channel off the marina in NOAA ENC US5SEAEM."
   }
 ]

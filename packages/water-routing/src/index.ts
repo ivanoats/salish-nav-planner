@@ -22,5 +22,5 @@ export {
   type MeshMark,
   type PathConstraints,
 } from "./mesh.ts";
-export { blocksPassage, SPAN_TRACK_OFFSET_NM, spansOnTrack, type Span } from "./spans.ts";
+export { blocksPassage, greatestClearanceFeet, SPAN_TRACK_OFFSET_NM, spansOnTrack, type Span } from "./spans.ts";
 export type { Coordinates, Endpoint, LonLat } from "./types.ts";

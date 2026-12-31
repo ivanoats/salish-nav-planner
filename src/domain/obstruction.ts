@@ -18,6 +18,8 @@ export interface Obstruction extends Span {
   readonly name: string;
   /** The locks separate the railroad bridge from the spans east of Salmon Bay. */
   readonly shipCanalSection?: "sound-to-locks" | "locks-to-lake";
+  /** Stops that no other water leads to. */
+  readonly soleAccessTo?: readonly string[];
   /** Names as they appear in the scraped `via` notes, e.g. "Ballard Locks". */
   readonly aliases?: readonly string[];
   /** The optional via name distinguishes alternate passages between the same harbours. */
@@ -77,6 +79,7 @@ export const isKnownCrossing = (
 ): boolean => {
   const names = new Set([span.name, ...(span.aliases ?? [])].map(normalizeName));
   return crossesShipCanalSection(span.shipCanalSection, leg) ||
+    (span.soleAccessTo?.some((slug) => slug === leg.from || slug === leg.to) ?? false) ||
     hasReviewedCrossing(span, leg) ||
     leg.via.some((name) => names.has(normalizeName(name)));
 };
@@ -120,9 +123,9 @@ export const clearsUnder = (obstruction: Obstruction, mastHeightFeet: number): b
   obstruction.clearanceFeet >= airDraftFor(mastHeightFeet);
 
 /**
- * Whether this obstruction makes a route impassable. Only fixed spans
- * can: an opening bridge that you don't fit under is still a bridge you
- * get through.
+ * Whether this obstruction makes a route impassable. An opening bridge
+ * that you don't fit under is still a bridge you get through, unless it
+ * is a lift bridge that does not rise far enough.
  */
 export const blocksPassage = (obstruction: Obstruction, mastHeightFeet: number): boolean =>
   spanBlocks(obstruction, airDraftFor(mastHeightFeet));
@@ -135,5 +138,5 @@ export const clearanceVerdict = (
   mastHeightFeet: number
 ): ClearanceVerdict => {
   if (clearsUnder(obstruction, mastHeightFeet)) return "clears";
-  return obstruction.opens ? "opens" : "blocked";
+  return blocksPassage(obstruction, mastHeightFeet) ? "blocked" : "opens";
 };

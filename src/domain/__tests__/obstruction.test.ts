@@ -85,6 +85,12 @@ describe("blocksPassage", () => {
     expect(blocksPassage(hoodCanal, 90)).toBe(false);
   });
 
+  it("blocks at a lift bridge that does not rise far enough", () => {
+    const lift: Obstruction = { ...hoodCanal, clearanceFeet: 10, openClearanceFeet: 50 };
+    expect([40, 47, 48].map((mast) => clearanceVerdict(lift, mast))).toEqual(["opens", "opens", "blocked"]);
+    expect(blocksPassage(lift, 48)).toBe(true);
+  });
+
   it("does not block anyone who fits", () => {
     expect(blocksPassage(canal, 40)).toBe(false);
   });

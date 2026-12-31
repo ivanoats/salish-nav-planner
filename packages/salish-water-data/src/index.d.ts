@@ -49,8 +49,13 @@ export declare const spans: readonly {
   /** Feet at mean high water, with the span closed. */
   readonly clearanceFeet: number;
   readonly opens: boolean;
+  /** Feet with the span open, where that has a limit. */
+  readonly openClearanceFeet?: number;
   readonly adjacentTo?: string;
   readonly alongside?: string;
+  readonly withinNm?: number;
+  readonly trackOnly?: boolean;
+  readonly soleAccessTo?: readonly string[];
   readonly aliases?: readonly string[];
   readonly note?: string;
 }[];

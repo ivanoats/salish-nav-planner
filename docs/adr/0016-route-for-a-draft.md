@@ -67,8 +67,9 @@ no draft set. 112 of them have no water route either way.
 - The 16 legs all go to South Park, on the Duwamish. The traced line crosses the
   shore beside the East Waterway, so the depth limit closes it. No deeper way
   replaces it: the East Waterway has fixed bridges with no charted clearance, and
-  the mouth of the West Waterway is an area with restricted entry (33 CFR
-  165.1340). South Park needs a line drawn from the charts, with its bridges.
+  the grid closes the mouth of the West Waterway. That mouth is a safety zone (33
+  CFR 165.1340) in force only when the Coast Guard gives notice, so the way is
+  open. [ADR 0017](0017-waters-with-low-bridges.md) draws it.
 - An 11 ft draft needs 13 ft, so every 6 to 12 ft band away from the ends closes.
 
 ### Two-way checks on 2026-12-30

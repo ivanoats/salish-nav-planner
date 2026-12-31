@@ -73,5 +73,5 @@ it("distinguishes Elliott Bay approaches from a real Ship Canal transit", () => 
   expect(findRoute(graph, "edmonds", "ballard_locks", 50)?.legs[0]?.obstructionIds)
     .toEqual(["salmon-bay-rr-bridge"]);
   expect(findRoute(graph, "ballard_locks", "kirkland", 50)?.legs[0]?.obstructionIds)
-    .toEqual(["ballard-bridge", "fremont-bridge", "aurora-bridge", "university-bridge", "montlake-bridge"]);
+    .toEqual(["ballard-bridge", "fremont-bridge", "aurora-bridge", "ship-canal-bridge", "university-bridge", "montlake-bridge"]);
 });

@@ -160,6 +160,16 @@
     "opens": false
   },
   {
+    "id": "ship-canal-bridge",
+    "name": "I-5 Ship Canal Bridge",
+    "lat": 47.653,
+    "lon": -122.3225,
+    "clearanceFeet": 127,
+    "opens": false,
+    "shipCanalSection": "locks-to-lake",
+    "note": "NOAA US5SEAGL gives 38.7 m. Clearance is 138 ft at the center."
+  },
+  {
     "id": "university-bridge",
     "shipCanalSection": "locks-to-lake",
     "name": "University Bridge",
@@ -195,5 +205,191 @@
     "lon": -123.0245,
     "clearanceFeet": 148,
     "opens": false
+  },
+  {
+    "id": "west-seattle-bridge",
+    "name": "West Seattle Bridge",
+    "lat": 47.571,
+    "lon": -122.3532,
+    "clearanceFeet": 140,
+    "opens": false,
+    "soleAccessTo": ["south_park"],
+    "trackOnly": true,
+    "note": "High fixed bridge beside the Spokane Street swing bridge. NOAA US5SEAFL gives 42.6 m."
+  },
+  {
+    "id": "spokane-street-swing-bridge",
+    "name": "Spokane Street Swing Bridge",
+    "lat": 47.5714,
+    "lon": -122.3538,
+    "clearanceFeet": 44,
+    "opens": true,
+    "soleAccessTo": ["south_park"],
+    "trackOnly": true,
+    "note": "Opens for boats on the West Waterway. NOAA US5SEAFL gives 13.4 m closed."
+  },
+  {
+    "id": "duwamish-rr-bridge",
+    "name": "Duwamish Railroad Bridge",
+    "lat": 47.5701,
+    "lon": -122.3521,
+    "clearanceFeet": 7,
+    "opens": true,
+    "soleAccessTo": ["south_park"],
+    "trackOnly": true,
+    "note": "Bascule bridge just south of Spokane Street. NOAA US5SEAFL gives 2.1 m closed."
+  },
+  {
+    "id": "first-avenue-south-bridge",
+    "name": "First Avenue South Bridges",
+    "lat": 47.5422,
+    "lon": -122.3345,
+    "clearanceFeet": 22,
+    "opens": true,
+    "soleAccessTo": ["south_park"],
+    "trackOnly": true,
+    "noteOnTrack": true,
+    "note": "Clearance closed is 39 ft at the center and 22 ft at the sides of the channel. The bridges need not open for most boats on weekdays from 6 to 9 am and from 3 to 6 pm. Check 33 CFR 117.1041 before you go."
+  },
+  {
+    "id": "south-park-bridge",
+    "name": "South Park Bridge",
+    "lat": 47.5296,
+    "lon": -122.3143,
+    "clearanceFeet": 29,
+    "opens": true,
+    "soleAccessTo": ["south_park"],
+    "trackOnly": true,
+    "noteOnTrack": true,
+    "note": "Drawbridge. NOAA US5SEAEM gives 8.8 m closed. It need not open for most boats on weekdays from 6:30 to 8:30 am and from 3:30 to 5:30 pm, and needs 12 hours' notice from 11 pm to 7 am. Check 33 CFR 117.1041 before you go."
+  },
+  {
+    "id": "evergreen-point-bridge-west",
+    "name": "SR 520 Bridge, west channel",
+    "lat": 47.6433,
+    "lon": -122.275,
+    "clearanceFeet": 44,
+    "opens": false,
+    "withinNm": 0.05,
+    "trackOnly": true,
+    "note": "Fixed span at the west end of the floating bridge. NOAA US5SEAGM gives 13.4 m. Stay west of the pontoon cable buoys."
+  },
+  {
+    "id": "evergreen-point-bridge-east",
+    "name": "SR 520 Bridge, east span",
+    "lat": 47.6384,
+    "lon": -122.2433,
+    "clearanceFeet": 66.9,
+    "opens": false,
+    "withinNm": 0.1,
+    "trackOnly": true,
+    "note": "Fixed span at the east end of the floating bridge. NOAA US5SEAGM gives 20.4 m."
+  },
+  {
+    "id": "i-90-bridge",
+    "name": "I-90 Floating Bridge, east end",
+    "lat": 47.5895,
+    "lon": -122.256,
+    "clearanceFeet": 28.8,
+    "opens": false,
+    "withinNm": 0.1,
+    "trackOnly": true,
+    "note": "Fixed span near Mercer Island. NOAA US5SEAFM gives 8.8 m. Taller boats use the East Channel."
+  },
+  {
+    "id": "east-channel-bridge",
+    "name": "I-90 East Channel Bridge",
+    "lat": 47.5788,
+    "lon": -122.2006,
+    "clearanceFeet": 71,
+    "opens": false,
+    "trackOnly": true,
+    "note": "NOAA US5SEAFN gives 21.6 m."
+  },
+  {
+    "id": "fox-island-bridge",
+    "name": "Fox Island Bridge",
+    "lat": 47.2777,
+    "lon": -122.6492,
+    "clearanceFeet": 31,
+    "opens": false,
+    "trackOnly": true,
+    "note": "Fixed bridge over Hale Passage. NOAA US4WA1FJ gives 9.4 m. Taller boats go round Fox Island."
+  },
+  {
+    "id": "harstine-island-bridge",
+    "name": "Harstine Island Bridge",
+    "lat": 47.2455,
+    "lon": -122.9272,
+    "clearanceFeet": 31,
+    "opens": false,
+    "trackOnly": true,
+    "note": "Fixed bridge over Pickering Passage. NOAA US4WA1FI gives 9.4 m. Taller boats go round Harstine Island."
+  },
+  {
+    "id": "stretch-island-bridge",
+    "name": "Stretch Island Bridge",
+    "lat": 47.3414,
+    "lon": -122.8287,
+    "clearanceFeet": 16,
+    "opens": false,
+    "withinNm": 0.04,
+    "trackOnly": true,
+    "note": "Fixed bridge north of Fair Harbor. NOAA US4WA1FI gives 4.8 m. Taller boats go round the south end of Stretch Island."
+  },
+  {
+    "id": "manette-bridge",
+    "name": "Manette Bridge, Bremerton",
+    "lat": 47.5699,
+    "lon": -122.6202,
+    "clearanceFeet": 74,
+    "opens": false,
+    "trackOnly": true,
+    "note": "NOAA US4WA1GJ gives 22.5 m."
+  },
+  {
+    "id": "warren-avenue-bridge",
+    "name": "Warren Avenue Bridge, Bremerton",
+    "lat": 47.5798,
+    "lon": -122.6322,
+    "clearanceFeet": 80,
+    "opens": false,
+    "trackOnly": true,
+    "note": "NOAA US4WA1GJ gives 24.3 m, the same as the overhead cable beside it."
+  },
+  {
+    "id": "liberty-bay-cable",
+    "name": "Liberty Bay Overhead Cable",
+    "lat": 47.7065,
+    "lon": -122.6268,
+    "clearanceFeet": 90,
+    "opens": false,
+    "trackOnly": true,
+    "note": "Overhead cable on the way to Poulsbo. NOAA US4WA1HJ gives 27.4 m."
+  },
+  {
+    "id": "eleventh-street-bridge",
+    "name": "11th Street Bridge, Tacoma",
+    "lat": 47.2539,
+    "lon": -122.4335,
+    "clearanceFeet": 64,
+    "opens": true,
+    "openClearanceFeet": 138,
+    "withinNm": 0.05,
+    "trackOnly": true,
+    "noteOnTrack": true,
+    "note": "Lift bridge over Thea Foss Waterway, also called the Murray Morgan Bridge. NOAA US4WA1FJ gives 19.5 m closed. Ask for an opening two hours ahead."
+  },
+  {
+    "id": "chambers-bay-rr-bridge",
+    "name": "Chambers Bay Railroad Bridge",
+    "lat": 47.1871,
+    "lon": -122.5842,
+    "clearanceFeet": 10,
+    "opens": true,
+    "openClearanceFeet": 50,
+    "withinNm": 0.05,
+    "trackOnly": true,
+    "note": "Railroad lift bridge. About 10 ft closed and 50 ft open at high water."
   }
 ]

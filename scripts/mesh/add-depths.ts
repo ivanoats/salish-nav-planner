@@ -5,6 +5,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BRIDGED_WATERS, chartedDepths, isClear } from "./bridged-waters";
 import { Shoreline } from "./refine";
 import { loadCoastlineWays } from "./water-grid";
 import { deeperWays, stepKey } from "./deepen";
@@ -21,7 +22,9 @@ interface Feature {
 const here = (...path: string[]) => join(process.cwd(), ...path);
 const MESH_PATH = here("public", "data", "salish-mesh.json");
 /** Drawn by hand from the charts, so the marks and not the depths decide where they go. */
-const CHARTED = new Set(["swinomish-channel", "skagit-bay", "port-townsend-canal"]);
+const CHARTED = new Set([
+  "swinomish-channel", "skagit-bay", "port-townsend-canal", ...BRIDGED_WATERS.map(({ id }) => id),
+]);
 
 const mesh = JSON.parse(readFileSync(MESH_PATH, "utf8")) as { features: Feature[]; usLines: string[] };
 const depths = loadDepths(here("scripts", "mesh", "us-depths.json"));
@@ -38,11 +41,11 @@ const shore = new Shoreline(loadCoastlineWays(here("data", "coastline")));
 const seen = new Map<string, string>();
 const added: Feature[] = [];
 for (const { geometry, properties } of lines) {
-  properties.segmentDepths = segmentDepths(depths, geometry.coordinates);
+  properties.segmentDepths = chartedDepths(depths, geometry.coordinates);
   if (!properties.segmentDepths || properties.reviewed || CHARTED.has(properties.id)) continue;
   for (const [index, coordinates] of deeperWays(depths, geometry.coordinates, fixed).entries()) {
     // The depth raster misses narrow breakwaters (Blakely Island Marina).
-    if (coordinates.slice(1).some((to, i) => shore.crosses(coordinates[i]!, to))) continue;
+    if (!isClear(coordinates) || coordinates.slice(1).some((to, i) => shore.crosses(coordinates[i]!, to))) continue;
     const id = `deeper-${properties.id}-${index + 1}`;
     const same = [coordinates, coordinates.toReversed()].flatMap((way) => seen.get(JSON.stringify(way)) ?? [])[0];
     if (us.has(properties.id)) us.add(same ?? id);

@@ -9,6 +9,7 @@ import type { TrafficLanes } from "../../packages/water-routing/src/lanes.ts";
 import { polylineLengthNm } from "../../packages/water-routing/src/geo.ts";
 import { buildMeshGraph, type MeshFeatureCollection } from "../../packages/water-routing/src/mesh.ts";
 import { toPoints } from "../../packages/water-routing/src/types.ts";
+import { isClear } from "./bridged-waters.ts";
 import { combineDepths, joinLinks, openWaterLinks, readDepthFile } from "./open-water.ts";
 import type { LonLat } from "./types.ts";
 
@@ -29,7 +30,7 @@ const features = built.features.filter(({ properties }) => properties.kind !== K
 const isLink = new Set(built.features.filter(({ properties }) => properties.kind === KIND).map(({ properties }) => properties.id));
 const usLines = built.usLines.filter((id) => !isLink.has(id));
 
-const toFeatures = (links: readonly (readonly [LonLat, LonLat])[], prefix: string) => joinLinks(links).map((line, index) => ({
+const toFeatures = (links: readonly (readonly [LonLat, LonLat])[], prefix: string) => joinLinks(links.filter(isClear)).map((line, index) => ({
   type: "Feature",
   properties: {
     kind: KIND, id: `${prefix}-${index + 1}`, shortcut: true,

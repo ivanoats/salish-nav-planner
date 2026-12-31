@@ -54,6 +54,34 @@ describe("findTrack without any published distance", () => {
     expect(lineOf({ ...ends, spans: [{ ...bridge, opens: true }], airDraftFeet: 60 })).toEqual(south);
   });
 
+  it("counts a track as passing a span only within that span's own distance", () => {
+    const beside = { ...bridge, lat: 0.002 };
+    expect(lineOf({ ...ends, spans: [beside], airDraftFeet: 60 })).toEqual(north);
+    expect(lineOf({ ...ends, spans: [{ ...beside, withinNm: 0.05 }], airDraftFeet: 60 })).toEqual(south);
+  });
+
+  it("does not let an adjacent span out of its own reach hide one the track passes", () => {
+    const main = { ...bridge, lat: 0.003 };
+    const side = { ...bridge, id: "side", lat: -0.002, adjacentTo: "bridge", withinNm: 0.05 };
+    expect(findTrack(water, { ...ends, spans: [main, side] })).toMatchObject({ spans: [{ id: "bridge" }] });
+    const near = { ...main, lat: -0.002, withinNm: 0.05 };
+    const far = { ...side, lat: 0.003, withinNm: undefined };
+    expect(findTrack(water, { ...ends, spans: [near, far] })).toMatchObject({ spans: [{ id: "side" }] });
+  });
+
+  it("does not hold a track-only span against a track that was not expected to pass it", () => {
+    // The mileage fits the northern way, so an unexpected bridge would send the track there.
+    const request = { ...ends, expectedNm: 9.6, expectedSpanIds: [], airDraftFeet: 40 };
+    expect(lineOf({ ...request, spans: [bridge] })).toEqual(north);
+    expect(findTrack(water, { ...request, spans: [{ ...bridge, trackOnly: true }] }))
+      .toMatchObject({ coordinates: south, spans: [{ id: "bridge" }] });
+  });
+
+  it("names the low bridge in a passage even where another way is about as long", () => {
+    const low = { ...ends, spans: [bridge], airDraftFeet: 60, passages: [[{ lon: 0.05, lat: 0 }]] };
+    expect(findTrack(water, low)).toEqual({ status: "blocked", spans: [bridge], shallows: [] });
+  });
+
   it("names the bridge where there is no way round", () => {
     const result = findTrack(buildMeshGraph(network(south)), { ...ends, spans: [bridge], airDraftFeet: 60 });
     expect(result).toEqual({ status: "blocked", spans: [bridge], shallows: [] });
