@@ -1,5 +1,45 @@
 [
   {
+    "slug": "matia",
+    "name": "Matia Island",
+    "itineraryName": "Matia Island (offshore approach)",
+    "region": "US",
+    "lat": 48.751,
+    "lon": -122.84295,
+    "requireWaterCell": true,
+    "reason": "Stop north of the drying areas on the Rolfe Cove approach in US5WA1JN. The offshore point is in US5WA1KN."
+  },
+  {
+    "slug": "sidney",
+    "name": "Sidney",
+    "itineraryName": "Sidney (offshore approach)",
+    "region": "CA",
+    "lat": 48.65171,
+    "lon": -123.38816,
+    "requireWaterCell": true,
+    "reason": "Use an offshore planning point east of the shallow NONNA-100 cells at the harbour. The marina transit is excluded."
+  },
+  {
+    "slug": "montague",
+    "name": "Montague Harbour, Galiano Island",
+    "itineraryName": "Montague Harbour, Galiano Island (offshore approach)",
+    "region": "CA",
+    "lat": 48.8903,
+    "lon": -123.39383,
+    "requireWaterCell": true,
+    "reason": "End before the shallow NONNA-100 cell at the former endpoint. The anchorage transit is excluded."
+  },
+  {
+    "slug": "point_roberts",
+    "name": "Point Roberts",
+    "itineraryName": "Point Roberts (offshore approach)",
+    "region": "US",
+    "lat": 48.97029,
+    "lon": -123.06886,
+    "requireWaterCell": true,
+    "reason": "End seaward of the 1.8 to 5.4 m band in US4WA1LI. The marina entrance is excluded."
+  },
+  {
     "slug": "kingston",
     "name": "Kingston",
     "itineraryName": "Kingston (offshore approach)",

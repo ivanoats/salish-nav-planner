@@ -30,7 +30,7 @@ const cases = [
   { from: "french_creek", to: "malibu", via: ["Pender Harbour"], nm: 63.7,
     digest: "86b1facb0195f8b58501bbc8045801a5671e59716b7e434ae56e2cfef3863c6d" },
   { from: "tsehum_hbr", to: "victoria", via: [], nm: 25,
-    digest: "64979aa290fb5c532ce14f8e864764c1d8f0344c9c93c6a874b6c2c282b7510e" },
+    digest: "c8115342a368aac1a0076274ec45096857e01e128d82febe067e7db5c68e2536" },
   { from: "friday", to: "port_angeles", via: ["San Juan Channel"], nm: 36.7,
     digest: "e5479fbb47c561fa76afc5bd816f370be0f90633f7e29b7a317da161fbe7dda2" },
   { from: "friday", to: "sekiu", via: [], nm: 64.2,

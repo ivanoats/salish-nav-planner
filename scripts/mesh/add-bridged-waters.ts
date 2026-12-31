@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { polylineLengthNm } from "../../packages/water-routing/src/geo.ts";
 import { toPoints } from "../../packages/water-routing/src/types.ts";
-import { BRIDGED_WATERS, chartedDepths, crossesBarrier, duwamishWaterway, isClear, shipCanal, southParkMarina, unionBay, westWaterwayMouth } from "./bridged-waters.ts";
+import { BRIDGED_WATERS, chartedDepths, crossesBarrier, duwamishWaterway, isClear, shipCanal, southLake, southParkMarina, unionBay, westWaterwayMouth } from "./bridged-waters.ts";
 import { loadDepths } from "./depths.ts";
 import { loadRuns, segmentPenalties } from "./shoals.ts";
 import type { LonLat } from "./types.ts";
@@ -89,6 +89,7 @@ const kept = mesh.features.flatMap((feature): Feature[] => {
     const south = line.findIndex(([lon, lat]) => lat < 47.6 && lon > -122.361 && lon < -122.3);
     return [withLine(feature, [...line.slice(0, south), ...duwamishWaterway])];
   }
+  if (id === "lake-washington") return [withLine(feature, southLake)];
   if (id === "spur-union_bay") return [withLine(feature, unionBay)];
   const redrawn = throughShipCanal(line);
   if (isClear(redrawn)) return [String(redrawn) === String(line) ? feature : withLine(feature, redrawn)];

@@ -98,6 +98,20 @@ export const shipCanal: readonly LonLat[] = [
   [-122.28299, 47.64704],
 ];
 
+// Keep the south lake trace from #96. Re-tracing with updated depths
+// moved its junction with the west channel away from the bridge exit.
+export const southLake: readonly LonLat[] = [
+  [-122.26595, 47.58811],
+  [-122.26595, 47.5802],
+  [-122.24778, 47.56727],
+  [-122.23983, 47.55649],
+  [-122.24664, 47.54499],
+  [-122.25118, 47.52918],
+  [-122.25005, 47.5263],
+  [-122.20689, 47.5069],
+  [-122.20461, 47.5069],
+];
+
 /**
  * US5SEAGM and US5SEAFM. Union Bay to the south lake by the west channel of
  * the 520 bridge, west of the pontoon cable buoys, and by the east end of the
@@ -116,7 +130,7 @@ const lakeWest: readonly LonLat[] = [
   [-122.256, 47.5905],
   [-122.256, 47.588],
   [-122.259, 47.584],
-  [-122.26595, 47.5802],
+  southLake[1]!,
 ];
 
 /** US5SEAGN and US5SEAFN. By the east span of the 520 bridge and the East Channel, for taller boats. */

@@ -97,14 +97,14 @@ const places = new Map(locations.map((location) => [location.slug, location]));
 // Pin the full GPX lines checked against the ENCs in ADR 0013.
 const trips = [
   { from: "kingston", to: "blake_island", nm: 15.6, via: [],
-    digest: "c622b5d389dc65c4db12060c17dc214fd785e6a8547974e1492ddcef29276348" },
+    digest: "ffbd4ba251f6ab36f84f466ca4a9dd18e13d483aa26888ee9dd2d6bb066d1e1c" },
   { from: "kingston", to: "edmonds", nm: 4.6, via: [],
     digest: "bc68847cf883dabaee061bb34c46e585a6df785602611094392a222d118e4d42" },
   // Its usual track passes outside the lanes, so nothing has to be redrawn.
   { from: "anacortes", to: "false_creek", nm: 66.7, via: [], unchanged: true,
     digest: "ce9d70decc0f491b27df69c799dc5ddee064b7d92e98b887f17a8cf6257bc3c9" },
   { from: "blaine", to: "active_pass", nm: 23.4, via: ["Crossing Strait of Georgia"],
-    digest: "28ea68ae62ea1e43f43709843086f621c9c8d6b4db72d58cb0f2ca4aa7bb246e" },
+    digest: "594f0b62f07d1cbaf208920369e71b48a8e4d458212556fe2ed58e8377f94379" },
 ];
 for (const { digest, unchanged, ...trip } of trips) {
   it.each([[trip.from, trip.to], [trip.to, trip.from]])(
