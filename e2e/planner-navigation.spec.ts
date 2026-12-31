@@ -10,7 +10,7 @@ test("an itinerary survives the About and sources links", async ({ page, pageErr
 
   for (const link of ["About", "Data sources"]) {
     await page.getByRole("link", { name: link }).click();
-    await expect(page.getByRole("heading", { name: "About the planner" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Read the map" })).toBeVisible();
     if (link === "Data sources") await expect(page.locator("#sources")).toBeInViewport();
     await page.getByRole("navigation").getByRole("link", { name: "Planner" }).click();
     await expect(page).toHaveURL(url);
@@ -99,7 +99,7 @@ test("Back from About restores the trip, and Planner returns to the latest one",
   await pickLocation(page, "Destination", "Port Townsend");
   await expect(page).toHaveURL(/s=anacortes.port_townsend/);
   const destination = page.getByRole("combobox", { name: "Destination" });
-  const about = page.getByRole("heading", { name: "About the planner" });
+  const about = page.getByRole("heading", { name: "Read the map" });
 
   await page.getByRole("link", { name: "About" }).click();
   await expect(about).toBeVisible();
@@ -151,4 +151,30 @@ test("the footer credits CHS and links to the full notice", async ({ page, pageE
     "href", "https://open.canada.ca/en/open-government-licence-canada"
   );
   expect(pageErrors).toEqual([]);
+});
+
+for (const [width, height] of [[390, 844], [1024, 768], [1440, 900], [3440, 1300]] as const) {
+  test(`the About photo, name and ferry stay aligned at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/about");
+    await expect(page.getByRole("heading", { level: 1, name: "Salish Sea Nav Planner" })).toBeVisible();
+    const layers = await page.locator(".hero-scene :is(img, svg)").evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON()));
+    expect(layers).toHaveLength(3);
+    expect(layers[1]).toEqual(layers[0]);
+    expect(layers[2]).toEqual(layers[0]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.getByRole("link", { name: "Plan a trip" })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("Plan a trip on About returns to the current trip", async ({ page }) => {
+  await page.goto("/");
+  await pickLocation(page, "Start", "Anacortes");
+  await pickLocation(page, "Destination", "Bellingham");
+  await expect(page).toHaveURL(/s=anacortes.bellingham/);
+  const url = page.url();
+  await page.getByRole("link", { name: "About" }).click();
+  await page.getByRole("link", { name: "Plan a trip" }).click();
+  await expect(page).toHaveURL(url);
 });

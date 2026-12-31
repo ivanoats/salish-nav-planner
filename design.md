@@ -7,7 +7,12 @@ come first. Keep the schedule, boat, daily range and itinerary in the
 same panel so a change can be compared with the map. On phones, show the
 map above the form and use normal page scrolling.
 
-The guide at `/about` explains the planning process, the map key and the
+The guide at `/about` opens on a photo of a Washington State ferry in fog.
+The planner’s name sits in the fog behind the ferry’s masts and replaces the
+small name in the masthead. On wide screens the introduction sits on the open
+water below the ferry. On smaller screens it follows the photo.
+
+The guide explains the planning process, the map key and the
 sources behind the itinerary. Keep the planning warning in the shared
 footer and on paper.
 
@@ -16,6 +21,10 @@ footer and on paper.
 Use Verdant’s system sans and semantic tokens from the Panda preset.
 Use tabular numerals for trip values. Keep the masthead dark in both
 themes. Page headings use the same family as the controls.
+
+The large name on `/about` is an outline of Encode Sans Expanded in small
+capitals. Don’t use that style elsewhere. The main button there uses the
+green of the ferry’s trim. The photo keeps its colors in both themes.
 
 The map has its own fixed palette for contrast over the basemap.
 Use the same paths and colors for the key and the map. A number groups
@@ -34,4 +43,6 @@ permits and respect the system’s reduced motion setting.
 - `panda.config.ts` loads Verdant tokens and control recipes.
 - `src/app/tokens.css` defines the shell, map and print tokens.
 - `src/app/globals.css` defines shared layout and responsive rules.
+- `scripts/hero/build.py` makes the About photo and the ferry cutout.
+- `scripts/hero/name.py` makes the outline of the large name.
 - `src/components/map/location-symbols.ts` holds the shared icon paths.
