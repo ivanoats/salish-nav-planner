@@ -13,6 +13,11 @@
   --marker-pin: #075588;
   --marker-anchor: #a54613;
   --marker-ink: #fff;
+  /* The About photo keeps its own colors in both themes. */
+  --hero-ink: #0c2436;
+  --hero-paper: #fff;
+  --hero-accent: #1f5748; /* The ferry's green trim */
+  --hero-accent-strong: #17443a;
 }
 
 @media (max-width: 48rem) {

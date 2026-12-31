@@ -41,7 +41,7 @@ input[type="checkbox"] {
   max-width: var(--container);
   margin-inline: auto;
 }
-.site-bar, .brand, .masthead nav, .section-title {
+.site-bar, .brand, .brand a, .masthead nav, .section-title {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -197,14 +197,76 @@ footer a, .section-title a {
   font-size: .875rem;
   font-weight: 600;
 }
+/* Photo, name and cutout share one box, so they stay aligned at every size. */
+.hero-photo { position: relative; height: 60vw; overflow: hidden; }
+.hero-scene { position: absolute; inset: 0 auto auto 0; width: 100%; aspect-ratio: 2048 / 1365; }
+.hero-scene > *, .hero-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.hero-scene path { fill: var(--hero-ink); }
+.hero-content {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 68ch;
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter) 0;
+}
+.hero .intro { font-size: 1.125rem; line-height: 1.55; text-wrap: pretty; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.hero-actions a { display: flex; align-items: center; min-height: 48px; font-weight: 600; }
+.hero-actions .hero-button {
+  padding-inline: var(--space-lg);
+  border-radius: .375rem;
+  background: var(--hero-accent);
+  color: var(--hero-paper);
+  text-decoration: none;
+}
+.hero-notice { font-size: .875rem; }
+/* The name on the photo replaces the small one. */
+.over-hero .brand a { min-width: 44px; min-height: 44px; }
+.over-hero .brand span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media screen and (min-width: 64rem) {
+  /* On short or very wide screens, crop the sky before the water. The ferry's
+     waterline is 41vw down the photo, and the introduction starts just below it. */
+  .hero {
+    --view: calc(100svh - 4rem);
+    --crop: clamp(0px, 60vw - var(--view), 10.8vw);
+    --below-ferry: calc(41.9vw - var(--crop));
+    position: relative;
+    color: var(--hero-ink);
+  }
+  .hero-photo { height: max(var(--below-ferry) + 14.5rem, min(60vw, var(--view))); }
+  .hero-scene { top: calc(-1 * var(--crop)); }
+  /* Lighten the dark ripples behind the introduction so its text stays readable. */
+  .hero-photo::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--below-ferry) - 3rem) 12% auto 0;
+    height: 18rem;
+    background: radial-gradient(farthest-side at 35% 55%, rgb(255 255 255 / .32) 45%, transparent);
+  }
+  .hero-content {
+    position: absolute;
+    inset: var(--below-ferry) 0 auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 6.3vw;
+    gap: var(--space-sm);
+  }
+  .hero .intro { max-width: 60ch; font-size: clamp(1.25rem, 1vw, 1.75rem); font-weight: 500; line-height: 1.45; }
+  .hero-actions a { color: inherit; }
+}
 .guide {
   max-width: 68ch;
   margin-inline: auto;
   padding: var(--space-xl) var(--gutter);
   line-height: 1.65;
 }
-.guide h1 { font-size: 2rem; }
-.guide .intro { font-size: 1.125rem; }
 .guide h2 { font-size: 1.375rem; }
 .guide section { margin-block-start: var(--space-xl); scroll-margin-top: var(--space-lg); }
 .guide p, .map-key { margin-block-start: var(--space-sm); }
@@ -258,7 +320,8 @@ footer a, .section-title a {
 @media screen and ((width < 48rem) or (height < 30rem)) {
   .planner { display: flex; flex-direction: column-reverse; }
   .masthead nav { gap: var(--space-sm); font-size: .9375rem; }
-  .brand { font-size: 1rem; gap: var(--space-xs); }
+  .brand { font-size: 1rem; }
+  .brand, .brand a { gap: var(--space-xs); }
   .brand svg { width: 28px; }
   .day-options { gap: .25rem; }
   footer.site-bar { flex-wrap: wrap; gap: 0 var(--space-md); padding-block: var(--space-sm); }
@@ -266,13 +329,14 @@ footer a, .section-title a {
   .planner-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 }
 @media (width < 23rem) {
-  .brand svg { display: none; }
+  .masthead:not(.over-hero) .brand svg { display: none; }
   .brand { font-size: .875rem; }
   .masthead nav { font-size: .875rem; }
   .masthead .site-bar { gap: var(--space-xs); padding-inline: var(--space-sm); }
 }
 @media (hover: hover) {
   .masthead a:hover { color: var(--masthead-highlight); }
+  .hero-actions .hero-button:hover { background: var(--hero-accent-strong); }
   .stop-popup button:hover { background: var(--colors-surface-100); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -291,6 +355,9 @@ footer a, .section-title a {
   body, .trip-panel { display: block; }
   .masthead { color: var(--print-ink); background: var(--print-paper); }
   .masthead nav, .brand svg { display: none; }
+  .hero-scene > img, .hero-actions { display: none; }
+  .hero-photo { height: 30vw; }
+  .hero-scene { top: -12vw; width: 100%; }
 
   /* Use Verdant's light ink and status colors on paper, even in dark mode. */
   body {
