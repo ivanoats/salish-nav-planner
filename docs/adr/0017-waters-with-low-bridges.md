@@ -39,8 +39,11 @@ bridges. Where a bridge has one narrow opening, the lines went wrong:
 - **Lift bridges have a top.** `openClearanceFeet` is the height with the span open.
   A taller boat is blocked: 50 ft at Chambers Bay, 138 ft at 11th Street in Tacoma.
 
-Clearances are NOAA's, in feet at mean high water. First Avenue South uses the
-22 ft at the sides of its channel, not the 39 ft at the center.
+Clearances are NOAA's, in feet at mean high water, except Chambers Bay, which is
+from the Coast Guard's [2018 rule][chambers]. First Avenue South uses the 22 ft
+at the sides of its channel, not the 39 ft at the center.
+
+[chambers]: https://regulations.justia.com/regulations/fedreg/2018/05/24/2018-11102.html
 
 ## Consequences
 
