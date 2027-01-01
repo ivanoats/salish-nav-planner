@@ -5,8 +5,9 @@ import { usePassCurrents, useWindField, type FetchStatus } from "./use-condition
 import type { Composition } from "@/composition-root";
 import { addDaysIso, todayIso, type IsoDate } from "@/domain/calendar";
 import { DEFAULT_DEPARTURE_MINUTES, localTimeToMs } from "@/domain/clock";
-import { clampMastHeight, DEFAULT_MAST_HEIGHT_FEET } from "@/domain/obstruction";
-import { clampDraft, DEFAULT_DRAFT_FEET } from "@/domain/draft";
+import { saveBoat, useSavedBoat } from "./use-device-storage";
+import { clampMastHeight } from "@/domain/obstruction";
+import { clampDraft } from "@/domain/draft";
 import { WIND_PENALTY_WEIGHT } from "@/domain/wind";
 import {
   clampDayHours,
@@ -73,6 +74,8 @@ export interface TripPlan {
   setSpeedKnots(knots: number): void;
   setStartSlug(slug: string | null): void;
   setFirstDestinationSlug(slug: string | null): void;
+  /** Trade the start and the first destination. */
+  swapEnds(): void;
   setRoundTrip(roundTrip: boolean): void;
   setCustomEndSlug(slug: string | null): void;
   setStartDate(date: IsoDate): void;
@@ -157,11 +160,13 @@ export const useTripPlan = (
   );
   const [windAware, setWindAwareState] = useState(initialState?.windAware ?? true);
   const [squareLanes, setSquareLanes] = useState(initialState?.squareLanes ?? false);
-  const [mastHeightFeet, setMastHeightState] = useState(
-    initialState?.mastHeightFeet ?? DEFAULT_MAST_HEIGHT_FEET
-  );
-
-  const [draftFeet, setDraftFeet] = useState(initialState?.draftFeet ?? DEFAULT_DRAFT_FEET);
+  // A shared trip keeps the boat in its link. Only typing a new value
+  // replaces the boat saved on this device.
+  const savedBoat = useSavedBoat();
+  const [chosenMast, setMastHeightState] = useState(initialState?.mastHeightFeet ?? null);
+  const [chosenDraft, setDraftFeet] = useState(initialState?.draftFeet ?? null);
+  const mastHeightFeet = chosenMast ?? savedBoat.mastHeightFeet;
+  const draftFeet = chosenDraft ?? savedBoat.draftFeet;
 
   const releaseSharedLocks = useCallback(() => {
     setSharedLocks((previous) => (previous.size === 0 ? previous : new Map()));
@@ -169,12 +174,16 @@ export const useTripPlan = (
 
   const setMastHeightFeet = useCallback((feet: number) => {
     releaseSharedLocks();
-    setMastHeightState(clampMastHeight(feet));
+    const mast = clampMastHeight(feet);
+    setMastHeightState(mast);
+    saveBoat({ mastHeightFeet: mast });
   }, [releaseSharedLocks]);
 
   const changeDraft = useCallback((feet: number) => {
     releaseSharedLocks();
-    setDraftFeet(clampDraft(feet));
+    const draft = clampDraft(feet);
+    setDraftFeet(draft);
+    saveBoat({ draftFeet: draft });
   }, [releaseSharedLocks]);
 
   // Speed feeds the planner here: the hour window the user set converts
@@ -206,6 +215,10 @@ export const useTripPlan = (
     releaseSharedLocks();
     setFirstDestinationSlugState(slug);
   }, [releaseSharedLocks]);
+  const swapEnds = useCallback(() => {
+    setStartSlug(firstDestinationSlug);
+    setFirstDestinationSlug(startSlug);
+  }, [setStartSlug, setFirstDestinationSlug, startSlug, firstDestinationSlug]);
   const setRoundTrip = useCallback((next: boolean) => {
     releaseSharedLocks();
     setRoundTripState(next);
@@ -438,6 +451,7 @@ export const useTripPlan = (
     setSpeedKnots,
     setStartSlug,
     setFirstDestinationSlug,
+    swapEnds,
     setRoundTrip,
     setCustomEndSlug,
     setStartDate,

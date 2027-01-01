@@ -98,6 +98,39 @@ beforeEach(() => {
 });
 
 describe("useTripPlan", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  describe("saved boat", () => {
+    it("brings the mast and draft back on the next visit", () => {
+      const first = renderHook(() => useTripPlan(composition()));
+      expect(first.result.current).toMatchObject({ mastHeightFeet: 50, draftFeet: 6 });
+      act(() => {
+        first.result.current.setMastHeightFeet(62);
+        first.result.current.setDraftFeet(7.5);
+      });
+      first.unmount();
+
+      const next = renderHook(() => useTripPlan(composition()));
+      expect(next.result.current).toMatchObject({ mastHeightFeet: 62, draftFeet: 7.5 });
+    });
+
+    it.each(["not json", "null", '{"mastHeightFeet":-4,"draftFeet":"9"}'])("ignores a bad saved boat: %s", (raw) => {
+      window.localStorage.setItem("nav-planner:boat", raw);
+      const { result } = renderHook(() => useTripPlan(composition()));
+      expect(result.current).toMatchObject({ mastHeightFeet: 50, draftFeet: 6 });
+    });
+  });
+
+  it("swaps the start and the destination", () => {
+    const { result } = renderHook(() => useTripPlan(composition()));
+    act(() => {
+      result.current.setStartSlug("home");
+      result.current.setFirstDestinationSlug("b");
+    });
+    act(() => result.current.swapEnds());
+    expect(result.current.stopSlugs).toEqual(["b", "home"]);
+  });
+
   describe("shared trip hydration", () => {
     const sharedTrip = (pinnedDays: readonly number[] = []): SharedTripState => ({
       version: 1,
