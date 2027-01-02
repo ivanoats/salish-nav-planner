@@ -29,7 +29,138 @@ Deception Pass, tall-mast detour, and 76-point Sidney → Bellingham files. GDAL
 3.13.3 read the round trip as two routes with 30 points and the long file as
 one route with 76 points. OpenCPN 5.14.0 on macOS could not start with an
 isolated profile in the local environment. Its import, re-export, and point
-limits are pending. Device compatibility is pending.
+limits were pending at that time. See the later import results below.
+
+## Release review on 2026-12-31
+
+**Keep production export off.** OpenCPN preserved the exported geometry.
+The Canadian passages still lack independent navigational chart review,
+and 482.4 m on the long route remain in depth bands spanning the 7 ft
+threshold. The shoreline backlog outside these benchmarks is tracked in
+[issue #98](https://github.com/ivanoats/salish-nav-planner/issues/98).
+
+### Import results
+
+On macOS, OpenCPN 5.14.2 imported the benchmark bundle into Route & Mark
+Manager as editable routes. The two travel days remained separate. Re-export
+preserved the ordered points, named stops and route titles, with no evidence
+of recalculation or truncation. Maximum coordinate displacement rounded to
+0.000000 m in both runs.
+
+| Mesh | Routes | Total points | Sidney to Bellingham | Out-and-back control |
+| --- | ---: | ---: | ---: | ---: |
+| main at 1674454 | 9 | 390 | 71 | 141 |
+| Rebuilt | 9 | 379 | 69 | 137 |
+
+The control repeats the long route in reverse, omitting the duplicate turn.
+141 points is a tested lower bound. The actual limit, other devices and a
+visual check of every bend at chart scale remain unverified. The control
+is for import testing only.
+
+With the local locations and edges installed, run from the repo root.
+The script prints a new temporary directory. The bundle prefixes route
+titles to distinguish the two mast heights. Individual files retain
+their original names.
+
+```sh
+folder=$(node --conditions=react-server --import tsx scripts/gpx-benchmarks.ts) || exit 1
+echo "$folder"
+xmllint --nonet --noout --schema src/application/__tests__/fixtures/gpx-1.1.xsd "$folder"/*.gpx
+# Import GPX53.gpx, select only GPX53- routes, export as checked.gpx.
+python3 scripts/compare-gpx.py "$folder"/GPX53.gpx "$folder"/checked.gpx
+```
+
+Use Python 3.10 or later. All 16 generated files passed XSD validation.
+Input SHA-256 values for this run were as follows.
+
+```text
+e3fe00cc812e29db7097c61a40f55807b9c68b6abe7ded1c7db45b35bd92014e  locations.geojson
+ac5e5201ffb00597522fe67d634fcd86f66bef920f8de4a71af294150e86d0ed  edges.json
+c136761c7f545b0929b85255cc4dc3ace0f05833d1846497ec2722cae7ad8fb1  salish-mesh.json
+```
+
+### Rebuilt route measurements
+
+Use the November 12 vessel, date and time below. Distances are in NM.
+GPX is the length of the exported segments projected to UTM 10N. The
+generator also prints spherical length, which differs slightly. Only the
+reference column reports an independent plot. Dashes mark missing plots.
+
+| Trip | Points | Planner | GPX | Reference | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Anacortes to Bellingham | 15 | 15.90 | 16.020 | - | Round trip also matched both directions. |
+| La Conner to Oak Harbor | 34 | 16.30 | 16.626 | - | See survey check below. |
+| Cornet Bay to Port Townsend | 23 | 24.50 | 24.507 | 24.459 | Missed outbound current window. |
+| Port Townsend to Port Ludlow, 50 ft | 35 | 12.90 | 14.518 | - | Canal via Port Hadlock. The route follows channel turns, 12.5% over table mileage. |
+| Same, 60 ft | 27 | 35.10 | 34.215 | - | Via Sandy Hook around Marrowstone. |
+| Point Roberts to Montague Harbour | 24 | 18.40 | 18.363 | - | 16.181 NM outside reviewed NOAA coverage. |
+| Sidney to Bellingham | 69 | 41.40 | 44.530 | - | Via Orcas and Blakely. 7.547 NM outside reviewed NOAA coverage. |
+
+Every reverse GPX exactly reversed the forward coordinates. Screen the
+whole line against the largest-scale available Washington ENC coverage
+first, clipping by M_COVR and removing overlaps. Apply updates with GDAL.
+Check land, structures, obstructions, rocks, wrecks, overhead features and
+restricted areas. Give dredged areas priority over depth areas. None of
+the revised benchmark lines intersected mapped OSM shoreline or NOAA land,
+drying areas or entry prohibitions in the data examined. Other restrictions
+remain. Line intersection does not measure lateral clearance.
+
+- The direct Port Townsend to Port Ludlow chord hit land in US5SEALG.
+  The 17.6 m span meets 53 ft at chart datum and fails 63 ft. Only the
+  shorter route crossed it.
+- The Swinomish line still has 28.9 m in a 1.8 to 3.6 m band in US5SEAPI.
+  Repeating the two south entrance survey checks below in both directions
+  gave minima of 13.09 ft (542 soundings) and 11.02 ft (552 soundings).
+  These are observations at survey time. Conditions can change.
+- At Deception Pass the station distances were 1.011 and 1.008 NM.
+  Both estimates round to 08:10 PST. [NOAA PUG1701, bin 33][dp-series]
+  gave 4.65 kt ebb, exceeding 2 kt. Return at 11:55 met the window at
+  0.51 kt ebb.
+- On main, Sidney to Bellingham measured 55.035 NM against 39.1 NM
+  planned. It crossed 306.2 m of the Bird Rock closure in US5WA1HK and
+  16.5 m of drying areas in US5WA1JN. The Orcas to Matia table edge
+  claimed 3.7 NM for a 10.1 NM straight line. Using the measured 17.7 NM
+  passage changes the itinerary. The separate Matia approach now stops
+  offshore and Wasp Passage bends west of the closure.
+- Sidney and Montague previously sampled below 7 ft in
+  [NONNA-100](adr/0010-canadian-depth-screen.md). The Point Roberts
+  approach included 298.5 m of uncertain depth. All three now stop
+  offshore. Along the revised Active Pass and Sidney trips, NONNA samples
+  covered the portions outside the NOAA screen. Minimum available samples
+  were 8.731 m and 5.793 m respectively. The grid cannot establish hazard,
+  current or navigational clearance. US5WA1HL, US5WA1HN and US5WA1IP still
+  have 84.6, 337.2 and 60.6 m of uncertain depth on the Sidney trip.
+  The nearest SOUNDG points in the respective cells are 21.9, 71.2 and
+  54.9 m away from those segments. Their depths of 3.3, 23.7 and 3.3 m
+  cannot establish a minimum along the line.
+
+### Chart and mesh records
+
+[NOAA catalog](https://www.charts.noaa.gov/ENCs/ENCProdCat.xml) editions
+and applied update numbers for the cells used in the comparison follow.
+
+- Edition 1, update 0 includes US4WA1KH, US4WA1KJ, US4WA1LI, US5SEAEJ,
+  US5SEAEK, US5SEAGJ, US5SEAHK, US5SEAIJ, US5SEAIK, US5SEAJK, US5SEAKG,
+  US5SEAKH, US5SEAKI, US5SEAKJ, US5SEAKK, US5SEALG, US5SEALH, US5SEALI,
+  US5SEAMG, US5SEAMH, US5SEANF, US5SEANG, US5SEAOF, US5SEAOG, US5SEAOH,
+  US5SEAOI, US5SEAOJ, US5SEAPI, US5SEAPJ, US5SEAQH, US5SEAQI, US5SEAQJ,
+  US5SEASI, US5WA1EO, US5WA1FO, US5WA1HK, US5WA1HL, US5WA1HM, US5WA1HN,
+  US5WA1II, US5WA1IJ, US5WA1IK, US5WA1IN, US5WA1IO, US5WA1JN, US5WA1JP,
+  US5WA1JQ, US5WA1JR, US5WA1KM, US5WA1KN, US5WA1KO, US5WA1KR, US5WA1NN,
+  US5WA1NO.
+- Edition 1, update 1 includes US5SEAFJ, US5SEAFK, US5SEAGK, US5SEARI,
+  US5WA1IP, US5WA1IQ.
+- Edition 1, update 2 includes US5SEAJH.
+- Edition 2, update 0 includes US4WA1KI.
+
+The rebuild retained the south Lake Washington junction from #96 and
+extended the raster path to reach South Park. Three other regression
+tracks changed in both directions. Kingston to Blake Island still measured
+16.788 NM with complete NOAA depth coverage. Blaine to Active Pass still
+measured 25.510 NM with the same two shoreline construction hits and
+1,285 m of uncertain depth. Tsehum Harbour to Victoria changed from 24.829
+to 24.727 NM with no missing or shallow NONNA samples. None of the three
+crossed the sampled OSM shoreline. These comparisons leave #98 open.
 
 ## Route benchmark fixtures
 

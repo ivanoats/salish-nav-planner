@@ -38,6 +38,7 @@ import { chartedDeparture, chartedExitFor, followsCorridors, reviewedEdgeFor, re
 import { deceptionWestJoin } from "./mesh/deception-west";
 import { portTownsendCanal } from "./mesh/port-townsend-canal";
 import { laConnerExits, skagitBay } from "./mesh/swinomish";
+import { duwamishWaterway } from "./mesh/bridged-waters";
 import { PUGET_CORRIDORS } from "./mesh/skeleton-puget";
 import { SAN_JUAN_CORRIDORS } from "./mesh/skeleton-sanjuans";
 import { GEORGIA_CORRIDORS } from "./mesh/skeleton-georgia";
@@ -160,6 +161,9 @@ const PATCHES: readonly WaterPatch[] = [
       [-122.3372, 47.5555],
       [-122.3335, 47.5465],
       [-122.3295, 47.538],
+      // The South Park fix in #96 lies above the old raster endpoint.
+      // The bridge overlay replaces the trace with the full reviewed line.
+      ...duwamishWaterway.slice(-4),
     ],
   },
   {
@@ -1109,6 +1113,17 @@ function traceNetwork(
     shoals
   );
   for (const id of corridorLines.keys()) corridorLines.set(id, refined.lines.get(id) as LonLat[]);
+  // US5WA1HK, Bird Rock National Wildlife Refuge (RESARE 02269D2D2306C887).
+  // The grid puts the bend inside the closed area. Keep its two junctions.
+  const wasp = corridorLines.get("wasp-passage");
+  if (wasp) {
+    // Match within half a unit of the five-decimal mesh precision.
+    const bend = wasp.findIndex(([x, y]) =>
+      Math.abs(x + 123.01674) < 0.000005 && Math.abs(y - 48.59709) < 0.000005
+    );
+    if (bend < 1 || bend >= wasp.length - 1) throw new Error("Recheck the Bird Rock crossing");
+    wasp[bend] = [-123.0181, 48.597];
+  }
   for (const spur of spurs) {
     const line = refined.lines.get(`spur-${spur.location.slug}`) as LonLat[];
     spur.line = chartedDeparture(spur.location.slug, line.reverse()).reverse();

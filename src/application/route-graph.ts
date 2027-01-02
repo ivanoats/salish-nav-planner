@@ -39,6 +39,9 @@ function straitMileage(from: string, to: string): number | undefined {
 
 // Table durations assume seven knots.
 function reviewedMileage(from: string, to: string): number | undefined {
+  // Route 1400 says 3.7 NM, shorter than the 10.1 NM straight line.
+  // The measured Wasp Passage track to the Matia approach is 17.7 NM.
+  if ((from === "orcas" && to === "matia") || (from === "matia" && to === "orcas")) return 17.7;
   const strait = straitMileage(from, to);
   if (strait !== undefined) return strait;
   if (from !== "port_townsend" && to !== "port_townsend") return undefined;
